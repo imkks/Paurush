@@ -1,0 +1,942 @@
+{
+ "_comment": "PLACEHOLDER replace with Cloudflare base URL",
+ "manifestVersion": 1,
+ "baseUrl": "https://example.invalid/mens-health/v1/",
+ "packs": [
+  {
+   "id": "podcasts",
+   "version": 1,
+   "items": [
+    {
+     "id": "podcast-01",
+     "title": "Welcome to The Better Man Podcast",
+     "path": "podcasts/audio/better-man-episode1.mp3",
+     "sizeBytes": 7300000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-02",
+     "title": "Testosterone: What It Actually Does (And What It Doesn't)",
+     "path": "podcasts/audio/better-man-episode2.mp3",
+     "sizeBytes": 21700000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-03",
+     "title": "Blood Flow Is Everything: The Vascular Side of Sexual Health",
+     "path": "podcasts/audio/better-man-episode3.mp3",
+     "sizeBytes": 26100000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-04",
+     "title": "Why Stress Kills Your Drive: The Nervous System and Sex",
+     "path": "podcasts/audio/better-man-episode4.mp3",
+     "sizeBytes": 30700000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-05",
+     "title": "Sleep and Sex: The Recovery Connection",
+     "path": "podcasts/audio/better-man-episode5.mp3",
+     "sizeBytes": 26900000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-06",
+     "title": "What You Eat Affects How You Perform",
+     "path": "podcasts/audio/better-man-episode6.mp3",
+     "sizeBytes": 30100000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-07",
+     "title": "The Science of Arousal: What's Actually Happening in Your Body",
+     "path": "podcasts/audio/better-man-episode7.mp3",
+     "sizeBytes": 30900000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-08",
+     "title": "The Porn Question: What the Research Actually Says",
+     "path": "podcasts/audio/better-man-episode8.mp3",
+     "sizeBytes": 28200000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-09",
+     "title": "Boosting Self-Confidence: Beyond the Bedroom",
+     "path": "podcasts/audio/c5b918d8-0bc9-4a1a-bae6-b07f04eff59e.mp3",
+     "sizeBytes": 14800000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-10",
+     "title": "Beyond Physical: Enhancing Emotional Intimacy for Better Sexual Wellbeing",
+     "path": "podcasts/audio/f55ea3a4-2b89-4939-ad7b-f539ab16bf9e.mp3",
+     "sizeBytes": 12000000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-11",
+     "title": "The Cardio Connection: Boosting Erection Quality Through Exercise",
+     "path": "podcasts/audio/cffc7e94-aefa-41db-8b79-fd8fe8eb04ee.mp3",
+     "sizeBytes": 10400000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-12",
+     "title": "Boost Your Libido Naturally: Evidence-Based Lifestyle Changes",
+     "path": "podcasts/audio/26641b43-647b-45e2-b293-ed151d66dd24.mp3",
+     "sizeBytes": 9500000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-13",
+     "title": "Balancing Libido and Stress for Better Sexual Health",
+     "path": "podcasts/audio/d4585dbe-ab36-42ab-8be7-2c2b443dfefe.mp3",
+     "sizeBytes": 10100000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-14",
+     "title": "Understanding Healthy Erections: Myths & Realities Across Ages",
+     "path": "podcasts/audio/2dad20ce-b660-4d75-910e-f4b76c76c797.mp3",
+     "sizeBytes": 12400000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-15",
+     "title": "Understanding Age-Related Changes in Male Sexual Health",
+     "path": "podcasts/audio/14edce41-ae09-4af6-84f5-3227a6a7375c.mp3",
+     "sizeBytes": 10000000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-16",
+     "title": "How Testosterone Levels Impact Your Mood and Energy",
+     "path": "podcasts/audio/83b7c32b-705c-4acf-b507-6ec1a1736c46.mp3",
+     "sizeBytes": 10700000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-17",
+     "title": "The Double-Edged Sword: Alcohol's Impact on Sexual Health",
+     "path": "podcasts/audio/6ef4d957-f2e7-4c2e-8d22-b1a2f53e3348.mp3",
+     "sizeBytes": 10400000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-18",
+     "title": "Boost Your Libido: Unlocking the Secrets of Diet and Sexual Wellness",
+     "path": "podcasts/audio/3b121dc5-f5d3-429f-8615-f0971e1f6143.mp3",
+     "sizeBytes": 11400000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-19",
+     "title": "Beyond Testosterone: Hormones' Role in Men's Libido",
+     "path": "podcasts/audio/5addd0a8-876a-4c6a-a813-775f298aae34.mp3",
+     "sizeBytes": 12600000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-20",
+     "title": "Enhancing Sexual Wellbeing Through Relationship Communication",
+     "path": "podcasts/audio/8f41479b-275a-43a0-9565-63f8815333ab.mp3",
+     "sizeBytes": 12500000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-21",
+     "title": "Understanding Anxiety's Impact on Libido",
+     "path": "podcasts/audio/e08eebf4-4533-47c0-bad3-da90c69b3997.mp3",
+     "sizeBytes": 11700000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-22",
+     "title": "Stress and Erection Health: Unlocking the Connection for Better Wellbeing",
+     "path": "podcasts/audio/8e0029b6-7fbf-4aea-8daf-f2dbf4bd7daf.mp3",
+     "sizeBytes": 13300000,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-23",
+     "title": "Unlocking Better Ejaculation Control: The Sleep Connection",
+     "path": "podcasts/audio/6f6d2e5f-ca02-476c-b432-bb5e53ed836c.mp3",
+     "sizeBytes": 12800000,
+     "sha256": ""
+    }
+   ]
+  },
+  {
+   "id": "fitness-videos",
+   "version": 1,
+   "items": [
+    {
+     "id": "fitness-id1-2",
+     "title": "Child's Pose",
+     "path": "fitness-videos/id1-2.mp4",
+     "sizeBytes": 7600000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id11-1",
+     "title": "Pelvic Tilt with Glute Bridge",
+     "path": "fitness-videos/id11-1.mp4",
+     "sizeBytes": 2800000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id12-1",
+     "title": "Squat",
+     "path": "fitness-videos/id12-1.mp4",
+     "sizeBytes": 4500000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id13-s1-1",
+     "title": "Reverse Lunge",
+     "path": "fitness-videos/id13-s1-1.mp4",
+     "sizeBytes": 3500000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id13-s2-1",
+     "title": "Reverse Lunge",
+     "path": "fitness-videos/id13-s2-1.mp4",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id14-1",
+     "title": "Double Heel Taps",
+     "path": "fitness-videos/id14-1.mp4",
+     "sizeBytes": 4900000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id15-1",
+     "title": "Bird Dog",
+     "path": "fitness-videos/id15-1.mp4",
+     "sizeBytes": 8200000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id16-1",
+     "title": "Glute Kick Back",
+     "path": "fitness-videos/id16-1.mp4",
+     "sizeBytes": 1200000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id16-s2-1",
+     "title": "Glute Kick Back",
+     "path": "fitness-videos/id16-s2-1.mp4",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id17-1",
+     "title": "Plank",
+     "path": "fitness-videos/id17-1.mp4",
+     "sizeBytes": 5000000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id18-1",
+     "title": "Sumo Duruşu",
+     "path": "fitness-videos/id18-1.mp4",
+     "sizeBytes": 4200000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id19-s1-1",
+     "title": "Side Plank",
+     "path": "fitness-videos/id19-s1-1.mp4",
+     "sizeBytes": 3300000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id19-s2-1",
+     "title": "Side Plank",
+     "path": "fitness-videos/id19-s2-1.mp4",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id2-1",
+     "title": "Cat Cow Exercise",
+     "path": "fitness-videos/id2-1.mp4",
+     "sizeBytes": 5400000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id20-1",
+     "title": "Push Ups",
+     "path": "fitness-videos/id20-1.mp4",
+     "sizeBytes": 3200000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id21-s1-1",
+     "title": "Donkey Kicks",
+     "path": "fitness-videos/id21-s1-1.mp4",
+     "sizeBytes": 1600000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id21-s2-1",
+     "title": "Donkey Kicks",
+     "path": "fitness-videos/id21-s2-1.mp4",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id23-1",
+     "title": "Sit-Up",
+     "path": "fitness-videos/id23-1.mp4",
+     "sizeBytes": 3100000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id27-1",
+     "title": "Downward Dog",
+     "path": "fitness-videos/id27-1.mp4",
+     "sizeBytes": 6700000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id28-1",
+     "title": "Standing Forward Bend Against the Wall",
+     "path": "fitness-videos/id28-1.mp4",
+     "sizeBytes": 13100000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id29-1",
+     "title": "Simple Hamstring Stretch",
+     "path": "fitness-videos/id29-1.mp4",
+     "sizeBytes": 6200000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id3-1",
+     "title": "Single Leg Stretch",
+     "path": "fitness-videos/id3-1.mp4",
+     "sizeBytes": 5300000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id3-s2-1",
+     "title": "Single Leg Stretch",
+     "path": "fitness-videos/id3-s2-1.mp4",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id31-1",
+     "title": "Side Lying Fire Hydrand",
+     "path": "fitness-videos/id31-1.mp4",
+     "sizeBytes": 3900000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id31-s2-1",
+     "title": "Side Lying Fire Hydrand",
+     "path": "fitness-videos/id31-s2-1.mp4",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id32-1",
+     "title": "Split Tabletop",
+     "path": "fitness-videos/id32-1.mp4",
+     "sizeBytes": 4300000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id4-1",
+     "title": "Knees to Chest Stretch",
+     "path": "fitness-videos/id4-1.mp4",
+     "sizeBytes": 5800000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id5-1",
+     "title": "Pelvic Tilt",
+     "path": "fitness-videos/id5-1.mp4",
+     "sizeBytes": 3600000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id6-1",
+     "title": "Standing Heel Raise",
+     "path": "fitness-videos/id6-1.mp4",
+     "sizeBytes": 2800000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id7-1",
+     "title": "Basic Bridge",
+     "path": "fitness-videos/id7-1.mp4",
+     "sizeBytes": 4200000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id8-1",
+     "title": "Garland Pose",
+     "path": "fitness-videos/id8-1.mp4",
+     "sizeBytes": 3700000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id9-1",
+     "title": "Side Lying Hip Abduction",
+     "path": "fitness-videos/id9-1.mp4",
+     "sizeBytes": 3500000,
+     "sha256": ""
+    },
+    {
+     "id": "fitness-id9-s2-1",
+     "title": "Side Lying Hip Abduction",
+     "path": "fitness-videos/id9-s2-1.mp4",
+     "sizeBytes": 0,
+     "sha256": ""
+    }
+   ]
+  },
+  {
+   "id": "covers",
+   "version": 1,
+   "items": [
+    {
+     "id": "podcast-01-cover",
+     "title": "Welcome to The Better Man Podcast",
+     "path": "podcasts/covers/podcast-cover.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-02-cover",
+     "title": "Testosterone: What It Actually Does (And What It Doesn't)",
+     "path": "podcasts/covers/episode-2.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-03-cover",
+     "title": "Blood Flow Is Everything: The Vascular Side of Sexual Health",
+     "path": "podcasts/covers/episode-3.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-04-cover",
+     "title": "Why Stress Kills Your Drive: The Nervous System and Sex",
+     "path": "podcasts/covers/episode-4.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-05-cover",
+     "title": "Sleep and Sex: The Recovery Connection",
+     "path": "podcasts/covers/episode-5.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-06-cover",
+     "title": "What You Eat Affects How You Perform",
+     "path": "podcasts/covers/episode-6.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-07-cover",
+     "title": "The Science of Arousal: What's Actually Happening in Your Body",
+     "path": "podcasts/covers/episode-7.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-08-cover",
+     "title": "The Porn Question: What the Research Actually Says",
+     "path": "podcasts/covers/episode-8.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-09-cover",
+     "title": "Boosting Self-Confidence: Beyond the Bedroom",
+     "path": "podcasts/covers/boosting-self-confidence-beyond-the-bedroom-258187c77293.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-10-cover",
+     "title": "Beyond Physical: Enhancing Emotional Intimacy for Better Sexual Wellbeing",
+     "path": "podcasts/covers/beyond-physical-enhancing-emotional-intimacy-for-better-sexual-wellbeing-036b909c134e.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-11-cover",
+     "title": "The Cardio Connection: Boosting Erection Quality Through Exercise",
+     "path": "podcasts/covers/the-cardio-connection-boosting-erection-quality-through-exercise-6e16c6cd9dc6.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-12-cover",
+     "title": "Boost Your Libido Naturally: Evidence-Based Lifestyle Changes",
+     "path": "podcasts/covers/boost-your-libido-naturally-evidence-based-lifestyle-changes-83c3e364be42.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-13-cover",
+     "title": "Balancing Libido and Stress for Better Sexual Health",
+     "path": "podcasts/covers/balancing-libido-and-stress-for-better-sexual-health-1b6ebb1d6eee.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-14-cover",
+     "title": "Understanding Healthy Erections: Myths & Realities Across Ages",
+     "path": "podcasts/covers/understanding-healthy-erections-myths-realities-across-ages-52058097041f.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-15-cover",
+     "title": "Understanding Age-Related Changes in Male Sexual Health",
+     "path": "podcasts/covers/understanding-age-related-changes-in-male-sexual-health-0e641a8891db.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-16-cover",
+     "title": "How Testosterone Levels Impact Your Mood and Energy",
+     "path": "podcasts/covers/how-testosterone-levels-impact-your-mood-and-energy-3cbebb480aa9.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-17-cover",
+     "title": "The Double-Edged Sword: Alcohol's Impact on Sexual Health",
+     "path": "podcasts/covers/the-double-edged-sword-alcohol-s-impact-on-sexual-health-5d9ed768265d.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-18-cover",
+     "title": "Boost Your Libido: Unlocking the Secrets of Diet and Sexual Wellness",
+     "path": "podcasts/covers/boost-your-libido-unlocking-the-secrets-of-diet-and-sexual-wellness-354a372e8d28.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-19-cover",
+     "title": "Beyond Testosterone: Hormones' Role in Men's Libido",
+     "path": "podcasts/covers/beyond-testosterone-hormones-role-in-men-s-libido-cdc15538fc28.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-20-cover",
+     "title": "Enhancing Sexual Wellbeing Through Relationship Communication",
+     "path": "podcasts/covers/enhancing-sexual-wellbeing-through-relationship-communication-c711d1fc4150.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-21-cover",
+     "title": "Understanding Anxiety's Impact on Libido",
+     "path": "podcasts/covers/understanding-anxiety-s-impact-on-libido-84474fcee1e2.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-22-cover",
+     "title": "Stress and Erection Health: Unlocking the Connection for Better Wellbeing",
+     "path": "podcasts/covers/stress-and-erection-health-unlocking-the-connection-for-better-wellbeing-121f332ef57e.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "podcast-23-cover",
+     "title": "Unlocking Better Ejaculation Control: The Sleep Connection",
+     "path": "podcasts/covers/unlocking-better-ejaculation-control-the-sleep-connection-5a7d8c782f78.png",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-106-cover",
+     "title": "Boost Testosterone Naturally in 4 Weeks",
+     "path": "blogs/covers/boost-testosterone-naturally-4-weeks-91359aaaab94.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-37-cover",
+     "title": "Common Mistakes in Male Stamina Exercises",
+     "path": "blogs/covers/common-mistakes-male-stamina-exercises-65e32a5bf0d3.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-103-cover",
+     "title": "Discover Natural Ways to Boost Testosterone Levels",
+     "path": "blogs/covers/natural-ways-boost-testosterone-levels-118c1a9f5adf.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-19-cover",
+     "title": "How Hormone Imbalance Affects Male Sexual Confidence",
+     "path": "blogs/covers/hormone-imbalance-male-sexual-confidence-43cd95fea95f.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-25-cover",
+     "title": "Improving Stamina Without Supplements",
+     "path": "blogs/covers/improving-stamina-without-supplements-164a3de63950.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-10-cover",
+     "title": "Understanding Signs of Low Testosterone in Men Over 40",
+     "path": "blogs/covers/signs-low-testosterone-men-over-40-6ee1d4960ad7.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-17-cover",
+     "title": "Why Do Men Experience Age-Related Changes in Stamina?",
+     "path": "blogs/covers/why-men-experience-stamina-changes-02b5d0fba83a.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-12-cover",
+     "title": "Why Testosterone Levels Change with Age in Men",
+     "path": "blogs/covers/why-testosterone-levels-change-with-age-4f3cb4d2531c.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-7-cover",
+     "title": "Benefits of Strengthening Pelvic Floor Muscles at 40",
+     "path": "blogs/covers/benefits-strengthening-pelvic-floor-muscles-40-790fcac6c0f0.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-22-cover",
+     "title": "Debunking Myths About Male Urinary Incontinence",
+     "path": "blogs/covers/myths-about-male-urinary-incontinence-e45d18f220c5.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-99-cover",
+     "title": "Identifying Signs of Weak Pubococcygeus Muscle",
+     "path": "blogs/covers/signs-weak-pubococcygeus-muscle-1f075df10ce2.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-8-cover",
+     "title": "Why Male Athletes Should Care About Pelvic Floor Strength",
+     "path": "blogs/covers/why-male-athletes-pelvic-floor-strength-e33095fcee4e.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-18-cover",
+     "title": "Understanding Signs of Prostate Health Issues in Men",
+     "path": "blogs/covers/signs-of-prostate-health-issues-92992d93c4ce.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-31-cover",
+     "title": "Understanding the Recovery Timeline After Prostate Surgery",
+     "path": "blogs/covers/recovery-timeline-after-prostate-surgery-2fd462d36126.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-109-cover",
+     "title": "Effective Communication for Premature Ejaculation Support",
+     "path": "blogs/covers/communication-premature-ejaculation-support-43d2b893088e.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-108-cover",
+     "title": "How Relationship Dynamics Impact Male Sexual Confidence",
+     "path": "blogs/covers/relationship-dynamics-male-sexual-confidence-ec1b71cc7172.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-41-cover",
+     "title": "Relationship Communication for Enhancing Sexual Confidence",
+     "path": "blogs/covers/relationship-communication-sexual-confidence-17d8359b7d1e.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-42-cover",
+     "title": "Identifying Myths About Male Hormones",
+     "path": "blogs/covers/identifying-myths-male-hormones-849f51e384a0.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-105-cover",
+     "title": "Understanding Signs of Testosterone Imbalance in Men",
+     "path": "blogs/covers/signs-testosterone-imbalance-men-8c4c57d952cd.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-26-cover",
+     "title": "Understanding Testosterone Fluctuations with Age",
+     "path": "blogs/covers/why-testosterone-fluctuates-with-age-eea41e70bd06.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-39-cover",
+     "title": "Effective Stamina Exercises Post-Illness Recovery",
+     "path": "blogs/covers/stamina-exercises-after-illness-recovery-bf161a867073.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-40-cover",
+     "title": "Ejaculation Control Without Medication",
+     "path": "blogs/covers/ejaculation-control-without-medication-8f1d98e49eb7.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-107-cover",
+     "title": "Enhancing Sexual Confidence After Vasectomy",
+     "path": "blogs/covers/enhancing-sexual-confidence-post-vasectomy-4dd6bb27895e.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-9-cover",
+     "title": "Erection Quality in Men After 40",
+     "path": "blogs/covers/erection-quality-in-men-after-40-5cb6e590df3b.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-38-cover",
+     "title": "Exploring the Benefits of Mindfulness for Sexual Anxiety",
+     "path": "blogs/covers/mindfulness-benefits-sexual-anxiety-dede52d684a7.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-98-cover",
+     "title": "Improving Male Erection Quality with Exercise",
+     "path": "blogs/covers/improving-male-erection-quality-exercise-1b5f1f68d7c2.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-13-cover",
+     "title": "Improving Sexual Confidence for Men Over 40",
+     "path": "blogs/covers/improving-sexual-confidence-men-over-40-1421561bfb8d.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-28-cover",
+     "title": "Lifestyle Changes to Enhance Erection Quality",
+     "path": "blogs/covers/lifestyle-changes-enhance-erection-quality-3b1ea8bd91b7.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-14-cover",
+     "title": "Managing Anxiety Around Sexual Performance",
+     "path": "blogs/covers/managing-anxiety-sexual-performance-f7b6dbf6fa18.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-33-cover",
+     "title": "Recovering Male Sexual Confidence After Injury",
+     "path": "blogs/covers/recovering-male-sexual-confidence-injury-a49f2e93ad67.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-11-cover",
+     "title": "The Impact of Stress on Ejaculation Control",
+     "path": "blogs/covers/impact-stress-ejaculation-control-5828bbef5891.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-20-cover",
+     "title": "The Role of Cardiovascular Health in Erection Quality",
+     "path": "blogs/covers/cardiovascular-health-erection-quality-3943f4d8a94c.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-24-cover",
+     "title": "The Role of Mental Health in Male Sexual Stamina",
+     "path": "blogs/covers/mental-health-male-sexual-stamina-ab2a2ac5a06c.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-55-cover",
+     "title": "Understanding Signs of Anxiety in Men's Sexual Performance",
+     "path": "blogs/covers/signs-anxiety-affecting-men-sexual-performance-060e2f90fe94.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-16-cover",
+     "title": "Understanding Why Ejaculation Control Changes in Men",
+     "path": "blogs/covers/why-does-ejaculation-control-change-1b66a4918aa3.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-36-cover",
+     "title": "Understanding Why Libido Changes During Stress",
+     "path": "blogs/covers/why-libido-changes-during-stress-9c53ac759458.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-102-cover",
+     "title": "Understanding the Connection Between Diet and Erection Quality",
+     "path": "blogs/covers/diet-erection-quality-0ad3865bc786.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-104-cover",
+     "title": "Understanding the Connection Between Mindfulness and Ejaculation Control",
+     "path": "blogs/covers/mindfulness-ejaculation-control-9a5c6225c005.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-29-cover",
+     "title": "Understanding the Connection Between Stress and Ejaculation Control",
+     "path": "blogs/covers/stress-ejaculation-control-connection-98a38c60c664.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-32-cover",
+     "title": "Understanding the Impact of Alcohol on Erection Quality",
+     "path": "blogs/covers/impact-of-alcohol-on-erection-quality-c09dec65566b.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-34-cover",
+     "title": "Understanding the Impact of Hormonal Changes on Male Libido",
+     "path": "blogs/covers/hormonal-changes-impact-male-libido-32b02dac325a.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-15-cover",
+     "title": "Understanding the Relation Between Testosterone and Erection Quality",
+     "path": "blogs/covers/relation-between-testosterone-and-erection-quality-f9aa86e74155.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-21-cover",
+     "title": "Understanding the Relationship Between Diet and Sexual Stamina",
+     "path": "blogs/covers/diet-impact-sexual-stamina-men-50f389528c6f.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-54-cover",
+     "title": "Understanding the Role of Diet in Male Sexual Health",
+     "path": "blogs/covers/role-diet-male-sexual-health-de783ffc42c0.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-6-cover",
+     "title": "Ways to Improve Erection Quality in Men",
+     "path": "blogs/covers/ways-improve-erection-quality-men-ecf1e95f5860.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-101-cover",
+     "title": "What Improves Blood Flow to Male Genitals Naturally",
+     "path": "blogs/covers/natural-blood-flow-male-genitals-87597509d33b.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-30-cover",
+     "title": "What is the Impact of Stress on Male Erection Quality?",
+     "path": "blogs/covers/impact-stress-male-erection-quality-0ca5b7042531.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-27-cover",
+     "title": "What is the Link Between Cardiovascular Health and Sexual Performance?",
+     "path": "blogs/covers/cardiovascular-health-sexual-performance-100bb32856c4.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-23-cover",
+     "title": "Why Age Affects Male Erection Hardness",
+     "path": "blogs/covers/why-age-affects-male-erection-hardness-1a59df6e0ea8.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-35-cover",
+     "title": "Why Blood Flow Affects Erection Quality",
+     "path": "blogs/covers/blood-flow-erection-quality-e1b2cbc02bd9.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-43-cover",
+     "title": "Why Does Stress Impact Premature Ejaculation Control?",
+     "path": "blogs/covers/why-stress-impacts-ejaculation-control-299eae299c7f.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    },
+    {
+     "id": "article-100-cover",
+     "title": "Why Morning Erections Fade Over Time",
+     "path": "blogs/covers/why-morning-erections-fade-9a2a4bf54e6e.webp",
+     "sizeBytes": 0,
+     "sha256": ""
+    }
+   ]
+  }
+ ]
+}

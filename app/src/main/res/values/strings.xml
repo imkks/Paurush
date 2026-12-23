@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Men\'s Health</string>
+    <!-- Notification channel name/description are always neutral (visible in
+         system Settings even in discreet mode): no health wording. -->
+    <string name="notification_channel_name">Session reminders</string>
+    <string name="notification_channel_description">Reminders and one gentle follow-up, at most twice a day</string>
+    <string name="widget_description">Today ring and one-tap session start</string>
+    <string name="widget_discreet_description">Today ring and one-tap start, no health wording</string>
+</resources>

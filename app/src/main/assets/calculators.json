@@ -1,0 +1,2325 @@
+{
+  "schemaVersion": 1,
+  "language": "en",
+  "count": 9,
+  "disclaimer": "These are self-assessments, not a medical diagnosis. Talk to a doctor about symptoms that persist.",
+  "engine": {
+    "models": {
+      "sum": {
+        "description": "Each input contributes points; sum them, clamp to [0, clampMax], then pick the first tier whose [min,max] brackets the total.",
+        "input_scoring": {
+          "select": "points = chosenOption.value",
+          "slider": "points = min(input.score.maxPoints, (value / input.score.valueAtMax) * input.score.maxPoints)",
+          "scale5": "value is 1..5; points = ((value - 1) / 4) * input.scaleMaxPoints"
+        },
+        "tier_match": "total = round(clamp(sum, 0, clampMax)); tier = first t in tiers where total >= t.min && total <= t.max"
+      },
+      "matrix": {
+        "description": "Pick a bracket by bracketInput.value, then a band by valueInput.value inside that bracket; band.tier keys into tiers{}.",
+        "tier_match": "b = first bracket where bracketInput.value in [matchMin,matchMax]; band = first band where valueInput.value in [min,max]; tier = tiers[band.tier]"
+      }
+    },
+    "input_types": {
+      "select": "single-choice list; options:[{label,value}]",
+      "slider": "numeric min..max step, optional unit; score:{maxPoints,valueAtMax}",
+      "scale5": "1..5 rating (stars/pills); scaleMaxPoints"
+    },
+    "tone_colours": {
+      "good": "best outcome — green / success",
+      "neutral": "mid-range — slate",
+      "warn": "mild concern — amber",
+      "alert": "significant concern, suggest professional follow-up — red"
+    },
+    "notes": [
+      "These are self-assessments, not medical diagnoses — keep a disclaimer visible.",
+      "Require every input answered before showing a result.",
+      "spec is null only for a legacy custom calculator with no spec yet — skip the widget in that case.",
+      "content_sections[].body_md is Markdown."
+    ]
+  },
+  "calculators": [
+    {
+      "slug": "sperm-quality-estimator",
+      "name": "Sperm Quality Estimator",
+      "badge": "Lifestyle screen — not a semen analysis",
+      "oneLineDescription": "A lifestyle screen that places you in a likelihood band based on the modifiable factors most strongly linked to sperm count, motility, and morphology.",
+      "longDescription": "This is a lifestyle-based ESTIMATOR, not a semen analysis. Actual sperm parameters (count, motility, morphology) can only be measured by a lab analysis your doctor or fertility clinic orders — it's a single test, simple, decisive. What this tool does is read the lifestyle factors with the strongest documented effect on sperm parameters: heat exposure, smoking, alcohol, body composition, recent illness, stress, sleep — and tells you how stacked the deck is for or against you. Useful as a first read if you're trying to conceive or planning to.",
+      "sources": [
+        {
+          "title": "AUA / ASRM Guideline: Diagnosis and Treatment of Infertility in Men",
+          "author": "American Urological Association, 2020"
+        },
+        {
+          "title": "WHO Laboratory Manual for the Examination and Processing of Human Semen, 6th edition",
+          "author": "World Health Organization, 2021"
+        },
+        {
+          "title": "Effects of smoking on semen quality: a meta-analysis",
+          "author": "Sharma et al., Reproductive BioMedicine Online, 2016"
+        },
+        {
+          "title": "Wet heat exposure: a potentially reversible cause of low semen quality in infertile men",
+          "author": "Shefi et al., Int Braz J Urol, 2007"
+        },
+        {
+          "title": "Body mass index and male reproductive function: a long-standing controversy",
+          "author": "MacDonald et al., Asian J Androl, 2010"
+        }
+      ],
+      "spec": {
+        "model": "sum",
+        "inputs": [
+          {
+            "id": "age",
+            "label": "Your age?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Under 30",
+                "value": 4
+              },
+              {
+                "label": "30-34",
+                "value": 3
+              },
+              {
+                "label": "35-39",
+                "value": 2
+              },
+              {
+                "label": "40-44",
+                "value": 1
+              },
+              {
+                "label": "45+",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "id": "smoking",
+            "label": "Smoking — cigarettes, vape, cannabis combined?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Daily heavy use",
+                "value": 0
+              },
+              {
+                "label": "Daily light use",
+                "value": 1
+              },
+              {
+                "label": "Occasional / social",
+                "value": 2
+              },
+              {
+                "label": "Quit within the last 6 months",
+                "value": 3
+              },
+              {
+                "label": "Never / quit >6 months ago",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "alcohol",
+            "label": "Alcohol per week?",
+            "type": "select",
+            "options": [
+              {
+                "label": "15+ drinks",
+                "value": 0
+              },
+              {
+                "label": "8-14 drinks",
+                "value": 1
+              },
+              {
+                "label": "4-7 drinks",
+                "value": 3
+              },
+              {
+                "label": "0-3 drinks",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "heat",
+            "label": "Heat exposure — hot baths, sauna, laptop on lap, tight underwear?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Multiple types, frequently (sauna/hot bath 3+ times a week)",
+                "value": 0
+              },
+              {
+                "label": "Some — habitual laptop on lap or tight underwear",
+                "value": 1
+              },
+              {
+                "label": "Occasional sauna or hot bath",
+                "value": 3
+              },
+              {
+                "label": "Rare to none",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "cycling",
+            "label": "Cycling — average hours per week?",
+            "type": "select",
+            "options": [
+              {
+                "label": "10+ hours",
+                "value": 1
+              },
+              {
+                "label": "5-10 hours",
+                "value": 2
+              },
+              {
+                "label": "1-4 hours",
+                "value": 3
+              },
+              {
+                "label": "None or rare",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "weight",
+            "label": "Body composition?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Significantly overweight or obese",
+                "value": 0
+              },
+              {
+                "label": "Carrying extra weight",
+                "value": 2
+              },
+              {
+                "label": "Healthy weight",
+                "value": 4
+              },
+              {
+                "label": "Underweight",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "id": "stress",
+            "label": "Stress over the past 3 months?",
+            "type": "select",
+            "options": [
+              {
+                "label": "High and unrelenting",
+                "value": 0
+              },
+              {
+                "label": "Moderate to high",
+                "value": 1
+              },
+              {
+                "label": "Moderate, manageable",
+                "value": 3
+              },
+              {
+                "label": "Low",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "illness",
+            "label": "Any fever above 38.5°C / 101°F in the last 3 months?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Yes, more than once",
+                "value": 0
+              },
+              {
+                "label": "Yes, once",
+                "value": 1
+              },
+              {
+                "label": "Mild illness without high fever",
+                "value": 3
+              },
+              {
+                "label": "No",
+                "value": 4
+              }
+            ]
+          }
+        ],
+        "clampMax": 32,
+        "tiers": [
+          {
+            "min": 0,
+            "max": 11,
+            "name": "Multiple risk factors",
+            "tone": "alert",
+            "summary": "Several factors associated with reduced sperm parameters are present in your answers. This DOES NOT mean your sperm quality is poor — only a semen analysis can confirm that — but the pattern is consistent enough that getting an actual test is worth doing, especially if you're trying or planning to conceive. The good news: most of these factors are highly modifiable, and a focused 3-month change typically produces measurable improvement.",
+            "recommendations": [
+              "Book a semen analysis with a urologist or fertility clinic. It's a single sample, $50-200, decisive.",
+              "If trying to conceive: also get your partner evaluated. Roughly 40% of infertility involves male factors, 40% female, 20% combined.",
+              "Quit smoking entirely — this is the single highest-effect change if you smoke. Effect on parameters becomes measurable within 3 months.",
+              "Drop hot baths, sauna, laptop-on-lap, and tight underwear for 90 days. Switch to boxers, lower-temperature baths.",
+              "Reduce alcohol to <7 drinks/week.",
+              "If overweight: even 5-10kg loss measurably improves parameters in many men over 12-16 weeks.",
+              "Retake the screen in 12 weeks and the semen analysis if/when indicated."
+            ]
+          },
+          {
+            "min": 12,
+            "max": 18,
+            "name": "Mixed lifestyle indicators",
+            "tone": "warn",
+            "summary": "Some factors are aligned with healthy sperm parameters, others aren't. If you're trying to conceive, addressing your weakest two factors over a 90-day window is usually meaningful. If you're not trying yet, this is a good baseline — and a good moment to clean up the obvious issues before they matter.",
+            "recommendations": [
+              "Identify your two lowest-scoring areas above and target them for 12 weeks (one sperm cycle).",
+              "If trying to conceive within the next year: book a semen analysis now to establish baseline.",
+              "Heat reduction is the fastest-effect lever — boxers, no laptop on lap, drop the sauna habit.",
+              "If sleep is an issue, prioritise 7+ hours; sleep deprivation has small but real effect on sperm parameters.",
+              "If you smoke at all, quitting now means a full sperm cycle (~3 months) of healthy production before conception."
+            ]
+          },
+          {
+            "min": 19,
+            "max": 26,
+            "name": "Healthy lifestyle indicators",
+            "tone": "good",
+            "summary": "Most of the factors associated with healthy sperm parameters are present in your answers. There's no urgent reason to get tested unless you're actively trying to conceive or have a specific risk factor. If you are trying, your lifestyle isn't the bottleneck — proceed normally.",
+            "recommendations": [
+              "Maintain current sleep, training, and avoidance of heat / smoking / heavy drinking.",
+              "If trying to conceive within 12 months: a baseline semen analysis is still worth doing — establishes your number and rules out anything silent.",
+              "Annual basics: no chronic illnesses, no industrial chemical exposure, no known anatomical issues (varicocele, undescended testicle history).",
+              "If conception isn't happening despite normal frequency over 12 months (6 months if 35+), both partners should be evaluated regardless of lifestyle profile."
+            ]
+          },
+          {
+            "min": 27,
+            "max": 32,
+            "name": "Strong lifestyle indicators",
+            "tone": "good",
+            "summary": "Almost every modifiable factor influencing sperm parameters is in your favour. The remaining variables are anatomy (varicocele, prior conditions), age, and genetics. If you're trying to conceive, your lifestyle is not the obstacle.",
+            "recommendations": [
+              "Maintain current profile.",
+              "If you're trying to conceive and 35+, or have been trying 12+ months without success, both partners should be evaluated regardless — male factors aren't always lifestyle-driven.",
+              "Baseline semen analysis is reasonable if you want the number for personal records.",
+              "Skip ‘fertility supplements' — your baseline is already strong and they don't reliably push it higher in men without specific deficiencies."
+            ]
+          }
+        ],
+        "result_heading": "Your screen"
+      }
+    },
+    {
+      "slug": "testosterone-level-estimator",
+      "name": "Testosterone Level Estimator",
+      "badge": "Lifestyle screen — not a blood test",
+      "oneLineDescription": "A lifestyle-based screen that places you in a likelihood band based on sleep, exercise, body composition, symptoms, alcohol, and stress — not a replacement for a blood test.",
+      "longDescription": "This is a lifestyle-based ESTIMATOR, not a medical test. Real testosterone levels can only be measured by a blood test ordered by a urologist or endocrinologist. What this tool does is read the eight lifestyle and symptom signals most strongly linked to testosterone in the published literature, weight them, and place you in a four-tier likelihood band with what to address. If the result lands you in the lower bands, that's when a blood test starts to make sense.",
+      "sources": [
+        {
+          "title": "AUA Guideline: Evaluation and Management of Testosterone Deficiency",
+          "author": "American Urological Association, 2018"
+        },
+        {
+          "title": "Testosterone Therapy in Men With Hypogonadism: Endocrine Society Clinical Practice Guideline",
+          "author": "Endocrine Society, 2018"
+        },
+        {
+          "title": "Effect of one week of sleep restriction on testosterone levels in young healthy men",
+          "author": "Leproult & Van Cauter, JAMA 2011"
+        },
+        {
+          "title": "Effect of resistance training on serum total and free testosterone",
+          "author": "Kraemer et al., Med Sci Sports Exerc"
+        }
+      ],
+      "spec": {
+        "model": "sum",
+        "inputs": [
+          {
+            "id": "sleep",
+            "label": "How would you describe your sleep over the past month?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Less than 5 hours on most nights",
+                "value": 0
+              },
+              {
+                "label": "5-6 hours, often broken",
+                "value": 1
+              },
+              {
+                "label": "6-7 hours, mostly OK",
+                "value": 2
+              },
+              {
+                "label": "7-9 hours, consistent",
+                "value": 4
+              },
+              {
+                "label": "Highly variable — some great, some terrible",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "id": "training",
+            "label": "How often do you do resistance training (weights, bodyweight, calisthenics)?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Never",
+                "value": 0
+              },
+              {
+                "label": "Occasionally / less than once a week",
+                "value": 1
+              },
+              {
+                "label": "1-2 times a week",
+                "value": 2
+              },
+              {
+                "label": "3-4 times a week",
+                "value": 4
+              },
+              {
+                "label": "5+ times a week",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "body",
+            "label": "Where would you place your body composition?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Significantly overweight or obese",
+                "value": 0
+              },
+              {
+                "label": "Carrying extra weight, especially around the midsection",
+                "value": 1
+              },
+              {
+                "label": "Roughly healthy weight, soft middle",
+                "value": 2
+              },
+              {
+                "label": "Healthy weight, visible muscle definition",
+                "value": 4
+              },
+              {
+                "label": "Lean and muscular",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "energy",
+            "label": "Your energy levels over the past month?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Persistently low — fatigued despite sleep",
+                "value": 0
+              },
+              {
+                "label": "Often low, peaks and valleys",
+                "value": 1
+              },
+              {
+                "label": "Mixed — some days good, some not",
+                "value": 2
+              },
+              {
+                "label": "Stable and reliable",
+                "value": 3
+              },
+              {
+                "label": "Consistently high",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "libido",
+            "label": "Your libido / sexual interest over the past 3 months?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Notably reduced — feels absent",
+                "value": 0
+              },
+              {
+                "label": "Somewhat reduced",
+                "value": 1
+              },
+              {
+                "label": "Normal — comparable to a year ago",
+                "value": 3
+              },
+              {
+                "label": "Strong",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "morning_erections",
+            "label": "Morning erections — how often?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Rare or absent",
+                "value": 0
+              },
+              {
+                "label": "Occasional, less than once a week",
+                "value": 1
+              },
+              {
+                "label": "A few times a week",
+                "value": 3
+              },
+              {
+                "label": "Daily or near-daily",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "alcohol",
+            "label": "Alcohol consumption per week?",
+            "type": "select",
+            "options": [
+              {
+                "label": "15+ drinks",
+                "value": 0
+              },
+              {
+                "label": "8-14 drinks",
+                "value": 1
+              },
+              {
+                "label": "4-7 drinks",
+                "value": 3
+              },
+              {
+                "label": "0-3 drinks",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "stress",
+            "label": "Stress level over the past month?",
+            "type": "select",
+            "options": [
+              {
+                "label": "High and unrelenting",
+                "value": 0
+              },
+              {
+                "label": "Moderate to high",
+                "value": 1
+              },
+              {
+                "label": "Moderate — manageable",
+                "value": 3
+              },
+              {
+                "label": "Low — well managed",
+                "value": 4
+              }
+            ]
+          }
+        ],
+        "clampMax": 32,
+        "tiers": [
+          {
+            "min": 0,
+            "max": 10,
+            "name": "Multiple low-T signals",
+            "tone": "alert",
+            "summary": "Several factors associated with low testosterone are present in your answers. This DOES NOT mean your testosterone is low — only a blood test can confirm that. But the pattern is consistent enough that getting actual blood work done is worth your time. Many of the contributing factors are highly modifiable.",
+            "recommendations": [
+              "Book a urology or primary-care visit and request a morning total testosterone test. Two separate morning tests on different days is standard.",
+              "Ask your doctor to also run LH, FSH, SHBG, and prolactin — these distinguish primary from secondary low T and guide treatment.",
+              "Start sleep hygiene basics tonight: same bedtime, no screens 30 minutes before, room cool and dark, no alcohol within 3 hours of bed.",
+              "Add resistance training 3x/week. Compound movements (squat, deadlift, row, press) produce the largest hormonal stimulus.",
+              "If overweight, even 5kg loss has measurable effect on testosterone within 8-12 weeks.",
+              "DO NOT self-medicate with over-the-counter testosterone boosters or peptides. Get diagnosed first."
+            ]
+          },
+          {
+            "min": 11,
+            "max": 17,
+            "name": "Mixed lifestyle indicators",
+            "tone": "warn",
+            "summary": "Some factors are aligned with healthy testosterone, others aren't. A blood test isn't urgent yet, but you have clear areas to address. Most men who improve their lowest-scoring areas see meaningful changes in energy, libido, and body composition within 3-6 months.",
+            "recommendations": [
+              "Identify your two lowest-scoring areas above and target them for the next 8 weeks.",
+              "If sleep is the issue: prioritise 7+ hours consistently. Even one fully-sleep-restored week shows measurable hormonal benefit.",
+              "If body composition is the issue: combine resistance training 3-4x/week with a modest calorie deficit. Aim for 0.5kg/week max.",
+              "If alcohol or stress: a 30-day reset on alcohol pairs well with daily 10-minute mindfulness or walking. Most men report energy + libido changes within 3 weeks.",
+              "Retake this screen in 8 weeks. If symptoms persist despite genuine lifestyle changes, that's when a blood test becomes more informative."
+            ]
+          },
+          {
+            "min": 18,
+            "max": 24,
+            "name": "Indicators of healthy testosterone",
+            "tone": "good",
+            "summary": "Most of the factors associated with healthy testosterone are present in your answers. There's nothing in this screen that suggests a blood test is necessary right now. Maintain the habits you have and pay attention to any meaningful change in libido, morning erections, or energy over time.",
+            "recommendations": [
+              "Maintain your current sleep, training, and body composition.",
+              "If anything in your symptoms genuinely changes (sustained drop in libido or morning erections), that's the moment to consider a clinical check.",
+              "Resistance training continues to provide the largest age-resistant testosterone benefit — keep it in the rotation.",
+              "Annual baseline blood test in your 40s isn't a bad idea even when you feel fine — establishes your personal baseline for future comparison."
+            ]
+          },
+          {
+            "min": 25,
+            "max": 32,
+            "name": "Strong lifestyle indicators",
+            "tone": "good",
+            "summary": "Almost every lifestyle factor influencing testosterone is in your favour. Combined with healthy libido and morning erections, this is a strong pattern. The remaining variable is your individual genetic baseline — which can only be measured with a blood test, but isn't something you need to chase unless you have specific concerns.",
+            "recommendations": [
+              "Keep doing what you're doing. Sleep + resistance + lean body composition + low alcohol is the consensus optimal profile.",
+              "If you're curious about your actual number, get a baseline blood test once. It's helpful to know your personal level for future comparisons.",
+              "Don't chase higher numbers via supplements or hormonal supplementation — there's no evidence it improves outcomes in healthy men, and TRT in particular shuts down your own production."
+            ]
+          }
+        ],
+        "result_heading": "Your screen"
+      }
+    },
+    {
+      "slug": "erectile-function-score",
+      "name": "Erectile Function Score (IIEF-5)",
+      "badge": "Clinical screen · 5 questions",
+      "oneLineDescription": "A 5-question validated screening tool for erectile dysfunction. Score 5-25, with five clearly-defined severity bands.",
+      "longDescription": "The IIEF-5 (International Index of Erectile Function — 5-item version) is the most widely-used clinical screen for erectile dysfunction. Five questions cover confidence, firmness, maintenance and satisfaction; your total places you in one of five severity bands from \"no ED\" to \"severe ED\" with targeted next steps for each.",
+      "sources": [
+        {
+          "title": "Rosen RC et al. Development and evaluation of an abridged 5-item version of the IIEF (IIEF-5) as a diagnostic tool for ED.",
+          "author": "Int J Impot Res, 1999"
+        },
+        {
+          "title": "Erectile Dysfunction: AUA Guideline",
+          "author": "American Urological Association"
+        },
+        {
+          "title": "The Journal of Urology Guidelines on Erectile Dysfunction",
+          "author": "American Urological Association"
+        },
+        {
+          "title": "Erectile Dysfunction: Diagnosis and Treatment",
+          "author": "Mayo Clinic"
+        },
+        {
+          "title": "European Association of Urology Guidelines on Sexual and Reproductive Health",
+          "author": "European Association of Urology"
+        },
+        {
+          "title": "Erectile Dysfunction and Cardiovascular Risk: Meta-analysis of 150,000 Patients",
+          "author": "NIH/PubMed"
+        },
+        {
+          "title": "Comprehensive Review on Erectile Dysfunction",
+          "author": "Cleveland Clinic"
+        }
+      ],
+      "spec": {
+        "model": "sum",
+        "inputs": [
+          {
+            "id": "q1",
+            "label": "Over the past 6 months: how do you rate your confidence that you could get and keep an erection?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Very low",
+                "value": 1
+              },
+              {
+                "label": "Low",
+                "value": 2
+              },
+              {
+                "label": "Moderate",
+                "value": 3
+              },
+              {
+                "label": "High",
+                "value": 4
+              },
+              {
+                "label": "Very high",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q2",
+            "label": "When you had erections with sexual stimulation, how often were your erections hard enough for penetration?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Almost never or never",
+                "value": 1
+              },
+              {
+                "label": "A few times (much less than half)",
+                "value": 2
+              },
+              {
+                "label": "Sometimes (about half)",
+                "value": 3
+              },
+              {
+                "label": "Most times (more than half)",
+                "value": 4
+              },
+              {
+                "label": "Almost always or always",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q3",
+            "label": "During sexual intercourse, how often were you able to maintain your erection after you had penetrated your partner?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Almost never or never",
+                "value": 1
+              },
+              {
+                "label": "A few times (much less than half)",
+                "value": 2
+              },
+              {
+                "label": "Sometimes (about half)",
+                "value": 3
+              },
+              {
+                "label": "Most times (more than half)",
+                "value": 4
+              },
+              {
+                "label": "Almost always or always",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q4",
+            "label": "During sexual intercourse, how difficult was it to maintain your erection to completion of intercourse?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Extremely difficult",
+                "value": 1
+              },
+              {
+                "label": "Very difficult",
+                "value": 2
+              },
+              {
+                "label": "Difficult",
+                "value": 3
+              },
+              {
+                "label": "Slightly difficult",
+                "value": 4
+              },
+              {
+                "label": "Not difficult",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q5",
+            "label": "When you attempted sexual intercourse, how often was it satisfactory for you?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Almost never or never",
+                "value": 1
+              },
+              {
+                "label": "A few times (much less than half)",
+                "value": 2
+              },
+              {
+                "label": "Sometimes (about half)",
+                "value": 3
+              },
+              {
+                "label": "Most times (more than half)",
+                "value": 4
+              },
+              {
+                "label": "Almost always or always",
+                "value": 5
+              }
+            ]
+          }
+        ],
+        "clampMax": 25,
+        "tiers": [
+          {
+            "min": 5,
+            "max": 7,
+            "name": "Severe ED",
+            "tone": "alert",
+            "summary": "Significant erectile dysfunction. This score is associated with notable impact on sexual function and quality of life — there are effective treatments available, and earlier intervention typically gets better outcomes.",
+            "recommendations": [
+              "Book a urology or men's health consult within 2-4 weeks.",
+              "Bring details of any other symptoms: low libido, fatigue, sleep apnoea risk factors, medication list, recent labs.",
+              "Get baseline cardiovascular and metabolic labs — ED is an early marker for several treatable systemic conditions.",
+              "Start daily pelvic-floor training as adjunct — improves outcomes across all treatment paths."
+            ]
+          },
+          {
+            "min": 8,
+            "max": 11,
+            "name": "Moderate ED",
+            "tone": "warn",
+            "summary": "Moderate ED. Treatment is usually effective and several approaches exist — lifestyle changes, pelvic-floor training, oral medications (PDE5 inhibitors), and addressing underlying causes typically resolve most cases within months.",
+            "recommendations": [
+              "Book a urology or primary care consult within the next month.",
+              "Start a daily kegel routine — clinical trials show benefit in moderate ED comparable to first-line medication for many men.",
+              "Audit lifestyle: sleep <6h, sedentary, smoking, heavy drinking, and unmanaged stress are all direct contributors.",
+              "Consider getting cardiovascular labs done — ED in men 40+ is a documented early warning sign."
+            ]
+          },
+          {
+            "min": 12,
+            "max": 16,
+            "name": "Mild-Moderate ED",
+            "tone": "warn",
+            "summary": "Mild-to-moderate ED. Often responds well to non-pharmacological interventions if addressed early. Don't wait for it to progress.",
+            "recommendations": [
+              "Start daily pelvic-floor training — first-line conservative intervention with strong evidence for this severity band.",
+              "Cut alcohol below 7 drinks/week and prioritise 7+ hours of sleep — both have measurable effects on erectile function within 2-3 weeks.",
+              "Cardiovascular exercise 3-4 times per week — directly improves erectile function via endothelial health.",
+              "Re-test the IIEF-5 in 8 weeks. If no improvement, see a urologist."
+            ]
+          },
+          {
+            "min": 17,
+            "max": 21,
+            "name": "Mild ED",
+            "tone": "warn",
+            "summary": "Mild ED — the most common band in men with occasional difficulties. Usually responds to lifestyle adjustments alone if caught at this stage.",
+            "recommendations": [
+              "Add pelvic-floor training to your routine — daily, with proper isolation. Often resolves mild ED without other intervention.",
+              "Identify and address obvious lifestyle factors first: alcohol, sleep, stress, and recreational substance use.",
+              "Watch for trend: if score worsens over 2-3 months, see a urologist; don't wait for severe symptoms.",
+              "Cardiovascular fitness matters more than any supplement."
+            ]
+          },
+          {
+            "min": 22,
+            "max": 25,
+            "name": "No ED",
+            "tone": "good",
+            "summary": "No clinically significant erectile dysfunction. Your function is in the healthy range — maintain the habits that support it.",
+            "recommendations": [
+              "Daily pelvic-floor training is excellent maintenance — keeps the muscles that support firmness and stamina conditioned.",
+              "Cardiovascular fitness, healthy sleep, and stress management are the long-term levers — protect them.",
+              "Re-screen yearly or sooner if anything changes — early detection makes any future issue much easier to address."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "pelvic-floor-symptom-severity",
+      "name": "Pelvic Floor Symptom Severity",
+      "badge": "6-question screen",
+      "oneLineDescription": "Six questions covering leakage, urgency, post-void dribble and pelvic pain — produces a severity score with targeted next steps.",
+      "longDescription": "Pelvic-floor symptoms in men go under-reported because the conversation has historically been female-coded. This 6-question severity screen covers the most common male presentations: stress and urge incontinence, post-void dribble, urgency, pain during sex, and discomfort during pelvic-floor effort. Score 0-30, with four severity bands.",
+      "sources": [
+        {
+          "title": "Male Pelvic Floor Dysfunction: A Review",
+          "author": "National Institutes of Health"
+        },
+        {
+          "title": "The Impact of Pelvic Floor Muscle Training on Male Urinary Incontinence",
+          "author": "Mayo Clinic"
+        },
+        {
+          "title": "Management of Urinary Incontinence in Men: An Evidence-Based Review",
+          "author": "American Urological Association"
+        },
+        {
+          "title": "Diagnosis and Treatment of Urinary Incontinence in Adult Men",
+          "author": "Cleveland Clinic"
+        },
+        {
+          "title": "European Association of Urology Guidelines on Male Pelvic Health",
+          "author": "European Association of Urology"
+        }
+      ],
+      "spec": {
+        "model": "sum",
+        "inputs": [
+          {
+            "id": "q1",
+            "label": "How often do you leak urine when you sneeze, cough, laugh, lift something heavy, or exercise?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Never",
+                "value": 0
+              },
+              {
+                "label": "Rarely (a few times a year)",
+                "value": 1
+              },
+              {
+                "label": "Sometimes (monthly)",
+                "value": 2
+              },
+              {
+                "label": "Often (weekly)",
+                "value": 3
+              },
+              {
+                "label": "Almost daily",
+                "value": 4
+              },
+              {
+                "label": "Multiple times every day",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q2",
+            "label": "How often do you experience strong, sudden urges to urinate that are hard to defer?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Never",
+                "value": 0
+              },
+              {
+                "label": "Rarely",
+                "value": 1
+              },
+              {
+                "label": "Sometimes",
+                "value": 2
+              },
+              {
+                "label": "Often",
+                "value": 3
+              },
+              {
+                "label": "Almost daily",
+                "value": 4
+              },
+              {
+                "label": "Multiple times every day",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q3",
+            "label": "How often do you notice dribbling or wet underwear after you've finished urinating and dressed?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Never",
+                "value": 0
+              },
+              {
+                "label": "Rarely",
+                "value": 1
+              },
+              {
+                "label": "Sometimes",
+                "value": 2
+              },
+              {
+                "label": "Often",
+                "value": 3
+              },
+              {
+                "label": "Almost daily",
+                "value": 4
+              },
+              {
+                "label": "Multiple times every day",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q4",
+            "label": "How often do you feel tension, tightness, or aching in the pelvic floor / perineum at rest?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Never",
+                "value": 0
+              },
+              {
+                "label": "Rarely",
+                "value": 1
+              },
+              {
+                "label": "Sometimes",
+                "value": 2
+              },
+              {
+                "label": "Often",
+                "value": 3
+              },
+              {
+                "label": "Almost daily",
+                "value": 4
+              },
+              {
+                "label": "Constantly",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q5",
+            "label": "How often do you have pain or discomfort during or after sex?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Never",
+                "value": 0
+              },
+              {
+                "label": "Rarely",
+                "value": 1
+              },
+              {
+                "label": "Sometimes",
+                "value": 2
+              },
+              {
+                "label": "Often",
+                "value": 3
+              },
+              {
+                "label": "Most of the time",
+                "value": 4
+              },
+              {
+                "label": "Every time",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q6",
+            "label": "How much do these symptoms (overall) affect your daily life, activities, or sleep?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Not at all",
+                "value": 0
+              },
+              {
+                "label": "Slightly",
+                "value": 1
+              },
+              {
+                "label": "Moderately",
+                "value": 2
+              },
+              {
+                "label": "Significantly",
+                "value": 3
+              },
+              {
+                "label": "Severely",
+                "value": 4
+              },
+              {
+                "label": "Disabling",
+                "value": 5
+              }
+            ]
+          }
+        ],
+        "clampMax": 30,
+        "tiers": [
+          {
+            "min": 0,
+            "max": 5,
+            "name": "Mild",
+            "tone": "good",
+            "summary": "You have at most mild, occasional pelvic-floor symptoms. Daily training is excellent maintenance.",
+            "recommendations": [
+              "Daily kegel routine: 3 sets of 10 holds (5-8 seconds each), once a day.",
+              "Add 5 minutes of diaphragmatic breathing — keeps the pelvic floor neuromuscularly connected.",
+              "Re-screen every 3 months to catch any drift early."
+            ]
+          },
+          {
+            "min": 6,
+            "max": 12,
+            "name": "Moderate",
+            "tone": "warn",
+            "summary": "Moderate symptoms. Structured training and a few lifestyle audits usually get you back to mild range within 6-8 weeks.",
+            "recommendations": [
+              "Daily structured pelvic-floor work: holds + quick flicks + reverse kegels in equal balance.",
+              "Audit hydration and caffeine intake — under-hydration concentrates urine which increases urgency.",
+              "Avoid heavy lifting with breath holding (Valsalva) — increases intra-abdominal pressure and worsens stress incontinence.",
+              "If symptoms haven't shifted in 8 weeks, see a pelvic-floor physiotherapist."
+            ]
+          },
+          {
+            "min": 13,
+            "max": 20,
+            "name": "Significant",
+            "tone": "warn",
+            "summary": "Symptoms are significant enough to affect daily life. Self-directed training helps but professional assessment will save you months — many men in this band have a mix of weakness and over-activity that's hard to self-diagnose.",
+            "recommendations": [
+              "Book a pelvic-floor physiotherapy assessment — biofeedback and palpation will identify which pattern dominates.",
+              "Don't default to pure-hold kegels — if over-activity is part of your pattern, they'll make some symptoms worse.",
+              "Start gentle relax-and-release work daily (5 minutes diaphragmatic breathing with conscious pelvic-floor drop).",
+              "Re-screen monthly while in active treatment."
+            ]
+          },
+          {
+            "min": 21,
+            "max": 30,
+            "name": "Severe",
+            "tone": "alert",
+            "summary": "Severe symptoms affecting daily life. This is treatable but a clinical pathway is essential — symptoms at this level rarely resolve without professional intervention.",
+            "recommendations": [
+              "Book a urology AND pelvic-floor physiotherapy consult within the next 1-2 weeks.",
+              "Bring this score and any symptom diary you can gather (frequency, triggers, leak volume).",
+              "Don't self-direct training at this severity — wrong protocol can make some patterns worse.",
+              "Many causes are treatable: targeted PT, medication, sometimes minor procedures. The earlier you start, the easier the path."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "pelvic-floor-training-readiness",
+      "name": "Pelvic Floor Training Readiness",
+      "badge": "Find your starting level",
+      "oneLineDescription": "Five questions to find out whether you should start at beginner, intermediate or advanced level — so your routine actually fits.",
+      "longDescription": "The biggest reason men quit pelvic-floor training is choosing the wrong starting level — beginners get frustrated by advanced routines they can't complete, advanced practitioners stall on beginner protocols. This 5-question readiness screen places you at beginner, intermediate or advanced so your first routine fits where you actually are.",
+      "sources": [
+        {
+          "title": "Pelvic Floor Muscle Exercises (PFME) for Men",
+          "author": "American Urological Association"
+        },
+        {
+          "title": "Male Pelvic Floor Muscles and Pelvic Floor Disorders: Assessment and Relevance",
+          "author": "National Institutes of Health"
+        },
+        {
+          "title": "Strengthening Pelvic Floor Muscles to Improve Men's Health",
+          "author": "Cleveland Clinic"
+        },
+        {
+          "title": "Pelvic Floor Dysfunction in Men: Understanding Its Causes and Solutions",
+          "author": "Mayo Clinic"
+        },
+        {
+          "title": "Optimizing Pelvic Floor Function in Men with Practical Exercises",
+          "author": "World Health Society Journal"
+        }
+      ],
+      "spec": {
+        "model": "sum",
+        "inputs": [
+          {
+            "id": "q1",
+            "label": "Can you isolate your pelvic-floor muscle without contracting your glutes, thighs, or abdomen?",
+            "type": "select",
+            "options": [
+              {
+                "label": "No / not sure where the muscle is",
+                "value": 0
+              },
+              {
+                "label": "Sometimes, but other muscles tag along",
+                "value": 1
+              },
+              {
+                "label": "Most of the time",
+                "value": 2
+              },
+              {
+                "label": "Reliably, every time",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "id": "q2",
+            "label": "How long can you hold a single kegel contraction at moderate effort?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Less than 2 seconds",
+                "value": 0
+              },
+              {
+                "label": "3-5 seconds",
+                "value": 1
+              },
+              {
+                "label": "6-10 seconds",
+                "value": 2
+              },
+              {
+                "label": "More than 10 seconds",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "id": "q3",
+            "label": "How long have you been practising kegels deliberately?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Never / less than a week",
+                "value": 0
+              },
+              {
+                "label": "1-4 weeks",
+                "value": 1
+              },
+              {
+                "label": "1-3 months",
+                "value": 2
+              },
+              {
+                "label": "More than 3 months",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "id": "q4",
+            "label": "Do you experience any pelvic-floor symptoms right now (leakage, pain, urgency, sex difficulties)?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Multiple significant symptoms",
+                "value": 0
+              },
+              {
+                "label": "One mild persistent symptom",
+                "value": 1
+              },
+              {
+                "label": "Occasional minor symptoms",
+                "value": 2
+              },
+              {
+                "label": "None",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "id": "q5",
+            "label": "After a kegel session, how does your pelvic floor feel?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Sore, tight, or uncomfortable",
+                "value": 0
+              },
+              {
+                "label": "Tired but okay",
+                "value": 1
+              },
+              {
+                "label": "Slightly worked, feels normal",
+                "value": 2
+              },
+              {
+                "label": "Like I could do more",
+                "value": 3
+              }
+            ]
+          }
+        ],
+        "clampMax": 15,
+        "tiers": [
+          {
+            "min": 0,
+            "max": 5,
+            "name": "Beginner",
+            "tone": "neutral",
+            "summary": "Start with foundational work — locating the muscle and building basic endurance. Don't skip ahead; the foundation determines the ceiling.",
+            "recommendations": [
+              "Week 1: focus entirely on locating the muscle. 3 sets of 5 short squeezes (1 second on, 2 off) twice daily.",
+              "Week 2-4: hold time 3-5 seconds. 3 sets of 8 contractions, 5 seconds rest between. Twice daily.",
+              "Use a hand on your belly to confirm you're not bracing your abs; on your inner thigh to confirm no thigh tension.",
+              "Re-take this readiness screen after 4 weeks and adjust."
+            ]
+          },
+          {
+            "min": 6,
+            "max": 10,
+            "name": "Intermediate",
+            "tone": "good",
+            "summary": "You have the basics. Now build endurance, responsiveness, and balance. The intermediate phase is where most of the real strength gains happen.",
+            "recommendations": [
+              "Daily routine: 3 sets of 10 long holds (5-8 seconds, 10 seconds rest) + 1 set of 10 quick flicks.",
+              "Add reverse kegels: 5 reps of gentle bear-down + 10-second release, once per session.",
+              "Practise contractions in real-life triggers: red lights, brushing teeth, lifting groceries.",
+              "Re-screen in 6-8 weeks; expect to advance to advanced level."
+            ]
+          },
+          {
+            "min": 11,
+            "max": 15,
+            "name": "Advanced",
+            "tone": "good",
+            "summary": "You have strong isolation, endurance, and body awareness. The advanced phase is about maintaining performance and adding sport-specific work if relevant.",
+            "recommendations": [
+              "Maintenance routine: 2 sets of 10 holds (8-10 seconds) + 1 set quick flicks, once daily.",
+              "Add load: contract while doing functional exercises (squat to stand, hinge, lunges) once weekly.",
+              "Reverse kegels stay in the routine — strength without release is the over-activity trap.",
+              "Re-test hold time monthly; if you're consistently over 12 seconds, focus more on balance than further endurance gains."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "premature-ejaculation-screen",
+      "name": "Premature Ejaculation Screening (PEDT)",
+      "badge": "Clinical screen · 5 questions",
+      "oneLineDescription": "Five validated questions to screen for premature ejaculation, with practical next steps for each severity band.",
+      "longDescription": "The Premature Ejaculation Diagnostic Tool (PEDT) is a 5-item validated screening instrument widely used in urology clinics. Five questions cover control, frequency, minimal stimulation, frustration and partner impact. Scores under 8 are unlikely PE; 9-10 suggest probable PE; 11+ are strongly suggestive and warrant clinical follow-up.",
+      "sources": [
+        {
+          "title": "Symonds T et al. Development and validation of a premature ejaculation diagnostic tool (PEDT).",
+          "author": "Eur Urol, 2007"
+        },
+        {
+          "title": "International Society for Sexual Medicine guideline on the diagnosis and treatment of premature ejaculation",
+          "author": "J Sex Med, 2014"
+        },
+        {
+          "title": "Pelvic floor muscle rehabilitation for lifelong premature ejaculation: clinical trial",
+          "author": "Therapeutic Adv Urol, 2014"
+        }
+      ],
+      "spec": {
+        "model": "sum",
+        "inputs": [
+          {
+            "id": "q1",
+            "label": "How difficult is it for you to delay ejaculation?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Not difficult",
+                "value": 0
+              },
+              {
+                "label": "Somewhat difficult",
+                "value": 1
+              },
+              {
+                "label": "Moderately difficult",
+                "value": 2
+              },
+              {
+                "label": "Very difficult",
+                "value": 3
+              },
+              {
+                "label": "Extremely difficult",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "q2",
+            "label": "Do you ejaculate before you want to?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Almost never or never",
+                "value": 0
+              },
+              {
+                "label": "Less than half the time",
+                "value": 1
+              },
+              {
+                "label": "About half the time",
+                "value": 2
+              },
+              {
+                "label": "More than half the time",
+                "value": 3
+              },
+              {
+                "label": "Almost always or always",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "q3",
+            "label": "Do you ejaculate with very little stimulation?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Almost never or never",
+                "value": 0
+              },
+              {
+                "label": "Less than half the time",
+                "value": 1
+              },
+              {
+                "label": "About half the time",
+                "value": 2
+              },
+              {
+                "label": "More than half the time",
+                "value": 3
+              },
+              {
+                "label": "Almost always or always",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "q4",
+            "label": "Do you feel frustrated because of ejaculating before you want to?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Not at all",
+                "value": 0
+              },
+              {
+                "label": "Slightly",
+                "value": 1
+              },
+              {
+                "label": "Moderately",
+                "value": 2
+              },
+              {
+                "label": "Very",
+                "value": 3
+              },
+              {
+                "label": "Extremely",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "id": "q5",
+            "label": "How concerned are you that your time to ejaculation leaves your partner sexually unfulfilled?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Not at all",
+                "value": 0
+              },
+              {
+                "label": "Slightly",
+                "value": 1
+              },
+              {
+                "label": "Moderately",
+                "value": 2
+              },
+              {
+                "label": "Very",
+                "value": 3
+              },
+              {
+                "label": "Extremely",
+                "value": 4
+              }
+            ]
+          }
+        ],
+        "clampMax": 20,
+        "tiers": [
+          {
+            "min": 0,
+            "max": 8,
+            "name": "No PE indicated",
+            "tone": "good",
+            "summary": "Your responses don't indicate premature ejaculation. If you do occasionally have control issues, that's within normal variability — pelvic-floor training keeps function optimal but no specific intervention is needed.",
+            "recommendations": [
+              "Daily pelvic-floor training is solid maintenance — supports control and partner satisfaction long-term.",
+              "If you ever notice a clear change over weeks, retake the screen — it's most useful as a trend tracker.",
+              "Don't over-correct: chasing extreme delay tactics can backfire and create performance anxiety."
+            ]
+          },
+          {
+            "min": 9,
+            "max": 10,
+            "name": "Probable PE",
+            "tone": "warn",
+            "summary": "Your score suggests probable premature ejaculation. This responds well to structured intervention — behavioural techniques and pelvic-floor training have strong clinical evidence at this severity.",
+            "recommendations": [
+              "Start a structured pelvic-floor training protocol — daily, with both holds and quick contractions. Most men see improvement within 6-8 weeks.",
+              "Practise the stop-start technique during partnered or solo sessions to build conscious control.",
+              "Consider a brief consult with a urologist or sex therapist to rule out underlying causes (thyroid, prostatitis, performance anxiety).",
+              "Retake the screen in 8 weeks to track progress."
+            ]
+          },
+          {
+            "min": 11,
+            "max": 20,
+            "name": "PE suggested",
+            "tone": "alert",
+            "summary": "Your score strongly suggests premature ejaculation as defined by clinical criteria. The good news: it's one of the more treatable sexual function issues, especially with combined approaches.",
+            "recommendations": [
+              "Book a urology or men's sexual health consult within the next 2-4 weeks.",
+              "Start daily pelvic-floor training in parallel — clinical trials show meaningful improvement within 12 weeks for lifelong PE.",
+              "Behavioural techniques (stop-start, squeeze) work best combined with pelvic-floor work, not as standalone fixes.",
+              "Topical anaesthetics or off-label SSRIs may be options your clinician discusses — both have decades of safety data."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "bph-symptom-score",
+      "name": "BPH Symptom Score (IPSS)",
+      "badge": "Clinical screening · 7 questions",
+      "oneLineDescription": "Score the severity of urinary symptoms linked to an enlarged prostate using the clinical IPSS questionnaire.",
+      "longDescription": "The International Prostate Symptom Score (IPSS) is the urological gold standard for screening benign prostatic hyperplasia (BPH). Seven validated questions cover incomplete emptying, frequency, intermittency, urgency, weak stream, straining and nocturia. Your score (0-35) places you in a mild, moderate or severe band with personalised next steps.",
+      "sources": [
+        {
+          "title": "Barry MJ et al. The American Urological Association symptom index for benign prostatic hyperplasia.",
+          "author": "J Urol, 1992"
+        },
+        {
+          "title": "AUA Guideline: Management of Benign Prostatic Hyperplasia (BPH)",
+          "author": "American Urological Association"
+        },
+        {
+          "title": "Guidelines on the Management of Benign Prostatic Hyperplasia (BPH)",
+          "author": "American Urological Association"
+        },
+        {
+          "title": "Benign Prostatic Hyperplasia: Diagnosis and Treatment",
+          "author": "Mayo Clinic"
+        },
+        {
+          "title": "Nocturia: Evaluation and Current Management",
+          "author": "Cleveland Clinic Journal of Medicine"
+        },
+        {
+          "title": "The Assessment of Lower Urinary Tract Symptoms in Men: A Guideline from the European Association of Urology",
+          "author": "European Association of Urology"
+        },
+        {
+          "title": "Management of Benign Prostatic Hyperplasia",
+          "author": "National Institutes of Health"
+        }
+      ],
+      "spec": {
+        "model": "sum",
+        "inputs": [
+          {
+            "id": "q1",
+            "label": "Over the past month, how often have you had a sensation of NOT emptying your bladder completely after urinating?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Not at all",
+                "value": 0
+              },
+              {
+                "label": "Less than 1 in 5 times",
+                "value": 1
+              },
+              {
+                "label": "Less than half the time",
+                "value": 2
+              },
+              {
+                "label": "About half the time",
+                "value": 3
+              },
+              {
+                "label": "More than half the time",
+                "value": 4
+              },
+              {
+                "label": "Almost always",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q2",
+            "label": "Over the past month, how often have you had to urinate again less than 2 hours after finishing?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Not at all",
+                "value": 0
+              },
+              {
+                "label": "Less than 1 in 5 times",
+                "value": 1
+              },
+              {
+                "label": "Less than half the time",
+                "value": 2
+              },
+              {
+                "label": "About half the time",
+                "value": 3
+              },
+              {
+                "label": "More than half the time",
+                "value": 4
+              },
+              {
+                "label": "Almost always",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q3",
+            "label": "Over the past month, how often have you found you stopped and started again several times when urinating?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Not at all",
+                "value": 0
+              },
+              {
+                "label": "Less than 1 in 5 times",
+                "value": 1
+              },
+              {
+                "label": "Less than half the time",
+                "value": 2
+              },
+              {
+                "label": "About half the time",
+                "value": 3
+              },
+              {
+                "label": "More than half the time",
+                "value": 4
+              },
+              {
+                "label": "Almost always",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q4",
+            "label": "Over the past month, how often have you found it difficult to postpone urination?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Not at all",
+                "value": 0
+              },
+              {
+                "label": "Less than 1 in 5 times",
+                "value": 1
+              },
+              {
+                "label": "Less than half the time",
+                "value": 2
+              },
+              {
+                "label": "About half the time",
+                "value": 3
+              },
+              {
+                "label": "More than half the time",
+                "value": 4
+              },
+              {
+                "label": "Almost always",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q5",
+            "label": "Over the past month, how often have you had a weak urinary stream?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Not at all",
+                "value": 0
+              },
+              {
+                "label": "Less than 1 in 5 times",
+                "value": 1
+              },
+              {
+                "label": "Less than half the time",
+                "value": 2
+              },
+              {
+                "label": "About half the time",
+                "value": 3
+              },
+              {
+                "label": "More than half the time",
+                "value": 4
+              },
+              {
+                "label": "Almost always",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q6",
+            "label": "Over the past month, how often have you had to push or strain to begin urination?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Not at all",
+                "value": 0
+              },
+              {
+                "label": "Less than 1 in 5 times",
+                "value": 1
+              },
+              {
+                "label": "Less than half the time",
+                "value": 2
+              },
+              {
+                "label": "About half the time",
+                "value": 3
+              },
+              {
+                "label": "More than half the time",
+                "value": 4
+              },
+              {
+                "label": "Almost always",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "id": "q7",
+            "label": "Over the past month, how many times did you typically get up to urinate from going to bed at night until getting up in the morning?",
+            "type": "select",
+            "options": [
+              {
+                "label": "None",
+                "value": 0
+              },
+              {
+                "label": "1 time",
+                "value": 1
+              },
+              {
+                "label": "2 times",
+                "value": 2
+              },
+              {
+                "label": "3 times",
+                "value": 3
+              },
+              {
+                "label": "4 times",
+                "value": 4
+              },
+              {
+                "label": "5 or more times",
+                "value": 5
+              }
+            ]
+          }
+        ],
+        "clampMax": 35,
+        "tiers": [
+          {
+            "min": 0,
+            "max": 7,
+            "name": "Mild",
+            "tone": "good",
+            "summary": "Your symptoms are mild. Most men with mild IPSS scores manage well with lifestyle adjustments and don't require active treatment.",
+            "recommendations": [
+              "Hydrate evenly across the day rather than loading up in the evening — reduces nocturia.",
+              "Limit caffeine and alcohol after 6pm; both are bladder irritants.",
+              "Add a daily pelvic-floor routine — strengthens supporting muscles and often reduces functional symptoms like urgency and post-void dribble.",
+              "Re-screen every 6 months — IPSS is most useful as a trend line."
+            ]
+          },
+          {
+            "min": 8,
+            "max": 19,
+            "name": "Moderate",
+            "tone": "warn",
+            "summary": "Moderate symptoms. A urology consult is warranted — there are several effective treatment paths (lifestyle + pelvic-floor work, medication, sometimes minimally invasive procedures) and your urologist can match them to your specifics.",
+            "recommendations": [
+              "Book a urology consult within the next 4-6 weeks if you haven't had one.",
+              "Start a bladder diary for 2-3 days before your appointment — frequency, urgency, volumes if possible.",
+              "Begin daily pelvic-floor training. Many men see meaningful symptom reduction in 6-8 weeks even without medication.",
+              "Discuss alpha-blockers and 5-alpha-reductase inhibitors with your doctor — both have decades of safety data."
+            ]
+          },
+          {
+            "min": 20,
+            "max": 35,
+            "name": "Severe",
+            "tone": "alert",
+            "summary": "Severe symptoms. See a urologist promptly. Untreated severe BPH can progress to urinary retention, kidney involvement and recurrent UTIs — all of which are preventable with timely treatment.",
+            "recommendations": [
+              "Book a urology appointment within the next 1-2 weeks.",
+              "If you experience sudden inability to urinate, fever, blood in urine or flank pain — that's urgent care, not routine.",
+              "Bring your IPSS score and a 3-day bladder diary to the appointment.",
+              "Pelvic-floor training is still useful as adjunct — it improves continence outcomes after surgical or pharmacological treatment too."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "kegel-hold-time",
+      "name": "Kegel Hold Time Calculator",
+      "badge": "Free 30-second test",
+      "oneLineDescription": "Time how long you can hold a single kegel contraction and see where it lands against age-adjusted norms.",
+      "longDescription": "Hold time is the simplest single number for pelvic-floor strength. Healthy adult men typically sustain a deliberate kegel contraction for 8-10 seconds; untrained baselines are shorter, and the range drifts down by ~1 second per decade past 40. Enter your age and your actual hold time to see where you sit and what to do next.",
+      "sources": [
+        {
+          "title": "Pelvic Floor Muscle Training for Urinary Incontinence in Men",
+          "author": "American Urological Association"
+        },
+        {
+          "title": "Strengthening Pelvic Floor Muscles",
+          "author": "Mayo Clinic"
+        },
+        {
+          "title": "Male Pelvic Floor Anatomy and Function",
+          "author": "NIH/PubMed"
+        },
+        {
+          "title": "Pelvic Floor Rehabilitation for Post-Prostatectomy Incontinence",
+          "author": "European Association of Urology"
+        },
+        {
+          "title": "The Effectiveness of Pelvic Floor Muscle Training",
+          "author": "Cochrane Review"
+        }
+      ],
+      "spec": {
+        "model": "matrix",
+        "result_heading": "Your kegel hold-time result",
+        "bracketInput": {
+          "id": "age",
+          "label": "Your age",
+          "type": "slider",
+          "min": 16,
+          "max": 100,
+          "step": 1,
+          "unit": "yr"
+        },
+        "valueInput": {
+          "id": "seconds",
+          "label": "How many seconds can you hold a kegel contraction?",
+          "hint": "Squeeze and lift — don't hold your breath. Count comfortable seconds, not a strained maximum.",
+          "type": "slider",
+          "min": 0,
+          "max": 120,
+          "step": 1,
+          "unit": "s"
+        },
+        "brackets": [
+          {
+            "label": "Under 30",
+            "matchMin": 0,
+            "matchMax": 29,
+            "bands": [
+              {
+                "min": 0,
+                "max": 0,
+                "tier": "very_weak"
+              },
+              {
+                "min": 1,
+                "max": 2,
+                "tier": "weak"
+              },
+              {
+                "min": 3,
+                "max": 5,
+                "tier": "below_avg"
+              },
+              {
+                "min": 6,
+                "max": 12,
+                "tier": "healthy"
+              },
+              {
+                "min": 13,
+                "max": 19,
+                "tier": "strong"
+              },
+              {
+                "min": 20,
+                "max": 999,
+                "tier": "over_active"
+              }
+            ]
+          },
+          {
+            "label": "30 – 44",
+            "matchMin": 30,
+            "matchMax": 44,
+            "bands": [
+              {
+                "min": 0,
+                "max": 0,
+                "tier": "very_weak"
+              },
+              {
+                "min": 1,
+                "max": 2,
+                "tier": "weak"
+              },
+              {
+                "min": 3,
+                "max": 5,
+                "tier": "below_avg"
+              },
+              {
+                "min": 6,
+                "max": 11,
+                "tier": "healthy"
+              },
+              {
+                "min": 12,
+                "max": 19,
+                "tier": "strong"
+              },
+              {
+                "min": 20,
+                "max": 999,
+                "tier": "over_active"
+              }
+            ]
+          },
+          {
+            "label": "45 – 59",
+            "matchMin": 45,
+            "matchMax": 59,
+            "bands": [
+              {
+                "min": 0,
+                "max": 0,
+                "tier": "very_weak"
+              },
+              {
+                "min": 1,
+                "max": 1,
+                "tier": "weak"
+              },
+              {
+                "min": 2,
+                "max": 4,
+                "tier": "below_avg"
+              },
+              {
+                "min": 5,
+                "max": 10,
+                "tier": "healthy"
+              },
+              {
+                "min": 11,
+                "max": 19,
+                "tier": "strong"
+              },
+              {
+                "min": 20,
+                "max": 999,
+                "tier": "over_active"
+              }
+            ]
+          },
+          {
+            "label": "60+",
+            "matchMin": 60,
+            "matchMax": 200,
+            "bands": [
+              {
+                "min": 0,
+                "max": 0,
+                "tier": "very_weak"
+              },
+              {
+                "min": 1,
+                "max": 1,
+                "tier": "weak"
+              },
+              {
+                "min": 2,
+                "max": 4,
+                "tier": "below_avg"
+              },
+              {
+                "min": 5,
+                "max": 9,
+                "tier": "healthy"
+              },
+              {
+                "min": 10,
+                "max": 19,
+                "tier": "strong"
+              },
+              {
+                "min": 20,
+                "max": 999,
+                "tier": "over_active"
+              }
+            ]
+          }
+        ],
+        "tiers": {
+          "very_weak": {
+            "name": "Very Weak",
+            "tone": "alert",
+            "summary": "You couldn't sustain a contraction for even one second. Your pelvic floor is either inactive or you may not be locating the right muscles. This is fixable — most beginners are here and gain seconds within the first 2-3 weeks of correct practice.",
+            "recommendations": [
+              "Practise locating the muscle: stop your urine mid-stream once to feel which muscles squeeze. (One-time test only; don't do this routinely.)",
+              "Start with 3 sets of 5 short squeezes (1 second on, 2 off) twice a day.",
+              "Build to 5-second holds within 2 weeks. Don't skip the rest periods — quality over quantity.",
+              "If you can't find the muscle at all after a week, book a pelvic-floor physiotherapy consult — biofeedback shortens the learning curve dramatically."
+            ]
+          },
+          "weak": {
+            "name": "Weak",
+            "tone": "warn",
+            "summary": "You can briefly contract but your endurance is limited. This is a typical untrained baseline — most adult men land here without consistent practice. Expect noticeable improvement within 4-6 weeks of daily kegels.",
+            "recommendations": [
+              "Daily routine: 3 sets of 8 contractions, hold 3-5 seconds each, 5 seconds rest.",
+              "Twice a day for 4 weeks, then retest.",
+              "Focus on full release between holds — incomplete relaxation is the most common bottleneck to gaining strength.",
+              "Avoid contracting glutes or abs — isolation is essential."
+            ]
+          },
+          "below_avg": {
+            "name": "Below Average",
+            "tone": "warn",
+            "summary": "You're contracting effectively but your endurance is below typical adult range. Progress from here is usually quick — you have the neural connection, you just need to build muscular endurance.",
+            "recommendations": [
+              "Daily routine: 3 sets of 10 long holds (5-8 seconds), 10 seconds rest between each.",
+              "Add 1 set of quick flicks (10 fast contractions) for muscle responsiveness.",
+              "Practise during everyday triggers — at red lights, brushing teeth, during commercials.",
+              "Re-test every 3-4 weeks; expect to advance one tier per month with consistent practice."
+            ]
+          },
+          "healthy": {
+            "name": "Healthy Range",
+            "tone": "good",
+            "summary": "You're hitting the target most pelvic-floor physiotherapists set for healthy adult men. Your foundation is solid — maintain consistency and you'll continue to see benefits in continence, recovery, and sexual function.",
+            "recommendations": [
+              "Maintenance routine: 2 sets of 10 holds (8-10 sec) + 1 set of quick flicks, once a day.",
+              "Don't push past 12 seconds unless you have a specific training goal — longer holds can creep into over-activity.",
+              "Add reverse kegels (gentle bear-down + relax) once a week to keep the muscle balanced between strength and release.",
+              "Re-test every 6-8 weeks just to confirm you haven't lost ground."
+            ]
+          },
+          "strong": {
+            "name": "Strong",
+            "tone": "good",
+            "summary": "You're well above average — typical of people with consistent kegel practice or athletes who train pelvic floor as part of core work. Watch for the over-active edge: stronger isn't always better past 15 seconds.",
+            "recommendations": [
+              "Reduce session volume to 5-6 holds, 8-10 seconds each, every other day.",
+              "Add deliberate relaxation work: reverse kegels for 5 minutes daily.",
+              "Watch for symptoms of over-activity: tightness, pain during sex, difficulty fully releasing.",
+              "If you do hit any tightness/pain symptoms, back off pure holds and emphasise relax-and-release work for 2-3 weeks."
+            ]
+          },
+          "over_active": {
+            "name": "Possibly Over-Active",
+            "tone": "alert",
+            "summary": "A 20+ second hold can mean you have exceptional endurance — or that your pelvic floor is chronically over-contracting and you've lost the ability to fully relax. The second case is more common than people realise and can cause pain, leaks, and erectile issues.",
+            "recommendations": [
+              "Stop pure-hold kegels for 2 weeks. Replace with daily reverse-kegel practice (gentle bear-down + 10-second relax) for 5-10 minutes.",
+              "Practise diaphragmatic breathing — long exhales relax the pelvic floor passively.",
+              "If you have any of: pain during sex, difficulty starting urination, post-void dribble, tail-bone tension — see a pelvic-floor physiotherapist. Over-active pelvic floor is a treatable condition.",
+              "Don't aim higher on this test. The score isn't a leaderboard."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "slug": "pelvic-floor-strength-test",
+      "name": "Pelvic Floor Strength Test for Men",
+      "badge": "Free 2-minute self-assessment",
+      "oneLineDescription": "Free 2-minute self-assessment scoring kegel hold time, leakage, erection control and recovery on a 0–100 scale.",
+      "longDescription": "Eight questions, two minutes, one score out of 100. The test estimates how strong, responsive, and balanced your pelvic floor muscles are — and tells you what to do next based on where you land.",
+      "sources": [
+        {
+          "title": "Pelvic Floor Muscle Training for Men: Done How, Where, and When?",
+          "author": "National Institutes of Health"
+        },
+        {
+          "title": "Pelvic floor muscle exercises",
+          "author": "Cleveland Clinic"
+        },
+        {
+          "title": "Male pelvic floor: advanced exercises",
+          "author": "Mayo Clinic"
+        },
+        {
+          "title": "Pelvic floor health: a sifting review",
+          "author": "Journal of Urological Research"
+        }
+      ],
+      "spec": {
+        "model": "sum",
+        "clampMax": 100,
+        "result_heading": "Your pelvic-floor strength score",
+        "inputs": [
+          {
+            "id": "age_band",
+            "label": "Your age",
+            "type": "select",
+            "options": [
+              {
+                "label": "Under 35",
+                "value": 0
+              },
+              {
+                "label": "35–44",
+                "value": 1
+              },
+              {
+                "label": "45–54",
+                "value": 2
+              },
+              {
+                "label": "55+",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "id": "hold_seconds",
+            "label": "How long can you comfortably hold a kegel contraction?",
+            "hint": "Squeeze and lift the muscles you'd use to stop urinating mid-flow. Don't strain — count seconds while breathing normally.",
+            "type": "slider",
+            "min": 0,
+            "max": 30,
+            "step": 1,
+            "unit": "s",
+            "score": {
+              "maxPoints": 25,
+              "valueAtMax": 12
+            }
+          },
+          {
+            "id": "quick_flicks",
+            "label": "How many quick squeeze-and-release flicks can you do in 10 seconds?",
+            "hint": "Fast squeeze-and-release. Count just the controlled ones — don't rush.",
+            "type": "slider",
+            "min": 0,
+            "max": 30,
+            "step": 1,
+            "score": {
+              "maxPoints": 18,
+              "valueAtMax": 18
+            }
+          },
+          {
+            "id": "leakage",
+            "label": "In the last 3 months, urine leakage when sneezing, lifting or laughing?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Never",
+                "value": 18
+              },
+              {
+                "label": "Once or twice",
+                "value": 12
+              },
+              {
+                "label": "A few times a month",
+                "value": 6
+              },
+              {
+                "label": "Weekly or more",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "id": "erection_quality",
+            "label": "How would you rate your erection quality this month?",
+            "type": "scale5",
+            "scaleMaxPoints": 12
+          },
+          {
+            "id": "ejaculation_control",
+            "label": "How much control do you feel over when ejaculation happens?",
+            "type": "scale5",
+            "scaleMaxPoints": 12
+          },
+          {
+            "id": "practice_frequency",
+            "label": "How often do you currently do pelvic-floor / kegel exercises?",
+            "type": "select",
+            "options": [
+              {
+                "label": "Never",
+                "value": 2
+              },
+              {
+                "label": "Tried once or twice",
+                "value": 5
+              },
+              {
+                "label": "A few times a month",
+                "value": 9
+              },
+              {
+                "label": "Most days",
+                "value": 12
+              }
+            ]
+          },
+          {
+            "id": "recovery_time",
+            "label": "Recovery time between erections — relative to what feels normal for you",
+            "hint": "Compare to your own baseline, not to teenagers.",
+            "type": "select",
+            "options": [
+              {
+                "label": "Short / quick",
+                "value": 3
+              },
+              {
+                "label": "Normal for my age",
+                "value": 2
+              },
+              {
+                "label": "Longer than I would like",
+                "value": 0
+              }
+            ]
+          }
+        ],
+        "tiers": [
+          {
+            "min": 0,
+            "max": 34,
+            "name": "Needs attention",
+            "tone": "alert",
+            "summary": "Your answers point to a weak baseline — the good news is the pelvic floor is highly trainable.",
+            "recommendations": [
+              "Start with twice-daily basic kegels (10 contractions, 3-second holds). Within 4–6 weeks consistent practice usually shifts both control and confidence.",
+              "Identify the right muscles before adding intensity (most men recruit the wrong group at first)",
+              "Track hold time weekly to see progression",
+              "If leakage is frequent, talking to a pelvic floor PT once is worth more than months of guesswork"
+            ]
+          },
+          {
+            "min": 35,
+            "max": 54,
+            "name": "Building",
+            "tone": "warn",
+            "summary": "You have a foundation — there is meaningful room to grow control and endurance.",
+            "recommendations": [
+              "Daily routine: 3 sets of 10 long holds (5–8 seconds) + 1 set of quick flicks. Add one set per week until you can do 5-second holds × 15 reps comfortably.",
+              "Pay attention to breathing — hold the contraction, not your breath",
+              "Add functional kegels (during walking, lifting) to make strength carry over",
+              "Re-take this test in 4 weeks and watch the score"
+            ]
+          },
+          {
+            "min": 55,
+            "max": 74,
+            "name": "Average",
+            "tone": "neutral",
+            "summary": "Your pelvic floor is in the typical adult-male range — capable, but optimisable.",
+            "recommendations": [
+              "Specialise toward your goal: longer holds for endurance / control, faster flicks for response speed. Mix both in alternating weeks.",
+              "Increase hold time to 10–12 seconds before adding more reps",
+              "Rest days matter — 5 days on, 2 off, prevents fatigue plateau",
+              "Pair with cardio 3×/week — vascular health amplifies pelvic-floor gains"
+            ]
+          },
+          {
+            "min": 75,
+            "max": 89,
+            "name": "Strong",
+            "tone": "good",
+            "summary": "You are well above average — the muscles are responsive and well-recruited.",
+            "recommendations": [
+              "Maintain rather than build. 4–5 sessions per week, varying hold length (5/10/15 sec). Add reverse kegels to keep balance — over-tightening is the next risk profile.",
+              "Reverse kegels (gentle bearing-down) are now as important as contractions",
+              "If you train hard, watch for any new tightness during sex or after exercise",
+              "You probably do not need a daily routine — quality > quantity from here"
+            ]
+          },
+          {
+            "min": 90,
+            "max": 100,
+            "name": "Excellent",
+            "tone": "good",
+            "summary": "High-end pelvic-floor function. You have control, endurance, and clean recruitment.",
+            "recommendations": [
+              "Maintenance mode: 3 sessions per week is enough. Focus shifts to balancing strength with relaxation, and to lifestyle factors (sleep, cardio, recovery) that keep performance steady.",
+              "Audit reverse kegels — strong floors can over-tighten",
+              "Keep sleep and stress on the radar; pelvic-floor symptoms creep back via these doors",
+              "Help others — most of what you have learned generalises"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

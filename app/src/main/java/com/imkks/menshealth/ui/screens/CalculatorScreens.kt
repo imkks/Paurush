@@ -1,0 +1,692 @@
+package com.imkks.menshealth.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.imkks.menshealth.domain.Calculator
+import com.imkks.menshealth.domain.CalculatorBundle
+import com.imkks.menshealth.domain.CalculatorEngine
+import com.imkks.menshealth.domain.CalculatorInput
+import com.imkks.menshealth.domain.CalculatorResult
+import com.imkks.menshealth.domain.CalculatorResultRecord
+import com.imkks.menshealth.domain.CalculatorTone
+import com.imkks.menshealth.ui.components.AuroraCanvas
+import com.imkks.menshealth.ui.components.GlassCard
+import com.imkks.menshealth.ui.components.PrimaryCta
+import com.imkks.menshealth.ui.components.ScreenHeader
+import com.imkks.menshealth.ui.components.SectionTitle
+import com.imkks.menshealth.ui.theme.Aurora
+import java.time.LocalDate
+import kotlin.math.roundToInt
+
+/**
+ * Calculator list + detail/question flow + result (Lane B).
+ *
+ * Wiring (integration lane): routes "calculators" and
+ * "calculator/{slug}". Load the bundle once from assets
+ * (CalculatorSeed.parse(context.assets.open(CalculatorSeed.ASSET_NAME)...)),
+ * pass stored [CalculatorResultRecord]s as history, and persist each record
+ * handed to onSave. History must NOT include the run being shown; the trend
+ * compares against the most recent earlier run of the same calculator.
+ *
+ * Framing: self-assessment, not diagnosis — the bundle disclaimer is shown
+ * on the list, the detail intro, and every result. No score is presented as
+ * a clinical finding; tier wording comes from the seed verbatim.
+ */
+
+// Original tone_colours: good=green, neutral=slate, warn=amber, alert=red.
+// NOTE: warn amber duplicates Aurora.Amber (streak-only per Components.kt);
+// kept local here so design can retune without touching the streak pill.
+private val ToneWarn = Color(0xFFF5B544)
+private val ToneAlert = Color(0xFFFF8A7A)
+
+private fun toneColor(tone: CalculatorTone): Color = when (tone) {
+    CalculatorTone.GOOD -> Aurora.Mint
+    CalculatorTone.NEUTRAL -> Aurora.TextMuted
+    CalculatorTone.WARN -> ToneWarn
+    CalculatorTone.ALERT -> ToneAlert
+}
+
+@Composable
+private fun CalculatorScaffold(content: @Composable () -> Unit) {
+    AuroraCanvas {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 20.dp, end = 20.dp, top = 24.dp, bottom = 110.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            item { content() }
+        }
+    }
+}
+
+@Composable
+private fun CalculatorStack(content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { content() }
+}
+
+@Composable
+private fun DisclaimerText(disclaimer: String) {
+    Text(
+        text = disclaimer,
+        style = MaterialTheme.typography.bodySmall,
+        color = Aurora.TextMuted,
+    )
+}
+
+@Composable
+private fun ToneChip(text: String, tone: CalculatorTone) {
+    val color = toneColor(tone)
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(color.copy(alpha = 0.16f))
+            .border(width = 1.dp, color = color.copy(alpha = 0.55f), shape = RoundedCornerShape(50))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = color,
+        )
+    }
+}
+
+// -- List --------------------------------------------------------------------
+
+@Composable
+fun CalculatorListScreen(
+    bundle: CalculatorBundle,
+    history: List<CalculatorResultRecord> = emptyList(),
+    onOpen: (Calculator) -> Unit,
+    onBack: (() -> Unit)? = null,
+) {
+    CalculatorScaffold {
+        CalculatorStack {
+            ScreenHeader(
+                title = "Calculators",
+                subtitle = "Self-assessments for your pelvic floor health. " +
+                    "Each takes about 2 minutes and runs entirely on your device.",
+                onBack = onBack,
+            )
+            DisclaimerText(bundle.disclaimer)
+            bundle.calculators.forEach { calculator ->
+                val last = history
+                    .filter { it.slug == calculator.slug }
+                    .maxByOrNull { it.epochDay }
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onOpen(calculator) },
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = calculator.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Aurora.TextPrimary,
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = calculator.badge,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Aurora.Mint,
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = calculator.oneLineDescription,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Aurora.TextMuted,
+                            )
+                            if (last != null) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                ToneChip(
+                                    text = lastResultLabel(last),
+                                    tone = last.tone,
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "›",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Aurora.Mint,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun lastResultLabel(record: CalculatorResultRecord): String {
+    val score = if (record.score != null && record.maxScore != null) {
+        "${record.score}/${record.maxScore} · "
+    } else {
+        ""
+    }
+    return "Last: $score${record.tierName}"
+}
+
+// -- Detail / question flow / result ------------------------------------------
+
+@Composable
+fun CalculatorDetailScreen(
+    calculator: Calculator,
+    disclaimer: String,
+    history: List<CalculatorResultRecord> = emptyList(),
+    todayEpochDay: Long = LocalDate.now().toEpochDay(),
+    onSave: (CalculatorResultRecord) -> Unit = {},
+    onBack: (() -> Unit)? = null,
+) {
+    // Answers use the engine encoding: select = option index, slider/scale5
+    // = raw value. remember (not saveable): rotation restarts the form.
+    val answers = remember(calculator.slug) { mutableStateMapOf<String, Double>() }
+    var result by remember(calculator.slug) { mutableStateOf<CalculatorResult?>(null) }
+    var saved by remember(calculator.slug) { mutableStateOf(false) }
+    val spec = calculator.spec
+    val complete = CalculatorEngine.isComplete(spec, answers)
+
+    LaunchedEffect(result) {
+        val shown = result
+        if (shown != null && !saved) {
+            saved = true
+            onSave(
+                CalculatorResultRecord.from(
+                    slug = calculator.slug,
+                    epochDay = todayEpochDay,
+                    result = shown,
+                    answers = answers.toMap(),
+                ),
+            )
+        }
+    }
+
+    CalculatorScaffold {
+        CalculatorStack {
+            ScreenHeader(
+                title = calculator.name,
+                subtitle = calculator.badge,
+                onBack = onBack,
+            )
+
+            val shown = result
+            if (shown != null) {
+                CalculatorResultCard(
+                    calculator = calculator,
+                    result = shown,
+                    disclaimer = disclaimer,
+                    history = history,
+                    todayEpochDay = todayEpochDay,
+                    onRetake = {
+                        answers.clear()
+                        result = null
+                        saved = false
+                    },
+                )
+            } else {
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = calculator.longDescription,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Aurora.TextMuted,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    DisclaimerText(disclaimer)
+                }
+
+                val answered = spec.inputs.count { answers[it.id]?.isFinite() == true }
+                Text(
+                    text = "$answered of ${spec.inputs.size} answered",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Aurora.TextMuted,
+                )
+
+                spec.inputs.forEachIndexed { index, input ->
+                    QuestionCard(
+                        index = index,
+                        input = input,
+                        answer = answers[input.id],
+                        onAnswer = { value -> answers[input.id] = value },
+                    )
+                }
+
+                PrimaryCta(
+                    text = "See my result",
+                    enabled = complete,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { result = CalculatorEngine.evaluate(spec, answers.toMap()) },
+                )
+                if (!complete) {
+                    Text(
+                        text = "Answer every question to see your result.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Aurora.TextMuted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (calculator.sources.isNotEmpty()) {
+                    SourcesCard(calculator)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SourcesCard(calculator: Calculator) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
+        SectionTitle("Sources")
+        Spacer(modifier = Modifier.height(8.dp))
+        calculator.sources.forEach { source ->
+            Text(
+                text = "• ${source.title} — ${source.author}",
+                style = MaterialTheme.typography.bodySmall,
+                color = Aurora.TextMuted,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+    }
+}
+
+@Composable
+private fun QuestionCard(
+    index: Int,
+    input: CalculatorInput,
+    answer: Double?,
+    onAnswer: (Double) -> Unit,
+) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "Question ${index + 1}",
+            style = MaterialTheme.typography.labelMedium,
+            color = Aurora.Mint,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = input.label,
+            style = MaterialTheme.typography.titleMedium,
+            color = Aurora.TextPrimary,
+        )
+        input.hint?.let { hint ->
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = Aurora.TextMuted,
+            )
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        when (input) {
+            is CalculatorInput.Select -> Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                input.options.forEachIndexed { optionIndex, option ->
+                    OptionRow(
+                        label = option.label,
+                        selected = answer?.toInt() == optionIndex,
+                        onClick = { onAnswer(optionIndex.toDouble()) },
+                    )
+                }
+            }
+            is CalculatorInput.Slider -> SliderInput(input, answer, onAnswer)
+            is CalculatorInput.Scale5 -> Scale5Input(answer, onAnswer)
+        }
+    }
+}
+
+@Composable
+private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clip(shape)
+            .background(if (selected) Aurora.Teal.copy(alpha = 0.22f) else Aurora.GlassFill)
+            .border(
+                width = 1.dp,
+                color = if (selected) Aurora.Mint else Aurora.GlassBorder,
+                shape = shape,
+            )
+            .semantics {
+                role = Role.RadioButton
+                this.selected = selected
+            }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = Aurora.TextPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        if (selected) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = Aurora.Mint,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SliderInput(
+    input: CalculatorInput.Slider,
+    answer: Double?,
+    onAnswer: (Double) -> Unit,
+) {
+    // Unanswered sliders sit at the original's midpoint anchor, muted, until
+    // the user actually moves/taps — an untouched slider is not an answer.
+    val anchor = remember(input.id) { CalculatorEngine.sliderAnchor(input) }
+    val value = answer ?: anchor
+    val step = if (input.step > 0) input.step else 1.0
+    val steps = (((input.max - input.min) / step).roundToInt() - 1).coerceAtLeast(0)
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StepperButton("−", "Decrease") {
+            onAnswer((value - step).coerceIn(input.min, input.max))
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(
+                text = formatSliderValue(value, input.unit),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (answer != null) Aurora.TextPrimary else Aurora.TextMuted,
+            )
+            if (answer == null) {
+                Text(
+                    text = "Move the slider to answer",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Aurora.TextMuted,
+                )
+            }
+        }
+        StepperButton("+", "Increase") {
+            onAnswer((value + step).coerceIn(input.min, input.max))
+        }
+    }
+    Slider(
+        value = value.toFloat(),
+        onValueChange = { raw ->
+            val snapped = input.min + ((raw - input.min) / step).roundToInt() * step
+            onAnswer(snapped.coerceIn(input.min, input.max))
+        },
+        valueRange = input.min.toFloat()..input.max.toFloat(),
+        steps = steps,
+        colors = SliderDefaults.colors(
+            thumbColor = Aurora.Mint,
+            activeTrackColor = Aurora.Teal,
+            inactiveTrackColor = Aurora.GlassFill,
+        ),
+        modifier = Modifier.semantics { contentDescription = input.label },
+    )
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = formatSliderValue(input.min, input.unit),
+            style = MaterialTheme.typography.labelSmall,
+            color = Aurora.TextMuted,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = formatSliderValue(input.max, input.unit),
+            style = MaterialTheme.typography.labelSmall,
+            color = Aurora.TextMuted,
+        )
+    }
+}
+
+@Composable
+private fun StepperButton(glyph: String, description: String, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(Aurora.GlassFill)
+            .border(width = 1.dp, color = Aurora.GlassBorder, shape = CircleShape)
+            .semantics {
+                role = Role.Button
+                contentDescription = description
+            }
+            .clickable(onClick = onClick),
+    ) {
+        Text(
+            text = glyph,
+            style = MaterialTheme.typography.titleLarge,
+            color = Aurora.TextPrimary,
+        )
+    }
+}
+
+private fun formatSliderValue(value: Double, unit: String?): String {
+    val number = if (value == value.roundToInt().toDouble()) {
+        value.roundToInt().toString()
+    } else {
+        value.toString()
+    }
+    return if (unit.isNullOrBlank()) number else "$number $unit"
+}
+
+@Composable
+private fun Scale5Input(answer: Double?, onAnswer: (Double) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        for (value in 1..5) {
+            val selected = answer?.toInt() == value
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 52.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (selected) Aurora.Teal else Aurora.GlassFill)
+                    .border(
+                        width = 1.dp,
+                        color = if (selected) Aurora.Mint else Aurora.GlassBorder,
+                        shape = RoundedCornerShape(16.dp),
+                    )
+                    .semantics {
+                        role = Role.RadioButton
+                        this.selected = selected
+                        contentDescription = "$value of 5"
+                    }
+                    .clickable { onAnswer(value.toDouble()) },
+            ) {
+                Text(
+                    text = value.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (selected) Aurora.Ink else Aurora.TextPrimary,
+                )
+            }
+        }
+    }
+    Spacer(modifier = Modifier.height(6.dp))
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "Low",
+            style = MaterialTheme.typography.labelSmall,
+            color = Aurora.TextMuted,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = "High",
+            style = MaterialTheme.typography.labelSmall,
+            color = Aurora.TextMuted,
+        )
+    }
+}
+
+// -- Result --------------------------------------------------------------------
+
+@Composable
+private fun CalculatorResultCard(
+    calculator: Calculator,
+    result: CalculatorResult,
+    disclaimer: String,
+    history: List<CalculatorResultRecord>,
+    todayEpochDay: Long,
+    onRetake: () -> Unit,
+) {
+    val record = CalculatorResultRecord.from(
+        slug = calculator.slug,
+        epochDay = todayEpochDay,
+        result = result,
+        answers = emptyMap(),
+    )
+    val trend = CalculatorEngine.trend(record, history)
+
+    CalculatorStack {
+        GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+            Text(
+                text = calculator.spec.resultHeading ?: "Your result",
+                style = MaterialTheme.typography.labelLarge,
+                color = Aurora.TextMuted,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            if (result.score != null && result.maxScore != null) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = result.score.toString(),
+                        style = MaterialTheme.typography.displaySmall,
+                        color = toneColor(result.tone),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "/ ${result.maxScore}",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Aurora.TextMuted,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+            ToneChip(text = result.tierName, tone = result.tone)
+            result.bracketLabel?.let { bracket ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Age bracket: $bracket",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Aurora.TextMuted,
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = result.summary,
+                style = MaterialTheme.typography.bodyLarge,
+                color = Aurora.TextPrimary,
+            )
+            if (trend != null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                val daysAgo = todayEpochDay - trend.previousEpochDay
+                val deltaText = when {
+                    trend.delta > 0 -> "+${trend.delta}"
+                    trend.delta < 0 -> trend.delta.toString()
+                    else -> "no change"
+                }
+                // Neutral wording: higher is better on some calculators,
+                // lower on others (e.g. IPSS), so no good/bad colouring.
+                Text(
+                    text = "Previous: ${trend.previousScore} (${trend.previousTierName}), " +
+                        "${daysAgoLabel(daysAgo)} · $deltaText",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Aurora.TextMuted,
+                )
+            }
+        }
+
+        if (result.recommendations.isNotEmpty()) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
+                SectionTitle("What to do next")
+                Spacer(modifier = Modifier.height(10.dp))
+                result.recommendations.forEach { recommendation ->
+                    Row {
+                        Text(
+                            text = "•  ",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Aurora.Mint,
+                        )
+                        Text(
+                            text = recommendation,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Aurora.TextMuted,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
+        }
+
+        DisclaimerText(disclaimer)
+        PrimaryCta(
+            text = "Retake the test",
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onRetake,
+        )
+        if (calculator.sources.isNotEmpty()) {
+            SourcesCard(calculator)
+        }
+    }
+}
+
+private fun daysAgoLabel(days: Long): String = when {
+    days <= 0L -> "earlier today"
+    days == 1L -> "1 day ago"
+    else -> "$days days ago"
+}
