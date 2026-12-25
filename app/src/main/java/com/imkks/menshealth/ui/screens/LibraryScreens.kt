@@ -3,6 +3,7 @@ package com.imkks.menshealth.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,6 +29,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -55,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
@@ -79,6 +87,7 @@ import com.imkks.menshealth.ui.components.AuroraCanvas
 import com.imkks.menshealth.ui.components.GlassCard
 import com.imkks.menshealth.ui.components.GlassChip
 import com.imkks.menshealth.ui.components.PrimaryCta
+import com.imkks.menshealth.ui.components.rememberBundledCover
 import com.imkks.menshealth.ui.components.ScreenHeader
 import com.imkks.menshealth.ui.theme.Aurora
 import kotlin.math.roundToInt
@@ -88,9 +97,10 @@ import kotlin.math.roundToInt
  * catalogue, curriculum paths with real progress, honest download states.
  * Stateless — the coordinator wires navigation, persistence (via
  * [LibraryLogic.toggledSaved] states handed to onToggleSaved) and the
- * podcast player. Covers are aurora typography tiles until real cover
- * art arrives with the media manifest; no stock imagery, no fake stats,
- * no comments/likes.
+ * podcast player. Covers are the real bundled WebP art
+ * (assets/media/covers/, resolved via BundledMedia) with the aurora
+ * typography tile as fallback for guides/missing assets; no stock
+ * imagery, no fake stats, no comments/likes.
  */
 
 private enum class LibrarySegment(val label: String) {
@@ -102,6 +112,8 @@ private data class LibraryRowUi(
     val key: String,
     val title: String,
     val category: String,
+    /** Seed coverPath for the bundled cover; blank for guides. */
+    val coverPath: String,
     val meta: String,
     val saved: Boolean,
     val progress: Float,
@@ -154,6 +166,7 @@ fun LibraryHomeScreen(
             key = "podcast-${p.id}",
             title = p.title,
             category = p.category,
+            coverPath = p.coverPath,
             meta = listOfNotNull(
                 typeLabel, p.category, formatClock(p.durationSec),
                 if (LibraryLogic.isComplete(state)) "Listened" else null,
@@ -175,6 +188,7 @@ fun LibraryHomeScreen(
             key = "$type-${a.id}",
             title = a.title,
             category = a.category,
+            coverPath = a.coverPath,
             meta = listOfNotNull(
                 typeLabel,
                 if (isGuide) "Short guide" else a.category,
@@ -235,40 +249,6 @@ fun LibraryHomeScreen(
                     subtitle = "Learn on your walk, read after training",
                     onAvatar = onAvatar,
                 )
-            }
-            if (onOpenCalculators != null) {
-                item {
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = onOpenCalculators,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Eyebrow("Self-assessments")
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    "Calculators",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = Aurora.TextPrimary,
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    "Nine on-device checks — erectile function, " +
-                                        "symptoms, hold time and more. Results " +
-                                        "stay on this phone.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Aurora.TextMuted,
-                                )
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "›",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = Aurora.Mint,
-                            )
-                        }
-                    }
-                }
             }
             item {
                 SegmentedControl(
@@ -427,6 +407,47 @@ fun LibraryHomeScreen(
                     }
                 }
             }
+            if (onOpenCalculators != null) {
+                item {
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onOpenCalculators,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            GradientArtTile(
+                                icon = Icons.Filled.Check,
+                                seed = 42,
+                                modifier = Modifier.size(60.dp),
+                                iconSize = 30.dp,
+                            )
+                            Spacer(Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Eyebrow("Monthly check-in")
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "Check in with yourself",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = Aurora.TextPrimary,
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    "Nine on-device checks — erectile function, " +
+                                        "symptoms, hold time and more. Results " +
+                                        "stay on this phone.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Aurora.TextMuted,
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "›",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = Aurora.Mint,
+                            )
+                        }
+                    }
+                }
+            }
             if (rows.isEmpty()) {
                 item {
                     EmptyState(
@@ -487,7 +508,12 @@ fun PodcastDetailScreen(
                     onToggleSaved = onToggleSaved,
                 )
             }
-            item { CoverTile(podcast.title, podcast.category, large = true) }
+            item {
+                CoverTile(
+                    podcast.title, podcast.category,
+                    large = true, coverPath = podcast.coverPath,
+                )
+            }
             item {
                 Column {
                     Eyebrow(podcast.category)
@@ -646,6 +672,12 @@ fun ArticleReaderScreen(
                         saveTitle = article.title,
                         onBack = onBack,
                         onToggleSaved = onToggleSaved,
+                    )
+                }
+                item {
+                    CoverTile(
+                        article.title, article.category,
+                        large = true, coverPath = article.coverPath,
                     )
                 }
                 item {
@@ -1040,7 +1072,7 @@ private fun CurriculumCard(
 ) {
     GlassCard(Modifier.fillMaxWidth(), strong = true, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow("Your path")
+            Eyebrow("Curriculum · ordered for your goal")
             Spacer(Modifier.weight(1f))
             val pill = RoundedCornerShape(50)
             Box(
@@ -1059,10 +1091,30 @@ private fun CurriculumCard(
         Spacer(Modifier.height(8.dp))
         Text(
             path.title,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
             color = Aurora.TextPrimary,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
+        // Path steps: one dot per item, filled as you finish them.
+        if (progress.total in 1..16) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                repeat(progress.total) { step ->
+                    Box(
+                        Modifier
+                            .size(if (step == progress.done) 11.dp else 8.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    step < progress.done -> Aurora.Mint
+                                    step == progress.done -> Aurora.Teal
+                                    else -> Aurora.GlassBorder
+                                },
+                            ),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
         ProgressBar(
             fraction = progress.fraction,
             contentDescription = "${progress.done} of ${progress.total} $verb in ${path.title}",
@@ -1108,18 +1160,33 @@ private fun ResumeCard(
     progress: Float,
     onClick: () -> Unit,
 ) {
-    GlassCard(Modifier.fillMaxWidth(), onClick = onClick) {
-        Eyebrow("Continue")
-        Spacer(Modifier.height(6.dp))
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            color = Aurora.TextPrimary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(meta, style = MaterialTheme.typography.bodySmall, color = Aurora.TextMuted)
+    GlassCard(Modifier.fillMaxWidth(), strong = true, onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GradientArtTile(
+                icon = Icons.Filled.PlayArrow,
+                seed = title.hashCode(),
+                modifier = Modifier.size(60.dp),
+                iconSize = 30.dp,
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Eyebrow("Continue where you left off")
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Aurora.TextPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "$meta · ${(progress * 100).roundToInt()}% done",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Aurora.TextMuted,
+                )
+            }
+        }
         Spacer(Modifier.height(10.dp))
         ProgressBar(
             fraction = progress,
@@ -1132,7 +1199,7 @@ private fun ResumeCard(
 private fun LibraryRow(row: LibraryRowUi) {
     GlassCard(Modifier.fillMaxWidth(), onClick = row.onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CoverTile(row.title, row.category, large = false)
+            CoverTile(row.title, row.category, large = false, coverPath = row.coverPath)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -1337,24 +1404,45 @@ private fun ActionChip(
 
 @Composable
 private fun EmptyState(title: String, body: String) {
-    GlassCard(Modifier.fillMaxWidth()) {
-        Icon(
-            Icons.Filled.Star,
-            contentDescription = null,
-            tint = Aurora.TextMuted,
-            modifier = Modifier.size(28.dp),
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, color = Aurora.TextPrimary)
-        Spacer(Modifier.height(6.dp))
-        Text(body, style = MaterialTheme.typography.bodyMedium, color = Aurora.TextMuted)
-    }
+    EmptyMoment(
+        icon = Icons.Filled.Star,
+        title = title,
+        body = body,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
-/** Aurora typography cover tile (placeholder until real covers arrive):
- *  deterministic gradient + monogram + category, no stock imagery. */
+/** Category iconography for cover tiles (core icons only). */
+private fun categoryIcon(category: String): ImageVector = when {
+    category.contains("Pelvic", ignoreCase = true) -> Icons.Filled.MonitorHeart
+    category.contains("Sexual", ignoreCase = true) ||
+        category.contains("Performance", ignoreCase = true) -> Icons.Filled.Star
+    category.contains("Fitness", ignoreCase = true) -> Icons.Filled.Person
+    category.contains("Science", ignoreCase = true) ||
+        category.contains("Research", ignoreCase = true) -> Icons.Filled.Science
+    category.contains("Relationship", ignoreCase = true) ||
+        category.contains("Intimacy", ignoreCase = true) -> Icons.Filled.FavoriteBorder
+    category.contains("Prostate", ignoreCase = true) ||
+        category.contains("Recovery", ignoreCase = true) -> Icons.Filled.Refresh
+    category.contains("Guide", ignoreCase = true) -> Icons.Filled.List
+    else -> Icons.Filled.PlayArrow
+}
+
+/**
+ * Cover tile: the real bundled cover (WebP in assets/media/covers/,
+ * decoded off-thread and LRU-cached by [rememberBundledCover]) over the
+ * deterministic aurora gradient. While it loads, and for guides or any
+ * missing asset, the gradient + monogram typography tile shows instead —
+ * the row is never blank.
+ */
 @Composable
-private fun CoverTile(title: String, category: String, large: Boolean) {
+private fun CoverTile(
+    title: String,
+    category: String,
+    large: Boolean,
+    coverPath: String? = null,
+) {
+    val cover by rememberBundledCover(coverPath)
     val palettes = listOf(
         Aurora.Teal to Aurora.Deep,
         Aurora.Mint to Aurora.Teal,
@@ -1372,28 +1460,109 @@ private fun CoverTile(title: String, category: String, large: Boolean) {
                     listOf(start.copy(alpha = 0.85f), end.copy(alpha = 0.95f)),
                 ),
             )
-            .border(1.dp, Aurora.GlassBorder, shape)
-            .padding(if (large) 20.dp else 8.dp),
+            .border(1.dp, Aurora.GlassBorder, shape),
     ) {
-        Column(Modifier.fillMaxSize()) {
-            Text(
-                monogram(title),
-                style = if (large) {
-                    MaterialTheme.typography.displaySmall
-                } else {
-                    MaterialTheme.typography.titleMedium
-                },
-                color = Aurora.TextPrimary,
-                fontWeight = FontWeight.Bold,
+        val bitmap = cover
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = "$title cover",
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
             )
-            Spacer(Modifier.weight(1f))
-            Text(
-                category,
-                style = MaterialTheme.typography.labelSmall,
-                color = Aurora.TextPrimary.copy(alpha = 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (large) {
+                // Bottom scrim + category so the art sits in the Aurora
+                // system instead of reading as a pasted rectangle.
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    Aurora.Ink.copy(alpha = 0.72f),
+                                ),
+                                startY = 90f,
+                            ),
+                        ),
+                )
+                Text(
+                    category.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Aurora.TextPrimary.copy(alpha = 0.92f),
+                    letterSpacing = 1.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                )
+            }
+            return@Box
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(if (large) 20.dp else 8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(if (large) 52.dp else 30.dp)
+                        .clip(CircleShape)
+                        .background(Aurora.Ink.copy(alpha = 0.35f))
+                        .border(1.dp, Aurora.TextPrimary.copy(alpha = 0.4f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = categoryIcon(category),
+                        contentDescription = null,
+                        tint = Aurora.TextPrimary,
+                        modifier = Modifier.size(if (large) 28.dp else 17.dp),
+                    )
+                }
+                if (large) {
+                    Spacer(Modifier.width(14.dp))
+                    Text(
+                        category.uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Aurora.TextPrimary.copy(alpha = 0.9f),
+                        letterSpacing = 1.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (large) {
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    monogram(title),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = Aurora.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    category,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Aurora.TextPrimary.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                // Small tile: icon medallion + monogram only — the row
+                // beside it already names the category.
+                Spacer(Modifier.weight(1f))
+                Text(
+                    monogram(title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Aurora.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

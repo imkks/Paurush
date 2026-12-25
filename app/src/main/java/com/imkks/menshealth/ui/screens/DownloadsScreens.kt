@@ -1,6 +1,11 @@
 package com.imkks.menshealth.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -113,12 +118,9 @@ fun DownloadsStorageScreen(
             }
 
             // Storage hero: real bytes only.
+            Entrance(index = 0) {
             GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
-                Text(
-                    text = "On this phone",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Aurora.Mint,
-                )
+                RitualEyebrow("On this phone · offline library")
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = DownloadLogic.formatBytes(totalStored),
@@ -141,6 +143,16 @@ fun DownloadsStorageScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = Aurora.TextMuted,
                 )
+                Spacer(Modifier.height(14.dp))
+                ProofLine(
+                    if (totalStored == 0L) {
+                        "Streaming works now; downloads add airplane-mode play"
+                    } else {
+                        "${doneRecords.size} ${if (doneRecords.size == 1) "item" else "items"} " +
+                            "ready offline, including in airplane mode"
+                    },
+                )
+            }
             }
 
             // Wi-Fi-only toggle (profile flag, plan §6.3).
@@ -213,6 +225,17 @@ fun DownloadsStorageScreen(
                 }
             }
 
+            if (doneRecords.isEmpty() && activeRecords.isEmpty() && !placeholder) {
+                EmptyMoment(
+                    icon = Icons.Filled.CloudOff,
+                    title = "Nothing downloaded yet",
+                    body = "Download a pack above and it plays offline — " +
+                        "on a flight, in a tunnel, anywhere. Deleting later " +
+                        "never touches your progress.",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
             // Finished items: verified on disk, deletable.
             if (doneRecords.isNotEmpty()) {
                 SectionTitle("Downloaded")
@@ -271,10 +294,21 @@ private fun PackRow(
 
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            GradientArtTile(
+                icon = if (pack.id == "podcasts") {
+                    Icons.Filled.PlayArrow
+                } else {
+                    Icons.Filled.Download
+                },
+                seed = pack.id.hashCode(),
+                modifier = Modifier.size(56.dp),
+                iconSize = 28.dp,
+            )
+            Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = packLabel(pack.id),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     color = Aurora.TextPrimary,
                 )
                 Spacer(Modifier.height(2.dp))

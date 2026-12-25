@@ -254,6 +254,54 @@ object ManifestSeed {
     }
 }
 
+/**
+ * Media bundled in the APK under assets/media/ (see
+ * docs/assets-inventory.md). Covers for every podcast/article in the
+ * seed ship offline as resized WebP; podcast audio and fitness videos
+ * stay behind the manifest. UI code can resolve a seed coverPath to a
+ * bundled asset first and only fall back to the remote manifest path
+ * when [coverAssetPath] returns null.
+ */
+object BundledMedia {
+    /** Pelvic-floor / find-the-muscle animation (8 s, portrait). */
+    const val FIND_MUSCLE_VIDEO = "media/video/find-muscle.mp4"
+
+    /** Find-the-muscle test clip (10 s). */
+    const val FIND_MUSCLE_TEST_VIDEO = "media/video/find-muscle-test.mp4"
+
+    /** Exercise demo clip (7 s, portrait). */
+    const val EXERCISE_DEMO_VIDEO = "media/video/exercise-demo.mp4"
+
+    /** Pelvic-muscle story clips 1–4 (6–9 s each), in story order. */
+    val PM_STORY_VIDEOS: List<String> = (1..4).map { "media/video/pm-story-$it.mp4" }
+
+    /**
+     * Bundled cover asset for a seed [coverPath]
+     * ("podcasts/covers/x.png" / "blogs/covers/y.webp"), or null when
+     * the path is blank or not a known cover location. The bundled
+     * file is always WebP, whatever the seed extension says.
+     */
+    fun coverAssetPath(coverPath: String): String? {
+        val file = coverPath.substringAfterLast('/', "")
+        if (file.isBlank()) return null
+        val base = file.substringBeforeLast('.', file)
+        return when {
+            coverPath.startsWith("podcasts/covers/") ->
+                "media/covers/podcasts/$base.webp"
+            coverPath.startsWith("blogs/covers/") ->
+                "media/covers/articles/$base.webp"
+            else -> null
+        }
+    }
+
+    /** True when [assetPath] exists in the bundled assets. */
+    fun assetExists(context: Context, assetPath: String): Boolean = try {
+        context.assets.open(assetPath).use { true }
+    } catch (e: Exception) {
+        false
+    }
+}
+
 /** Minimal tolerant JSON reader: objects, arrays, strings, numbers, literals. */
 private class MiniJson(private val text: String) {
     private var pos = 0

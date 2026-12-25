@@ -26,13 +26,20 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.DirectionsRun
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,11 +53,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.imkks.menshealth.content.ProgramItem
+import com.imkks.menshealth.domain.CueMode
 import com.imkks.menshealth.domain.DailyPlan
 import com.imkks.menshealth.domain.ExerciseDose
 import com.imkks.menshealth.domain.FitnessSegmentKind
@@ -72,6 +81,8 @@ import com.imkks.menshealth.domain.fitnessSegments
 import com.imkks.menshealth.domain.programDifficultyLabel
 import com.imkks.menshealth.domain.repAt
 import com.imkks.menshealth.domain.todaySuggestion
+import com.imkks.menshealth.session.BreathingGong
+import com.imkks.menshealth.session.SessionCues
 import com.imkks.menshealth.ui.components.AuroraCanvas
 import com.imkks.menshealth.ui.components.GlassCard
 import com.imkks.menshealth.ui.components.GlassChip
@@ -247,10 +258,35 @@ fun LevelUpCelebrationDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(
-                if (earned) "Level $level unlocked"
-                else "Level $level · $levelName",
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (earned) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        repeat(3) {
+                            Icon(
+                                imageVector = Icons.Filled.Star,
+                                contentDescription = null,
+                                tint = Aurora.Mint,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+                LivingOrb(
+                    phaseProgress = 1f,
+                    intensity = if (earned) 1f else 0.6f,
+                    label = "L$level",
+                    sublabel = levelName,
+                    modifier = Modifier.size(170.dp),
+                    contentDescription = "Level $level, $levelName",
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    if (earned) "Level $level unlocked"
+                    else "Level $level · $levelName",
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
         },
         text = {
             Text(
@@ -313,6 +349,11 @@ fun TodayScreen(
     knowledgeDoneToday: Boolean = false,
     /** Today's tip already opened (TipReadStore); shows a quiet "Read". */
     tipRead: Boolean = false,
+    /**
+     * Real strength score (PlanEngine.strengthScore) driving the ritual
+     * orb's size/brightness. Null = not wired; orb shows a dim seed.
+     */
+    strengthScore: Int? = null,
 ) {
     val today = remember(plan.epochDay) { LocalDate.ofEpochDay(plan.epochDay) }
     val greeting = remember {
@@ -370,6 +411,133 @@ fun TodayScreen(
                 }
             }
             item {
+                // The ritual hero: orb sized/lit by the real strength
+                // score, one Start, one proof line. Everything else on
+                // Today is quiet chrome below this.
+                Entrance(index = 0) {
+                GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        RitualEyebrow(
+                            when {
+                                plan.isRestDay -> "Today · rest"
+                                doneToday -> "Today · complete"
+                                plan.isReEntry -> "Welcome back"
+                                else -> "Today's ritual"
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        RitualOrb(
+                            score = strengthScore,
+                            label = strengthScore?.toString() ?: "—",
+                            sublabel = if (strengthScore != null) {
+                                "strength score"
+                            } else {
+                                "your score grows here"
+                            },
+                            size = 208.dp,
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        when {
+                            plan.isRestDay -> {
+                                Text(
+                                    text = "Recovery counts too",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = Aurora.TextPrimary,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = plan.note.ifBlank {
+                                        "No session planned today. " +
+                                            "Tomorrow: Level ${plan.prescription.level} " +
+                                            "${plan.prescription.name}, " +
+                                            "${durationLabel(plan.prescription.durationSec)}."
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Aurora.TextMuted,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                )
+                                Spacer(modifier = Modifier.height(14.dp))
+                                GlassChip(text = "Train anyway") { gatedStart(onStart) }
+                            }
+                            doneToday -> {
+                                Text(
+                                    text = "Done for today",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = Aurora.TextPrimary,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "${plan.sessionsDone} of ${plan.sessionsPlanned} " +
+                                        "sessions complete. Tomorrow: Level " +
+                                        "${plan.prescription.level} ${plan.prescription.name}, " +
+                                        "${durationLabel(plan.prescription.durationSec)}, " +
+                                        "${plan.prescription.totalSqueezes} squeezes.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Aurora.TextMuted,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                )
+                                Spacer(modifier = Modifier.height(14.dp))
+                                GlassChip(text = "Train again") { gatedStart(onStart) }
+                            }
+                            else -> {
+                                Text(
+                                    text = "Level ${plan.prescription.level} · " +
+                                        plan.prescription.name,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = Aurora.TextPrimary,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "${durationLabel(plan.prescription.durationSec)} · " +
+                                        "${plan.prescription.totalSqueezes} squeezes · " +
+                                        "${plan.prescription.holdSec}s holds",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = Aurora.TextMuted,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                )
+                                if (plan.sessionsPlanned > 1) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Session ${plan.sessionsDone + 1} of " +
+                                            "${plan.sessionsPlanned} today",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Aurora.TextMuted,
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(18.dp))
+                                PrimaryCta(
+                                    text = "Start session",
+                                    onClick = { gatedStart(onStart) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        ProofLine(
+                            text = when {
+                                trainedToday ->
+                                    "Banked today — ${weekDone.coerceIn(0, 7)} of 7 days this week."
+                                streak.currentStreak > 0 ->
+                                    "${streak.currentStreak}-day streak · anchor: " +
+                                        profile.anchor.label.lowercase() + "."
+                                weekDone > 0 ->
+                                    "${weekDone.coerceIn(0, 7)} of 7 days banked this week."
+                                else ->
+                                    "Private by design — this stays on your phone."
+                            },
+                        )
+                    }
+                }
+                }
+            }
+            item {
+                Entrance(index = 1) {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         WeekRing(done = weekDone.coerceIn(0, 7), total = 7)
@@ -401,103 +569,6 @@ fun TodayScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                     WeekDots(today = today, streak = streak)
                 }
-            }
-            item {
-                GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
-                    when {
-                        plan.isRestDay -> {
-                            Text(
-                                text = "Rest day",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Aurora.Mint,
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "Recovery counts too",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = Aurora.TextPrimary,
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = plan.note.ifBlank {
-                                    "No session planned today. " +
-                                        "Tomorrow: Level ${plan.prescription.level} " +
-                                        "${plan.prescription.name}, " +
-                                        "${durationLabel(plan.prescription.durationSec)}."
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Aurora.TextMuted,
-                            )
-                            Spacer(modifier = Modifier.height(14.dp))
-                            GlassChip(text = "Train anyway") { gatedStart(onStart) }
-                        }
-                        doneToday -> {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Filled.Check,
-                                    contentDescription = null,
-                                    tint = Aurora.Mint,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "Done for today",
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = Aurora.TextPrimary,
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "${plan.sessionsDone} of ${plan.sessionsPlanned} " +
-                                    "sessions complete. Tomorrow: Level " +
-                                    "${plan.prescription.level} ${plan.prescription.name}, " +
-                                    "${durationLabel(plan.prescription.durationSec)}, " +
-                                    "${plan.prescription.totalSqueezes} squeezes.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Aurora.TextMuted,
-                            )
-                            Spacer(modifier = Modifier.height(14.dp))
-                            GlassChip(text = "Train again") { gatedStart(onStart) }
-                        }
-                        else -> {
-                            Text(
-                                text = if (plan.isReEntry) "Welcome back" else "Next session",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Aurora.Mint,
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "Level ${plan.prescription.level} · " +
-                                    plan.prescription.name,
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = Aurora.TextPrimary,
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "${durationLabel(plan.prescription.durationSec)} · " +
-                                    "${plan.prescription.totalSqueezes} squeezes · " +
-                                    "${plan.prescription.holdSec}s holds · " +
-                                    profile.anchor.label,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Aurora.TextMuted,
-                            )
-                            if (plan.sessionsPlanned > 1) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Session ${plan.sessionsDone + 1} of " +
-                                        "${plan.sessionsPlanned} today",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Aurora.TextMuted,
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            PrimaryCta(
-                                text = "Start session",
-                                onClick = { gatedStart(onStart) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
                 }
             }
             if (!doneToday && !plan.isRestDay) {
@@ -932,24 +1003,26 @@ fun TrainScreen(
                 )
             }
             item {
+                Entrance(index = 0) {
                 GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
-                    Text(
-                        text = when {
+                    RitualEyebrow(
+                        when {
                             plan.isRestDay -> "Rest day"
                             plan.sessionsDone >= planned -> "Done for today"
                             plan.isReEntry -> "Welcome back"
-                            else -> "Continue"
+                            else -> "Continue your ritual"
                         },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Aurora.Mint,
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Level ${plan.prescription.level} · " +
                             plan.prescription.name,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineMedium,
                         color = Aurora.TextPrimary,
                     )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    // Journey terrain: five summits, lit up to your level.
+                    LevelTerrain(currentLevel = plan.prescription.level)
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "${plan.sessionsDone} of $planned sessions today · " +
@@ -970,6 +1043,7 @@ fun TrainScreen(
                         onClick = { gatedStart(onContinue) },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                }
                 }
             }
             item {
@@ -995,7 +1069,11 @@ fun TrainScreen(
                     onClick = onBreathing,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        AuroraTile(modifier = Modifier.size(52.dp))
+                        GradientArtTile(
+                            icon = Icons.Filled.Spa,
+                            seed = 7,
+                            modifier = Modifier.size(56.dp),
+                        )
                         Spacer(modifier = Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -1048,7 +1126,19 @@ fun TrainScreen(
                                     modifier = Modifier.weight(1f),
                                     onClick = { onProgram(program.id) },
                                 ) {
-                                    AuroraTile(modifier = Modifier.size(44.dp))
+                                    GradientArtTile(
+                                        icon = when (program.id) {
+                                            "full_abdomen" -> Icons.Filled.FitnessCenter
+                                            "full_leg" -> Icons.Filled.DirectionsRun
+                                            "full_body" -> Icons.Filled.Person
+                                            else -> Icons.Filled.SelfImprovement
+                                        },
+                                        seed = program.id.hashCode(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(84.dp),
+                                        iconSize = 34.dp,
+                                    )
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Text(
                                         text = program.name,
@@ -1067,6 +1157,23 @@ fun TrainScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Aurora.TextMuted,
                                     )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        repeat(3) { dot ->
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        if (dot < program.difficulty) {
+                                                            Aurora.Mint
+                                                        } else {
+                                                            Aurora.GlassBorder
+                                                        },
+                                                    ),
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1190,6 +1297,96 @@ fun TrainScreen(
     }
 }
 
+/**
+ * Journey terrain: five summits rising left→right, lit up to
+ * [currentLevel], the current summit ringed. Pure presentation of the
+ * real level — no invented altitude numbers.
+ */
+@Composable
+private fun LevelTerrain(currentLevel: Int, modifier: Modifier = Modifier) {
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .semantics {
+                contentDescription = "Level $currentLevel of 5 on the journey path"
+            },
+    ) {
+        val levels = 5
+        val stepX = size.width / levels
+        fun summit(i: Int): Offset {
+            val x = stepX * i + stepX / 2f
+            val y = size.height * (0.82f - 0.13f * i)
+            return Offset(x, y)
+        }
+        // Ridge line.
+        var prev = Offset(0f, size.height * 0.9f)
+        for (i in 0 until levels) {
+            val peak = summit(i)
+            val valley = Offset(peak.x + stepX / 2f, peak.y + size.height * 0.16f)
+            val lit = i + 1 <= currentLevel
+            drawLine(
+                color = if (lit) Aurora.Mint.copy(alpha = 0.85f)
+                else Aurora.GlassBorder,
+                start = prev,
+                end = peak,
+                strokeWidth = 3.dp.toPx(),
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            )
+            if (i < levels - 1) {
+                drawLine(
+                    color = if (i + 2 <= currentLevel) {
+                        Aurora.Mint.copy(alpha = 0.85f)
+                    } else {
+                        Aurora.GlassBorder
+                    },
+                    start = peak,
+                    end = valley,
+                    strokeWidth = 3.dp.toPx(),
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                )
+                prev = valley
+            }
+        }
+        // Summit nodes, growing with level.
+        for (i in 0 until levels) {
+            val peak = summit(i)
+            val level = i + 1
+            val radius = (7 + level * 2).dp.toPx() / 2f + 4.dp.toPx()
+            when {
+                level < currentLevel -> drawCircle(
+                    color = Aurora.Teal, radius = radius, center = peak,
+                )
+                level == currentLevel -> {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Aurora.Mint.copy(alpha = 0.55f), Color.Transparent,
+                            ),
+                            center = peak,
+                            radius = radius * 2.6f,
+                        ),
+                        radius = radius * 2.6f,
+                        center = peak,
+                    )
+                    drawCircle(color = Aurora.Mint, radius = radius, center = peak)
+                    drawCircle(
+                        color = Aurora.TextPrimary,
+                        radius = radius + 4.dp.toPx(),
+                        center = peak,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            width = 2.dp.toPx(),
+                        ),
+                    )
+                }
+                else -> drawCircle(
+                    color = Aurora.GlassStrongFill, radius = radius, center = peak,
+                )
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Level path
 // ---------------------------------------------------------------------------
@@ -1302,26 +1499,6 @@ fun LevelPathScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            if (eligibility != null && eligibility.nextLevel != null) {
-                item {
-                    GlassCard(modifier = Modifier.fillMaxWidth(), strong = eligibility.eligible) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                if (eligibility.eligible) "You've earned Level ${eligibility.nextLevel}"
-                                else "Next: Level ${eligibility.nextLevel}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Aurora.TextPrimary,
-                            )
-                            eligibility.reasons.forEach { reason ->
-                                Text(reason, color = Aurora.TextMuted)
-                            }
-                            if (eligibility.eligible) {
-                                PrimaryCta(text = "Level up to ${eligibility.nextLevel}", onClick = onLevelUp)
-                            }
-                        }
-                    }
-                }
-            }
             item {
                 ScreenHeader(
                     title = "Level path",
@@ -1329,84 +1506,172 @@ fun LevelPathScreen(
                     onBack = onBack,
                 )
             }
+            item {
+                // The journey at a glance: terrain lit to your real level.
+                Entrance(index = 0) {
+                    GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+                        RitualEyebrow("Your journey")
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Level $currentLevel of ${Levels.size} · " +
+                                (Levels.firstOrNull { it.level == currentLevel }?.name ?: ""),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Aurora.TextPrimary,
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        LevelTerrain(currentLevel = currentLevel)
+                    }
+                }
+            }
+            if (eligibility != null && eligibility.nextLevel != null) {
+                item {
+                    GlassCard(modifier = Modifier.fillMaxWidth(), strong = eligibility.eligible) {
+                        RitualEyebrow(
+                            if (eligibility.eligible) "Earned" else "Next summit",
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            if (eligibility.eligible) {
+                                "You've earned Level ${eligibility.nextLevel}"
+                            } else {
+                                "Next: Level ${eligibility.nextLevel}"
+                            },
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Aurora.TextPrimary,
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        eligibility.reasons.forEach { reason ->
+                            ProofLine(text = reason)
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                        if (eligibility.eligible) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            PrimaryCta(
+                                text = "Level up to ${eligibility.nextLevel}",
+                                onClick = onLevelUp,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+            }
             items(Levels.size) { index ->
                 val info = Levels[index]
                 val isCurrent = info.level == currentLevel
                 val isNext = info.level == currentLevel + 1
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    strong = isCurrent,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                val isDone = info.level < currentLevel
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    // Terrain rail: path line through growing summit nodes.
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.width(52.dp),
+                    ) {
                         Box(
                             modifier = Modifier
-                                .size(46.dp)
+                                .width(3.dp)
+                                .height(18.dp)
+                                .background(
+                                    if (index == 0) Color.Transparent
+                                    else if (isDone || isCurrent) Aurora.Mint.copy(alpha = 0.8f)
+                                    else Aurora.GlassBorder,
+                                ),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size((40 + info.level * 4).dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (isCurrent) Aurora.Teal else Aurora.GlassStrongFill,
+                                    when {
+                                        isCurrent -> Aurora.Mint
+                                        isDone -> Aurora.Teal
+                                        else -> Aurora.GlassStrongFill
+                                    },
                                 )
                                 .border(
-                                    width = 1.dp,
-                                    color = if (isCurrent) Aurora.Mint
+                                    width = if (isCurrent) 2.dp else 1.dp,
+                                    color = if (isCurrent) Aurora.TextPrimary
                                     else Aurora.GlassBorder,
                                     shape = CircleShape,
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                text = "${info.level}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = if (isCurrent) Aurora.Ink else Aurora.TextPrimary,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Level ${info.level} · ${info.name}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Aurora.TextPrimary,
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = info.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Aurora.TextMuted,
-                            )
-                            when {
-                                isCurrent -> {
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = "You're here",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = Aurora.Mint,
-                                    )
-                                }
-                                isNext -> {
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = "Next — you're close",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = Aurora.Mint,
-                                    )
-                                }
-                                info.level < currentLevel -> {
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = "Completed",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = Aurora.TextMuted,
-                                    )
-                                }
+                            if (isDone) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = null,
+                                    tint = Aurora.Ink,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            } else {
+                                Text(
+                                    text = "${info.level}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (isCurrent) Aurora.Ink
+                                    else Aurora.TextPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                )
                             }
                         }
+                        Box(
+                            modifier = Modifier
+                                .width(3.dp)
+                                .weight(1f)
+                                .background(
+                                    if (index == Levels.lastIndex) Color.Transparent
+                                    else if (isDone) Aurora.Mint.copy(alpha = 0.8f)
+                                    else Aurora.GlassBorder,
+                                ),
+                        )
                     }
-                    Spacer(modifier = Modifier.height(14.dp))
-                    GlassChip(
-                        text = if (isCurrent) "Preview this level" else "Preview now",
-                        selected = isCurrent,
-                        onClick = { previewLevel = info.level },
-                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    GlassCard(
+                        modifier = Modifier.weight(1f),
+                        strong = isCurrent,
+                    ) {
+                        Text(
+                            text = "Level ${info.level} · ${info.name}",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Aurora.TextPrimary,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = info.description,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Aurora.TextMuted,
+                        )
+                        when {
+                            isCurrent -> {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "You're here",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Aurora.Mint,
+                                )
+                            }
+                            isNext -> {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Next — you're close",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Aurora.Mint,
+                                )
+                            }
+                            isDone -> {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Completed",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Aurora.TextMuted,
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(14.dp))
+                        GlassChip(
+                            text = if (isCurrent) "Preview this level" else "Preview now",
+                            selected = isCurrent,
+                            onClick = { previewLevel = info.level },
+                        )
+                    }
                 }
             }
         }
@@ -1647,6 +1912,17 @@ private fun LaneMutedText(text: String, center: Boolean = false) {
     )
 }
 
+/** Bundled gong for a pattern id; box is our own pattern and has no
+ *  original gong track, so it stays silent rather than borrowing one. */
+private fun breathingGongFor(patternId: String): BreathingGong? = when (patternId) {
+    "4-7-8" -> BreathingGong.FOUR_SEVEN_EIGHT
+    "diaphragm" -> BreathingGong.DIAPHRAGM
+    "kegel-4-8" -> BreathingGong.KEGEL_4_8
+    "alternate-nostril" -> BreathingGong.NOSTRIL
+    "pursed-lips" -> BreathingGong.PURSED_LIPS
+    else -> null
+}
+
 /**
  * Breathing player dosed by time (~2 minutes per pattern, whole cycles).
  * Completion is honest: only the full dose or ≥80% of it records
@@ -1654,11 +1930,17 @@ private fun LaneMutedText(text: String, center: Boolean = false) {
  * incomplete session with its actual duration, after a confirm that
  * says so plainly. [initialPatternId] preselects the routed pattern
  * (Train chips); the picker locks once started.
+ *
+ * In audible cue mode ([CueMode.TONES]) the pattern's bundled gong
+ * track loops for the dose (SessionCues.cueBreathingGong): it pauses
+ * with the player/end-confirm, resumes in place, and stops on finish
+ * or leaving the screen. VIBRATION/SILENT never play audio.
  */
 @Composable
 fun BreathingSessionScreen(
     initialPatternId: String? = null,
     level: Int = 1,
+    cueMode: CueMode = CueMode.VIBRATION,
     onFinish: (SessionRecord) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -1682,11 +1964,20 @@ fun BreathingSessionScreen(
     var showEndConfirm by rememberSaveable { mutableStateOf(false) }
     var resumeAfterConfirm by rememberSaveable { mutableStateOf(false) }
 
+    val context = LocalContext.current
+    val cues = remember(cueMode) { SessionCues(context, cueMode) }
+    var gongStarted by remember { mutableStateOf(false) }
+    DisposableEffect(cues) {
+        onDispose { cues.release() }
+    }
+
     val phase = pattern.phases[phaseIndex.coerceIn(0, pattern.phases.lastIndex)]
 
     fun finishOnce(completed: Boolean) {
         if (finished) return
         finished = true
+        cues.stopBreathingGong()
+        gongStarted = false
         onFinish(
             SessionRecord(
                 epochDay = LocalDate.now().toEpochDay(),
@@ -1728,6 +2019,27 @@ fun BreathingSessionScreen(
         }
     }
 
+    // Gong follows the player state exactly: start (looping) on Start,
+    // pause in place on Pause/end-confirm, resume in place, stop on
+    // complete/finish. Leaving the screen releases cues (dispose above).
+    LaunchedEffect(started, paused, complete, finished, showEndConfirm, pattern.id) {
+        if (cueMode != CueMode.TONES) return@LaunchedEffect
+        when {
+            complete || finished -> {
+                cues.stopBreathingGong()
+                gongStarted = false
+            }
+            started && !paused && !showEndConfirm -> {
+                val gong = breathingGongFor(pattern.id)
+                if (gong != null && (!gongStarted || !cues.resumeBreathingGong())) {
+                    cues.cueBreathingGong(gong, loop = true)
+                    gongStarted = true
+                }
+            }
+            started -> cues.pauseBreathingGong()
+        }
+    }
+
     AuroraCanvas {
         Column(
             modifier = Modifier
@@ -1739,7 +2051,10 @@ fun BreathingSessionScreen(
             ScreenHeader(
                 title = "Breathing",
                 subtitle = "About ${durationLabel(doseSec)} · counts toward today",
-                onBack = onBack,
+                onBack = {
+                    cues.stopBreathingGong()
+                    onBack()
+                },
             )
             Spacer(modifier = Modifier.height(16.dp))
 

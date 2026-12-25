@@ -421,6 +421,8 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
                             it.epochDay == today
                         },
                         tipRead = tipRead,
+                        strengthScore = PlanEngine
+                            .strengthScore(profile, sessions, tests).score,
                     )
                 }
                 composable("train") {
@@ -491,6 +493,9 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
                         } else {
                             null
                         },
+                        calculatorResults = calculatorResults,
+                        calculatorTitles = calculatorBundle?.calculators
+                            ?.associate { it.slug to it.name } ?: emptyMap(),
                     )
                 }
                 composable("player/{quick}") { entry ->
@@ -511,6 +516,7 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
                 composable("breathing") {
                     BreathingSessionScreen(
                         level = profile.level,
+                        cueMode = profile.cueMode,
                         onFinish = { finishSession(it) },
                         onBack = { nav.popBackStack() },
                     )
@@ -519,6 +525,7 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
                     BreathingSessionScreen(
                         initialPatternId = entry.arguments?.getString("pattern"),
                         level = profile.level,
+                        cueMode = profile.cueMode,
                         onFinish = { finishSession(it) },
                         onBack = { nav.popBackStack() },
                     )

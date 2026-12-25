@@ -43,7 +43,11 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-core")
+    // Extended set: flame/snowflake streak glyphs + full icon coverage for
+    // screens (core has no LocalFireDepartment/AcUnit). NOTE: release is
+    // currently unminified, so this adds several MB until R8 shrinking is
+    // enabled for release — enable isMinifyEnabled before shipping.
+    implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")

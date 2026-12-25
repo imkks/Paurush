@@ -2,6 +2,7 @@ package com.imkks.menshealth.media
 
 import android.content.ComponentName
 import android.os.Bundle
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,6 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,6 +63,7 @@ import com.imkks.menshealth.ui.components.AuroraCanvas
 import com.imkks.menshealth.ui.components.GlassCard
 import com.imkks.menshealth.ui.components.GlassChip
 import com.imkks.menshealth.ui.components.PrimaryCta
+import com.imkks.menshealth.ui.components.rememberBundledCover
 import com.imkks.menshealth.ui.components.ScreenHeader
 import com.imkks.menshealth.ui.theme.Aurora
 import java.io.File
@@ -67,7 +72,8 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 
 /**
- * Podcast player (Stitch batch3 03-podcast-player): aurora cover tile,
+ * Podcast player (Stitch batch3 03-podcast-player): bundled cover art
+ * (aurora typography tile fallback),
  * scrub slider, ±15s, play/pause, speed cycle, sleep timer, up-next.
  *
  * Playback source, in order: [localFilePath] (a verified download) wins;
@@ -648,20 +654,45 @@ private fun PodcastUnavailable(
     }
 }
 
-/** Aurora placeholder cover: typography tile, no stock art (Stitch note). */
+/**
+ * Episode cover: the real bundled WebP art (assets/media/covers/podcasts/,
+ * via [rememberBundledCover]) full-bleed with a bottom scrim carrying
+ * category/title/duration. While it loads or if the asset is missing,
+ * the aurora typography tile shows instead — never a blank box.
+ */
 @Composable
 private fun CoverTile(podcast: PodcastItem) {
+    val cover by rememberBundledCover(podcast.coverPath)
+    val shape = RoundedCornerShape(26.dp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(260.dp)
-            .clip(RoundedCornerShape(26.dp))
+            .clip(shape)
             .background(Aurora.Deep)
-            .border(1.dp, Aurora.GlassBorder, RoundedCornerShape(26.dp))
-            .padding(24.dp),
+            .border(1.dp, Aurora.GlassBorder, shape),
         contentAlignment = Alignment.BottomStart,
     ) {
-        Column {
+        val bitmap = cover
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = "${podcast.title} cover",
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+            )
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Aurora.Ink.copy(alpha = 0.82f)),
+                            startY = 110f,
+                        ),
+                    ),
+            )
+        }
+        Column(Modifier.padding(24.dp)) {
             Text(
                 text = podcast.category.uppercase(Locale.US),
                 style = MaterialTheme.typography.labelMedium,
@@ -677,7 +708,11 @@ private fun CoverTile(podcast: PodcastItem) {
             Text(
                 text = formatClockSec(podcast.durationSec),
                 style = MaterialTheme.typography.labelMedium,
-                color = Aurora.TextMuted,
+                color = if (bitmap != null) {
+                    Aurora.TextPrimary.copy(alpha = 0.85f)
+                } else {
+                    Aurora.TextMuted
+                },
             )
         }
     }

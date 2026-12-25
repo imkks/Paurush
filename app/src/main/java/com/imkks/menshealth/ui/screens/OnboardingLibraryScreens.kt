@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -224,29 +225,77 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
 
         when (step) {
             0 -> {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    LivingOrb(
-                        phaseProgress = 0f,
-                        intensity = 0.35f,
-                        label = PlanEngine.sessionDurationLabel(1)
-                            .removePrefix("about "),
-                        sublabel = "a day, to start",
-                        contentDescription = "Short sessions a day, to start",
-                    )
+                Entrance(index = 0) {
+                    Column {
+                        RitualEyebrow("A private strength ritual")
+                        Spacer(Modifier.height(14.dp))
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            LivingOrb(
+                                phaseProgress = 0f,
+                                intensity = 0.35f,
+                                label = PlanEngine.sessionDurationLabel(1)
+                                    .removePrefix("about "),
+                                sublabel = "a day, to start",
+                                contentDescription = "Short sessions a day, to start",
+                            )
+                        }
+                    }
                 }
-                Text(
-                    "Train the muscle\nnobody talks about.",
-                    style = MaterialTheme.typography.displaySmall,
-                    color = Aurora.TextPrimary,
-                )
-                Body(
-                    "Short guided pelvic-floor sessions, a plan that adapts to you, " +
-                        "and proof it is working. No account. Nothing leaves your phone.",
-                    muted = false,
-                )
-                GlassCard(Modifier.fillMaxWidth()) {
-                    Body("Private by design — no login, no analytics, no paywall. " +
-                        "Your answers below only shape your plan, on this device.")
+                Entrance(index = 1) {
+                    Column {
+                        Text(
+                            "Train the muscle\nnobody talks about.",
+                            style = MaterialTheme.typography.displaySmall,
+                            color = Aurora.TextPrimary,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Body(
+                            "Short guided pelvic-floor sessions, a plan that adapts " +
+                                "to you, and proof it is working.",
+                            muted = false,
+                        )
+                    }
+                }
+                // The privacy promise is the hero, not fine print.
+                Entrance(index = 2) {
+                    GlassCard(Modifier.fillMaxWidth(), strong = true) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(CircleShape)
+                                    .background(Aurora.Teal.copy(alpha = 0.22f))
+                                    .border(1.dp, Aurora.Teal.copy(alpha = 0.6f), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Lock,
+                                    contentDescription = null,
+                                    tint = Aurora.Mint,
+                                    modifier = Modifier.size(26.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column {
+                                Text(
+                                    "Private by design",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = Aurora.TextPrimary,
+                                )
+                                Text(
+                                    "No account. Nothing leaves your phone.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Aurora.TextMuted,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        ProofLine("No login, no analytics, no paywall")
+                        Spacer(Modifier.height(8.dp))
+                        ProofLine("Your answers only shape your plan, on this device")
+                        Spacer(Modifier.height(8.dp))
+                        ProofLine("Discreet reminders — no health words on your lock screen")
+                    }
                 }
                 PrimaryCta("Continue", onClick = { step++ }, modifier = Modifier.fillMaxWidth())
                 Text(
@@ -257,7 +306,12 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                 )
             }
             1 -> {
-                SectionTitle("What matters most?")
+                RitualEyebrow("Your goal")
+                Text(
+                    "What matters most?",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Aurora.TextPrimary,
+                )
                 Body("One goal is enough — it tunes your plan, tips and reading path. You can change it later.")
                 ChipRows(Goal.entries.map { it.label }, Goal.entries.indexOf(goal)) {
                     goal = Goal.entries[it]
@@ -265,7 +319,12 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                 PrimaryCta("Continue", onClick = { step++ }, modifier = Modifier.fillMaxWidth())
             }
             2 -> {
-                SectionTitle("A little about you")
+                RitualEyebrow("Your baseline")
+                Text(
+                    "A little about you",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Aurora.TextPrimary,
+                )
                 Body("Age band")
                 val bands = listOf("18–30", "31–45", "46–60", "60+")
                 ChipRows(bands, bands.indexOf(ageBand)) { ageBand = bands[it] }
@@ -277,7 +336,12 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                 PrimaryCta("Continue", onClick = { step++ }, modifier = Modifier.fillMaxWidth())
             }
             3 -> {
-                SectionTitle("Can you isolate the muscle?")
+                RitualEyebrow("Your baseline")
+                Text(
+                    "Can you isolate the muscle?",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Aurora.TextPrimary,
+                )
                 Body("The squeeze you would use to stop urine flow mid-stream — without clenching glutes, thighs or abs, and without holding your breath.")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlassChip("Yes, I can feel it", selected = canIsolate == true) { canIsolate = true }
@@ -300,7 +364,12 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                 )
             }
             4 -> {
-                SectionTitle("After what will you train?")
+                RitualEyebrow("Your anchor")
+                Text(
+                    "After what will you train?",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Aurora.TextPrimary,
+                )
                 Body("Attaching training to something you already do beats willpower. " +
                     "Your reminder will reference this moment, not just a clock time.")
                 ChipRows(Anchor.entries.map { it.label }, Anchor.entries.indexOf(anchor)) {
@@ -426,18 +495,45 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
             else -> {
                 val onboardingPlan = PlanEngine
                     .onboardingPlan(selfRating, canIsolate, ageBand = ageBand)
-                SectionTitle("Your plan, in the open")
+                // The prescription moment: your starting level, in the open,
+                // with every reason shown — a commitment, not a form result.
+                Entrance(index = 0) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        RitualEyebrow("Your prescription")
+                        Spacer(Modifier.height(14.dp))
+                        LivingOrb(
+                            phaseProgress = onboardingPlan.recommendedLevel / 5f,
+                            intensity = 0.55f,
+                            label = "L${onboardingPlan.recommendedLevel}",
+                            sublabel = "$sessionsPerDay × " +
+                                PlanEngine.sessionDurationLabel(
+                                    onboardingPlan.recommendedLevel,
+                                ).removePrefix("about ") + " a day",
+                            modifier = Modifier.size(200.dp),
+                            contentDescription = "Starting at level " +
+                                "${onboardingPlan.recommendedLevel}, $sessionsPerDay " +
+                                "sessions a day",
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            "Your plan, in the open",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = Aurora.TextPrimary,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+                Entrance(index = 1) {
                 GlassCard(Modifier.fillMaxWidth(), strong = true) {
-                    Text(
-                        "Level ${onboardingPlan.recommendedLevel} · " +
-                            "$sessionsPerDay × " +
-                            "${PlanEngine.sessionDurationLabel(onboardingPlan.recommendedLevel)}/day",
-                        style = MaterialTheme.typography.headlineSmall, color = Aurora.TextPrimary)
+                    ProofLine("Goal: ${goal.label} — tips and library paths are ordered for it.")
                     Spacer(Modifier.height(10.dp))
-                    Body("Goal: ${goal.label} — tips and library paths are ordered for it.", muted = false)
                     Body(onboardingPlan.summary, muted = false)
                     onboardingPlan.reasons.forEach { reason -> Body(reason) }
-                    Body("Anchor: ${anchor.label.lowercase()} (~${formatClock(anchor.defaultMinuteOfDay)})", muted = false)
+                    Spacer(Modifier.height(6.dp))
+                    ProofLine("Anchor: ${anchor.label.lowercase()} (~${formatClock(anchor.defaultMinuteOfDay)})")
                     if (canIsolate == false) {
                         Body(
                             "First: the 1-minute find-the-muscle guide, then " +
@@ -455,11 +551,21 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                         },
                         muted = false,
                     )
-                    Body("First pelvic test within 7 days — that is your baseline proof.", muted = false)
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
+                    ProofLine("First pelvic test within 7 days — that is your baseline proof.")
+                    Spacer(Modifier.height(12.dp))
                     Body("Bad day? A 60-second session always counts. Miss a day? " +
                         "You pick up where you left off — no streak threats, no guilt.")
                 }
+                }
+                Text(
+                    "This is the commitment: ${anchor.label.lowercase()}, " +
+                        "$sessionsPerDay short sessions. Everything else adapts.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Aurora.TextPrimary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 PrimaryCta(
                     "Start Day 1",
                     onClick = {

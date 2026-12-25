@@ -1,8 +1,13 @@
 package com.imkks.menshealth.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import android.media.MediaPlayer
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,14 +20,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,10 +46,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.imkks.menshealth.content.BundledMedia
 import com.imkks.menshealth.domain.CueMode
 import com.imkks.menshealth.domain.Difficulty
 import com.imkks.menshealth.domain.Phase
@@ -68,7 +80,6 @@ import com.imkks.menshealth.ui.components.LivingOrb
 import com.imkks.menshealth.ui.components.PrimaryCta
 import com.imkks.menshealth.ui.components.ScreenHeader
 import com.imkks.menshealth.ui.theme.Aurora
-import java.time.LocalDate
 import kotlinx.coroutines.delay
 
 // ---------------------------------------------------------------------------
@@ -277,6 +288,7 @@ fun PlayerScreen(
         displayDialogPaused = false
     }
 
+    val reducedMotion = rememberReducedMotion()
     val state = sessionState
     val paused = state?.isPaused == true
     val phase = state?.phase ?: steps.firstOrNull()?.phase ?: Phase.DONE
@@ -285,6 +297,15 @@ fun PlayerScreen(
         ?: steps.count { it.phase == Phase.SQUEEZE || it.phase == Phase.FLICK }
     val squeezesDone = state?.squeezesDone ?: 0
     val displayCueMode = state?.cueMode ?: cueMode
+    val orbScale by animateFloatAsState(
+        targetValue = if (paused || reducedMotion) {
+            1f
+        } else {
+            0.96f + 0.07f * phaseIntensity(phase)
+        },
+        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 650),
+        label = "orbScale",
+    )
 
     AuroraCanvas {
         Column(
@@ -394,6 +415,20 @@ fun PlayerScreen(
                 return@Column
             }
 
+            // Phase drama: a quiet eyebrow naming the moment, then the orb.
+            RitualEyebrow(
+                when {
+                    paused -> "Held"
+                    state.isGetReady -> "Prepare"
+                    phase == Phase.SQUEEZE -> "Lift · hold"
+                    phase == Phase.FLICK -> "Quick flicks"
+                    phase == Phase.RELAX -> "Release fully"
+                    phase == Phase.REST -> "Breathe"
+                    else -> "Session"
+                },
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+
             // Get-ready: tap the display to skip straight to squeezing.
             Box(
                 modifier = Modifier
@@ -404,6 +439,15 @@ fun PlayerScreen(
             ) {
                 when (displayMode) {
                     PlayerDisplayMode.ORB -> LivingOrb(
+                        modifier = Modifier
+                            .size(300.dp)
+                            .graphicsLayer {
+                                // The orb breathes with the phase: swell on
+                                // squeeze, settle on release. Reduced motion
+                                // holds it still (intensity still lights it).
+                                scaleX = orbScale
+                                scaleY = orbScale
+                            },
                         phaseProgress = state.phaseProgress,
                         intensity = if (paused) 0.3f else phaseIntensity(phase),
                         label = when {
@@ -484,12 +528,14 @@ fun PlayerScreen(
             Spacer(modifier = Modifier.height(16.dp))
             // Rotating helper cue: advances per step (per countdown
             // second during get-ready) instead of one static line.
-            PrimaryText(
-                HelperCues.cueFor(
+            Text(
+                text = HelperCues.cueFor(
                     phase,
                     if (state.isGetReady) secondsLeft else state.stepIndex,
                 ),
-                center = true,
+                style = MaterialTheme.typography.titleLarge,
+                color = Aurora.TextPrimary,
+                textAlign = TextAlign.Center,
             )
             if (state.isGetReady && onFindMuscle != null) {
                 Spacer(modifier = Modifier.height(10.dp))
@@ -532,7 +578,7 @@ fun PlayerScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(6.dp)
+                            .height(if (index == filledDashes - 1) 10.dp else 6.dp)
                             .clip(RoundedCornerShape(50))
                             .background(
                                 if (index < filledDashes) Aurora.Mint else Aurora.GlassBorder,
@@ -707,6 +753,32 @@ fun PlayerScreen(
     }
 }
 
+/** One counted-up record stat tile for the complete screen. */
+@Composable
+private fun RecordStat(
+    value: Int,
+    label: String,
+    modifier: Modifier = Modifier,
+    suffix: String = "",
+) {
+    GlassCard(modifier = modifier, strong = true) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            AnimatedCount(
+                value = value,
+                style = MaterialTheme.typography.headlineMedium,
+                suffix = suffix,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = Aurora.TextMuted,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Session complete (peak-end)
 // ---------------------------------------------------------------------------
@@ -750,44 +822,76 @@ fun CompleteScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(modifier = Modifier.height(12.dp))
-            LivingOrb(
-                phaseProgress = 1f,
-                intensity = 0.65f,
-                label = "✓",
-                sublabel = if (record.completed) "Session complete" else "Session ended",
-                modifier = Modifier.size(200.dp),
-                contentDescription =
-                    if (record.completed) "Session complete" else "Session ended",
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Text(
-                text = PlanEngine.completionSentence(record, sessions, streak),
-                style = MaterialTheme.typography.headlineSmall,
-                color = Aurora.TextPrimary,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (record.squeezes > 0) GlassChip(text = "${record.squeezes} squeezes")
-                if (record.longestHoldSec > 0) {
-                    GlassChip(text = "Longest hold ${record.longestHoldSec}s")
-                }
-                if (record.durationSec > 0) {
-                    GlassChip(text = formatClock(record.durationSec))
-                }
-                if (streak.currentStreak > 0) {
-                    GlassChip(
-                        text = "${streak.currentStreak}-day streak",
-                        selected = true,
+            // The record moment: what you just did, counted up in the open.
+            Entrance(index = 0) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    RitualEyebrow(
+                        if (record.completed) "Recorded · complete" else "Recorded",
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    LivingOrb(
+                        phaseProgress = 1f,
+                        intensity = if (record.completed) 0.85f else 0.45f,
+                        label = "✓",
+                        sublabel = if (record.completed) {
+                            "Session complete"
+                        } else {
+                            "Session ended"
+                        },
+                        modifier = Modifier.size(228.dp),
+                        contentDescription =
+                            if (record.completed) "Session complete" else "Session ended",
                     )
                 }
             }
+            Spacer(modifier = Modifier.height(20.dp))
 
+            Entrance(index = 1) {
+                Text(
+                    text = PlanEngine.completionSentence(record, sessions, streak),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Aurora.TextPrimary,
+                    textAlign = TextAlign.Center,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+            Entrance(index = 2) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (record.squeezes > 0) {
+                        RecordStat(
+                            value = record.squeezes,
+                            label = "squeezes",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (record.longestHoldSec > 0) {
+                        RecordStat(
+                            value = record.longestHoldSec,
+                            label = "longest hold",
+                            suffix = "s",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (record.durationSec > 0) {
+                        RecordStat(
+                            value = record.durationSec,
+                            label = "seconds trained",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+            if (streak.currentStreak > 0) {
+                Spacer(modifier = Modifier.height(16.dp))
+                ProofLine(
+                    text = "${streak.currentStreak}-day streak — " +
+                        "protected by showing up today.",
+                )
+            }
             Spacer(modifier = Modifier.height(24.dp))
 
             if (showDifficulty) GlassCard(modifier = Modifier.fillMaxWidth()) {
@@ -824,9 +928,11 @@ fun CompleteScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             GlassCard(modifier = Modifier.fillMaxWidth()) {
+                RitualEyebrow("Tomorrow's ritual")
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Tomorrow",
-                    style = MaterialTheme.typography.titleMedium,
+                    text = "Same anchor, next step",
+                    style = MaterialTheme.typography.titleLarge,
                     color = Aurora.TextPrimary,
                 )
                 if (tomorrowNote.isNotBlank()) {
@@ -1014,6 +1120,19 @@ fun PelvicTestScreen(
                         modifier = Modifier.size(220.dp),
                     )
                     Spacer(modifier = Modifier.height(16.dp))
+                    if (lastHoldSec != null && holdSeconds > lastHoldSec) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            repeat(3) {
+                                Icon(
+                                    imageVector = Icons.Filled.Star,
+                                    contentDescription = null,
+                                    tint = Aurora.Mint,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
                     PrimaryText(
                         when {
                             holdSeconds == 0 ->
@@ -1131,6 +1250,7 @@ fun FindMuscleScreen(
     onBack: () -> Unit,
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
+    var videoFailed by rememberSaveable { mutableStateOf(false) }
     val current = muscleSteps[step.coerceIn(0, muscleSteps.lastIndex)]
     val isLast = step >= muscleSteps.lastIndex
 
@@ -1165,21 +1285,34 @@ fun FindMuscleScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            GlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                strong = true,
-            ) {
-                Column(
+            if (!videoFailed) {
+                // Bundled pelvic-floor animation (8 s loop, muted): the
+                // real lift-vs-push picture above the guide steps. Any
+                // playback failure falls back to the orb card below.
+                BundledFindMuscleVideo(onError = { videoFailed = true })
+                Spacer(modifier = Modifier.height(10.dp))
+                MutedText(
+                    "Watch the lift — up and in, then a full release. " +
+                        "Stomach, buttocks and thighs stay soft.",
+                    center = true,
+                )
+            } else {
+                GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    strong = true,
                 ) {
-                    LivingOrb(
-                        phaseProgress = (step + 1).toFloat() / muscleSteps.size.toFloat(),
-                        intensity = current.intensity,
-                        label = current.orbLabel,
-                        sublabel = current.orbSublabel,
-                        modifier = Modifier.size(210.dp),
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        LivingOrb(
+                            phaseProgress = (step + 1).toFloat() / muscleSteps.size.toFloat(),
+                            intensity = current.intensity,
+                            label = current.orbLabel,
+                            sublabel = current.orbSublabel,
+                            modifier = Modifier.size(210.dp),
+                        )
+                    }
                 }
             }
 
@@ -1217,5 +1350,122 @@ fun FindMuscleScreen(
             )
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+}
+
+/**
+ * Bundled find-the-muscle animation ([BundledMedia.FIND_MUSCLE_VIDEO],
+ * 720x1280 portrait) played from the asset file descriptor on a
+ * SurfaceView: muted, looping, paused when the screen leaves the
+ * foreground, released on dispose. [onError] fires on any open/decode
+ * failure so the caller can swap in the orb fallback — the guide steps
+ * below never depend on the video.
+ */
+@Composable
+private fun BundledFindMuscleVideo(onError: () -> Unit) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val playerRef = remember { arrayOfNulls<MediaPlayer>(1) }
+
+    fun releasePlayer() {
+        val player = playerRef[0] ?: return
+        playerRef[0] = null
+        try {
+            if (player.isPlaying) player.pause()
+        } catch (e: Exception) {
+            // Best-effort: release below is what matters.
+        }
+        try {
+            player.release()
+        } catch (e: Exception) {
+            // Already released.
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> try {
+                    if (playerRef[0]?.isPlaying == true) playerRef[0]?.pause()
+                } catch (e: Exception) {
+                    // Best-effort pause.
+                }
+                Lifecycle.Event.ON_RESUME -> try {
+                    playerRef[0]?.start()
+                } catch (e: Exception) {
+                    // Player may still be preparing; onPrepared starts it.
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            releasePlayer()
+        }
+    }
+
+    val shape = RoundedCornerShape(26.dp)
+    Box(
+        modifier = Modifier
+            .width(196.dp)
+            .height(348.dp)
+            .clip(shape)
+            .background(Aurora.Deep)
+            .border(1.dp, Aurora.GlassBorder, shape)
+            .semantics {
+                contentDescription =
+                    "Animation of the pelvic floor lifting up and in, then releasing"
+            },
+    ) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { ctx ->
+                SurfaceView(ctx).apply {
+                    holder.addCallback(object : SurfaceHolder.Callback {
+                        override fun surfaceCreated(holder: SurfaceHolder) {
+                            if (playerRef[0] != null) return
+                            try {
+                                val player = MediaPlayer()
+                                playerRef[0] = player
+                                context.assets
+                                    .openFd(BundledMedia.FIND_MUSCLE_VIDEO)
+                                    .use { fd ->
+                                        player.setDataSource(
+                                            fd.fileDescriptor,
+                                            fd.startOffset,
+                                            fd.length,
+                                        )
+                                    }
+                                player.setSurface(holder.surface)
+                                player.isLooping = true
+                                player.setVolume(0f, 0f)
+                                player.setOnPreparedListener { it.start() }
+                                player.setOnErrorListener { _, _, _ ->
+                                    releasePlayer()
+                                    onError()
+                                    true
+                                }
+                                player.prepareAsync()
+                            } catch (e: Exception) {
+                                releasePlayer()
+                                onError()
+                            }
+                        }
+
+                        override fun surfaceChanged(
+                            holder: SurfaceHolder,
+                            format: Int,
+                            width: Int,
+                            height: Int,
+                        ) = Unit
+
+                        override fun surfaceDestroyed(holder: SurfaceHolder) {
+                            releasePlayer()
+                        }
+                    })
+                }
+            },
+        )
     }
 }

@@ -1,7 +1,11 @@
 package com.imkks.menshealth.ui.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -10,102 +14,221 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imkks.menshealth.domain.ThemeMode
 
 /**
- * Aurora glass palette (adopted direction: Today V2 Aurora + Living Orb V2).
- * Deep ink-navy canvas, teal/mint aurora as the single signal colour,
- * amber reserved only for the streak flame.
+ * Aurora design tokens (adopted direction: Today V2 Aurora + Living Orb V2).
+ *
+ * Direction in one line: a quiet ink-navy instrument panel at night, lit by
+ * one teal aurora — chrome stays near-neutral and hairlined, richness lives
+ * in exactly two moments (the Living Orb and the hero card), amber exists
+ * only as the streak flame.
+ *
+ * Layering model (dark): Ink canvas -> Deep wash -> glass fills (faint /
+ * standard / strong / hero) -> hairline edge -> top-light sheen. Depth comes
+ * from surface steps + hairlines + one soft neutral shadow, never from
+ * coloured glows spread over the chrome.
  */
 object Aurora {
+    // ---- Ink-navy ramp (tinted neutrals, darkest to raised) ----
     val Ink = Color(0xFF050B14)          // canvas base
+    val InkRaised = Color(0xFF081426)    // canvas step above Ink (sheets, nav)
     val Deep = Color(0xFF0A1B2E)         // deep navy-teal, gradient partner
+    val DeepSoft = Color(0xFF0E2438)     // raised navy surface
+    val DeepHigh = Color(0xFF14304A)     // highest navy surface step
+
+    // ---- Aurora signal (the one accent family) ----
     val Teal = Color(0xFF14B8A6)         // primary signal / CTA
+    val TealDeep = Color(0xFF0F766E)     // teal darkened for light surfaces
     val Mint = Color(0xFF6EE7C8)         // aurora highlight / progress
+    val MintSoft = Color(0xFFA7F3D0)     // palest mint, large fills / orb core
+
+    // ---- Reserved semantic colours ----
     val Amber = Color(0xFFF5B544)        // streak flame only
+    val AmberSoft = Color(0xFFFCD9A0)    // flame halo / freeze-adjacent warmth
+    val Danger = Color(0xFFF87171)       // destructive / error, toned to palette
+    val Success = Mint                   // completion reads as aurora, not green
+
+    // ---- Text roles (three, no more) ----
     val TextPrimary = Color(0xFFF2F7F5)
     // Contrast (WCAG relative luminance, computed): 0xFFC2D6D6 is ~8.0:1 on
     // GlassFill composited over Deep and ~4.9:1 on glass over the brightest
     // mint aurora bloom. The previous 0xFF9FB4B5 was 5.6:1 / 3.4:1 — fine on
     // Deep alone, below 4.5:1 where a bloom sits behind a card.
     val TextMuted = Color(0xFFC2D6D6)
-    val GlassFill = Color(0x1FFFFFFF)        // translucent card fill over aurora
-    val GlassStrongFill = Color(0x33FFFFFF)  // hero / selected fill
-    val GlassBorder = Color(0x40FFFFFF)      // inner-highlight-ish 1dp edge
+    // Decorative / large-text only (>=18sp or non-essential meta): ~4.9:1 on
+    // Deep but drops under a bright bloom, so never body copy.
+    val TextFaint = Color(0xFF8FA8A8)
+
+    // ---- Glass depth layers (white alpha over the aurora canvas) ----
+    val GlassFillFaint = Color(0x0FFFFFFF)   // 6%  — inset wells, tracks
+    val GlassFill = Color(0x1FFFFFFF)        // 12% — standard card
+    val GlassStrongFill = Color(0x33FFFFFF)  // 20% — selected / raised card
+    val GlassHeroFill = Color(0x40FFFFFF)    // 25% — hero moment only
+    /** Top-light sheen stops for glass gradients (light falls from above). */
+    val GlassSheenTop = Color(0x2EFFFFFF)    // 18%
+    val GlassSheenBottom = Color(0x0AFFFFFF) // 4%
+
+    // ---- Hairlines ----
+    val Hairline = Color(0x24FFFFFF)         // 14% — quiet divider / track
+    val HairlineStrong = Color(0x40FFFFFF)   // 25% — card edge (was GlassBorder)
+    val GlassBorder = HairlineStrong         // legacy name, kept source-compatible
+    val HairlineMint = Color(0x736EE7C8)     // mint at 45% — selected / hero edge
+
+    val Scrim = Color(0x8C02060C)            // modal dim over aurora
+}
+
+/** Corner radii. Nested rule: inner = outer - padding between them. */
+object AuroraRadius {
+    val Xs: Dp = 8.dp      // small controls, ticks
+    val Sm: Dp = 12.dp     // inset wells, icon badges (squircle-ish)
+    val Md: Dp = 16.dp     // list rows, stat tiles' inner elements
+    val Lg: Dp = 20.dp     // stat tiles, compact cards
+    val Xl: Dp = 26.dp     // standard glass card
+    val Hero: Dp = 32.dp   // hero moment
+    val Pill: Dp = 999.dp  // chips, CTAs, segmented control
+}
+
+/** 4dp-grid spacing. Inside a group < between groups < between sections. */
+object AuroraSpacing {
+    val Xxs: Dp = 4.dp
+    val Xs: Dp = 8.dp
+    val Sm: Dp = 12.dp
+    val Md: Dp = 16.dp
+    val Lg: Dp = 20.dp
+    val Xl: Dp = 24.dp
+    val Xxl: Dp = 32.dp
+    val Huge: Dp = 40.dp
+
+    val ScreenPadding: Dp = 20.dp   // page edge
+    val CardPadding: Dp = 20.dp     // standard glass card
+    val HeroPadding: Dp = 24.dp
+    val SectionGap: Dp = 28.dp      // between sections on a screen
+    val RowGap: Dp = 12.dp          // between sibling cards/rows
+    val TitleToBody: Dp = 8.dp      // section header -> its content
+}
+
+/** Soft neutral shadows; depth on dark is mostly surface steps + hairlines. */
+object AuroraElevation {
+    val Card: Dp = 10.dp
+    val Hero: Dp = 18.dp
+    val Cta: Dp = 8.dp
+    val Chip: Dp = 4.dp
+}
+
+/**
+ * Motion language: one easing curve, four durations, no loops, no bounce.
+ * Entrance = short fade + 18dp rise, staggered by [StaggerMs] per item.
+ * Press = tiny scale-down. Everything honours reduced motion (animator
+ * duration scale == 0) via the helpers in ui/components/Motion.kt.
+ */
+object AuroraMotion {
+    const val PressMs = 120
+    const val StandardMs = 260
+    const val EnterMs = 420
+    const val OrbMs = 450
+    const val ProgressMs = 600
+    const val StaggerMs = 45
+    const val MaxStaggerItems = 8
+    const val PressScale = 0.97f
+    const val EntranceRiseDp = 18f
+
+    /** Emphasised-decelerate: fast start, long gentle settle. The one curve. */
+    val Easing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 }
 
 private val AuroraDarkScheme = darkColorScheme(
     primary = Aurora.Teal,
     onPrimary = Aurora.Ink,
-    primaryContainer = Aurora.Deep,
+    primaryContainer = Aurora.DeepSoft,
     onPrimaryContainer = Aurora.Mint,
     secondary = Aurora.Mint,
     onSecondary = Aurora.Ink,
+    secondaryContainer = Aurora.DeepSoft,
+    onSecondaryContainer = Aurora.MintSoft,
     tertiary = Aurora.Amber,
     onTertiary = Aurora.Ink,
+    tertiaryContainer = Aurora.DeepSoft,
+    onTertiaryContainer = Aurora.AmberSoft,
     background = Aurora.Ink,
     onBackground = Aurora.TextPrimary,
     surface = Aurora.Deep,
     onSurface = Aurora.TextPrimary,
-    surfaceVariant = Aurora.Deep,
+    surfaceVariant = Aurora.DeepSoft,
     onSurfaceVariant = Aurora.TextMuted,
-    outline = Aurora.GlassBorder,
-    outlineVariant = Aurora.GlassBorder,
+    surfaceTint = Aurora.Teal,
+    surfaceBright = Aurora.DeepHigh,
+    surfaceDim = Aurora.Ink,
+    surfaceContainerLowest = Aurora.Ink,
+    surfaceContainerLow = Aurora.InkRaised,
+    surfaceContainer = Aurora.Deep,
+    surfaceContainerHigh = Aurora.DeepSoft,
+    surfaceContainerHighest = Aurora.DeepHigh,
+    inverseSurface = Aurora.TextPrimary,
+    inverseOnSurface = Aurora.Ink,
+    inversePrimary = Aurora.TealDeep,
+    error = Aurora.Danger,
+    onError = Aurora.Ink,
+    errorContainer = Color(0xFF3A1620),
+    onErrorContainer = Color(0xFFFECDD3),
+    outline = Aurora.HairlineStrong,
+    outlineVariant = Aurora.Hairline,
+    scrim = Aurora.Scrim,
 )
 
-// Typeface decision: Stitch mockups used Inter, but no bundled font / licence
-// file ships with this repo, so we deliberately use the system sans
-// (FontFamily.Default). Revisit only if Inter is added with its licence.
+// Typeface decision: the Stitch mockups used Inter, but no Inter (or any
+// licence-safe bundled font) is present locally in this repo or toolchain —
+// checked res/font (absent), the repo tree, and the system font list
+// (no Inter installed). Bundling a font binary without its licence file
+// would be worse than a deliberate system scale, so we use FontFamily.Default
+// (Roboto on Android) with a refined scale: hierarchy from size + colour,
+// weights capped at SemiBold, tight tracking only on display/headline,
+// tabular figures ("tnum") on numeric-facing styles so counts, timers and
+// streaks align in columns and don't jitter while ticking.
+// If Inter is later added WITH its OFL licence, swap FontFamily.Default for
+// the bundled family here only — every style below already carries the scale.
+private fun auroraStyle(
+    weight: FontWeight,
+    size: Int,
+    lineHeight: Int,
+    tracking: Double = 0.0,
+    tabular: Boolean = false,
+) = TextStyle(
+    fontFamily = FontFamily.Default,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = lineHeight.sp,
+    letterSpacing = tracking.sp,
+    fontFeatureSettings = if (tabular) "tnum" else null,
+)
+
 private val AuroraTypography = Typography(
-    displaySmall = TextStyle(
-        fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold,
-        fontSize = 36.sp, lineHeight = 42.sp,
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold,
-        fontSize = 28.sp, lineHeight = 34.sp,
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp, lineHeight = 28.sp,
-    ),
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp, lineHeight = 26.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp, lineHeight = 22.sp,
-    ),
-    titleSmall = TextStyle(
-        fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp, lineHeight = 20.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default, fontWeight = FontWeight.Normal,
-        fontSize = 16.sp, lineHeight = 24.sp,
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = FontFamily.Default, fontWeight = FontWeight.Normal,
-        fontSize = 14.sp, lineHeight = 21.sp,
-    ),
-    bodySmall = TextStyle(
-        fontFamily = FontFamily.Default, fontWeight = FontWeight.Normal,
-        fontSize = 12.sp, lineHeight = 18.sp,
-    ),
-    labelLarge = TextStyle(
-        fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp, lineHeight = 20.sp,
-    ),
-    labelMedium = TextStyle(
-        fontFamily = FontFamily.Default, fontWeight = FontWeight.Medium,
-        fontSize = 12.sp, lineHeight = 16.sp,
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default, fontWeight = FontWeight.Medium,
-        fontSize = 11.sp, lineHeight = 16.sp,
-    ),
+    displayLarge = auroraStyle(FontWeight.SemiBold, 52, 58, tracking = -1.0, tabular = true),
+    displayMedium = auroraStyle(FontWeight.SemiBold, 44, 50, tracking = -0.8, tabular = true),
+    displaySmall = auroraStyle(FontWeight.SemiBold, 36, 42, tracking = -0.5, tabular = true),
+    headlineLarge = auroraStyle(FontWeight.SemiBold, 32, 38, tracking = -0.4, tabular = true),
+    headlineMedium = auroraStyle(FontWeight.SemiBold, 28, 34, tracking = -0.3, tabular = true),
+    headlineSmall = auroraStyle(FontWeight.SemiBold, 22, 28, tracking = -0.2, tabular = true),
+    titleLarge = auroraStyle(FontWeight.SemiBold, 20, 26, tracking = -0.1),
+    titleMedium = auroraStyle(FontWeight.SemiBold, 16, 22, tabular = true),
+    titleSmall = auroraStyle(FontWeight.SemiBold, 14, 20),
+    bodyLarge = auroraStyle(FontWeight.Normal, 16, 24),
+    bodyMedium = auroraStyle(FontWeight.Normal, 14, 21),
+    bodySmall = auroraStyle(FontWeight.Normal, 12, 18),
+    labelLarge = auroraStyle(FontWeight.SemiBold, 14, 20),
+    labelMedium = auroraStyle(FontWeight.Medium, 12, 16, tracking = 0.2),
+    labelSmall = auroraStyle(FontWeight.Medium, 11, 16, tracking = 0.3),
+)
+
+private val AuroraShapes = Shapes(
+    extraSmall = RoundedCornerShape(AuroraRadius.Xs),
+    small = RoundedCornerShape(AuroraRadius.Sm),
+    medium = RoundedCornerShape(AuroraRadius.Md),
+    large = RoundedCornerShape(AuroraRadius.Xl),
+    extraLarge = RoundedCornerShape(AuroraRadius.Hero),
 )
 
 /**
@@ -117,7 +240,7 @@ private val AuroraTypography = Typography(
  * not present LIGHT as finished until that migration happens.
  */
 private val PearlLightScheme = lightColorScheme(
-    primary = Color(0xFF0F766E),          // deep teal, readable on pearl
+    primary = Aurora.TealDeep,            // deep teal, readable on pearl
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFCCEBE4),
     onPrimaryContainer = Color(0xFF063F39),
@@ -131,6 +254,13 @@ private val PearlLightScheme = lightColorScheme(
     onSurface = Color(0xFF10201D),
     surfaceVariant = Color(0xFFE3EEEA),
     onSurfaceVariant = Color(0xFF3D5450),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF7FAF8),
+    surfaceContainer = Color(0xFFEFF5F2),
+    surfaceContainerHigh = Color(0xFFE7F0EC),
+    surfaceContainerHighest = Color(0xFFDCE9E4),
+    error = Color(0xFFB3261E),
+    onError = Color(0xFFFFFFFF),
     outline = Color(0xFF8AA8A2),
     outlineVariant = Color(0xFFC9DAD5),
 )
@@ -148,6 +278,7 @@ fun MensHealthTheme(
     MaterialTheme(
         colorScheme = if (dark) AuroraDarkScheme else PearlLightScheme,
         typography = AuroraTypography,
+        shapes = AuroraShapes,
         content = content,
     )
 }

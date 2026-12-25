@@ -15,8 +15,8 @@ specific reward → visible proof → identity.
 - Haze backdrop blur **not** used: static translucent glass over static aurora
   gradients (intentional fallback, zero scrolling-list blur cost). Revisit if
   on-device look needs live blur on hero/nav only.
-- Voice count cues deferred (tones/vibration/silent shipped); bundled cue
-  audio can be added with the Cloudflare media pass.
+- Voice cues are bundled (see enrichment pass below); tones remain only
+  as the fallback if a cue asset fails. VIBRATION/SILENT never play audio.
 
 ## Build
 
@@ -36,6 +36,51 @@ Single activity, Compose Material3, Navigation Compose.
 tested), `data/` Room + DataStore repository, `content/` seed + manifest,
 `reminders/` local AlarmManager notifications, `ui/` Aurora theme/components
 and stateless screens wired in `ui/AppNav.kt`.
+
+## Enrichment pass (2026-12-26)
+
+Governed by the product enrichment feature doc
+(`~/workspace/your_files/Paurush-Product-Enrichment-Feature-Doc.md`):
+bundled sensory value first, downloads only as enrichment, honest
+claims unchanged.
+
+- **Design system**: Aurora tokens (ink-navy ramp, glass depth layers,
+  hairlines, radii/spacing/motion scales in `ui/theme/Theme.kt`),
+  richer components (`ui/components/DesignComponents.kt`, `Motion.kt`,
+  `ui/screens/Elevation.kt`) and elevated screens across Today/Train,
+  player, library, progress, calculators, downloads, onboarding and
+  system. Dark Aurora is the finished theme.
+- **Bundled media**: 113 files, **4.58 MiB** under
+  `app/src/main/assets/media/` (voice/tick cues, breathing gongs,
+  find-muscle/story/exercise videos, podcast + article covers),
+  transcoded from the owner's own Kegel Men resources by
+  `tools/bundle_media.py`; full inventory/provenance in
+  `docs/assets-inventory.md`. Podcast audio and fitness loop videos
+  stay manifest downloads (Cloudflare switch-on below).
+- **Voice cues**: audible cue mode (`CueMode.TONES`) plays the bundled
+  voice cues (get-ready / squeeze / relax / complete / flick / tick,
+  spoken counts 1–20 API) via `session/SessionCues.kt`, falling back
+  to tone beeps only if an asset fails. The breathing player loops the
+  pattern's bundled gong track in audible mode (pause/resume in place,
+  stops on finish/leave; box breathing has no original gong and stays
+  silent). Confirm cue wording on-device before release (identified by
+  filename/call sites, not transcription — see inventory notes).
+- **Covers + video in UI**: library rows, podcast detail, article
+  reader and podcast player show the real bundled WebP covers
+  (`ui/components/BundledCover.kt`, IO decode + LRU cache, aurora
+  gradient/monogram fallback for guides or missing assets). The
+  find-your-muscle guide embeds the bundled pelvic-floor animation
+  (muted loop from the asset descriptor, orb fallback on failure).
+- **Deferred, deliberately**: Inter typeface (no licence file bundled;
+  system sans until Inter ships with its OFL licence), Haze live
+  backdrop blur (static translucent glass over aurora gradients;
+  revisit for hero/nav only if on-device look demands it), and the
+  light theme (Material scheme exists, screens still paint the dark
+  Aurora palette).
+- **Icons note**: `material-icons-extended` is now a dependency for
+  full glyph coverage; release is currently unminified, so enable R8
+  (`isMinifyEnabled`) before shipping or the extended set adds several
+  MB to the release APK.
 
 ## What's real vs placeholder
 
@@ -76,11 +121,13 @@ quiet hours), and the full Stitch Batch 3 + 4 translation:
   Light/system theme restyles Material components only — screens still
   paint the dark Aurora palette, so dark is the finished theme.
 
-Placeholder: media only. `assets/manifest.json` follows the plan §6
-contract with placeholder `baseUrl https://example.invalid/mens-health/v1/`
-and empty sha256. While placeholder, download/stream attempts fail
-honestly in UI ("library server not configured") — nothing is locked,
-nothing faked. Covers are aurora typography tiles until real art arrives.
+Placeholder: downloadable media only (podcast audio, fitness videos).
+`assets/manifest.json` follows the plan §6 contract with placeholder
+`baseUrl https://example.invalid/mens-health/v1/` and empty sha256.
+While placeholder, download/stream attempts fail honestly in UI
+("library server not configured") — nothing is locked, nothing faked.
+Covers, voice cues, gongs and the find-muscle video are real and
+bundled (enrichment pass above).
 
 ## Cloudflare switch-on
 
@@ -155,15 +202,17 @@ nothing faked. Covers are aurora typography tiles until real art arrives.
   state. DB is version 3 (destructive fallback still on, pre-release).
 
 Real vs placeholder after this batch: everything above is real and
-on-device. Still placeholder: media only (manifest baseUrl/sha256,
-exercise/podcast video+audio, covers) as described above; breathing
+on-device. Still placeholder then: downloadable media only (manifest
+baseUrl/sha256, exercise/podcast video+audio); covers/cues/gongs/video
+have since been bundled (enrichment pass above). Breathing
 alternate-nostril timing (4s/4s) is our labelled choice where the
 original was server-owned; calculator tier wording is the seed's
 verbatim, shown as self-assessment.
 
 ## Next / deferred
 
-1. Voice count cues with the media pass; light-theme screen migration.
+1. Light-theme screen migration; Inter (with licence) and Haze blur
+   remain deferred by choice (see enrichment pass).
 2. On-device visual/UX check (session service, background audio, permission
    flow, calculators, fitness/breathing players) against Stitch screenshots.
 3. Privacy/terms/help pages at publishing time (deliberately deferred).

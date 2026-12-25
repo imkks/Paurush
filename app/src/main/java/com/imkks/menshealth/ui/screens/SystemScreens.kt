@@ -20,7 +20,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -424,19 +427,37 @@ fun SettingsHomeScreen(
     SystemScaffold {
         ScreenHeader(title = "Settings", onBack = onBack)
 
+        Entrance(index = 0) {
         GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
-            Text(
-                text = "Goal: ${profile.goal.label}",
-                style = MaterialTheme.typography.titleLarge,
-                color = Aurora.TextPrimary,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            SystemMuted(
-                "Anchor: ${profile.anchor.label} · " +
-                    formatMinuteOfDay(profile.anchorMinuteOfDay),
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            GlassChip(text = "Level ${profile.level} $levelName")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RitualOrb(
+                    score = profile.level * 20,
+                    label = "L${profile.level}",
+                    sublabel = levelName,
+                    size = 104.dp,
+                    contentDescription = "Level ${profile.level}, $levelName",
+                )
+                Spacer(modifier = Modifier.width(18.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    RitualEyebrow("Your ritual")
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = profile.goal.label,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = Aurora.TextPrimary,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    SystemMuted(
+                        "Anchor: ${profile.anchor.label} · " +
+                            formatMinuteOfDay(profile.anchorMinuteOfDay),
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SystemMuted(
+                        "${profile.sessionsPerDay} sessions a day · " +
+                            "Level ${profile.level} $levelName",
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(16.dp))
             SectionTitle("Your goal")
             Spacer(modifier = Modifier.height(8.dp))
@@ -451,6 +472,7 @@ fun SettingsHomeScreen(
                 subtitle = "Prescription table, your inputs, adaptation rules",
                 onClick = { showWhyPlan = true },
             )
+        }
         }
 
         GlassCard(modifier = Modifier.fillMaxWidth()) {
@@ -545,13 +567,38 @@ fun SettingsHomeScreen(
             )
         }
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "Men's Health · Offline · No account",
-                style = MaterialTheme.typography.titleMedium,
-                color = Aurora.TextPrimary,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
+        GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(Aurora.Teal.copy(alpha = 0.22f))
+                        .border(1.dp, Aurora.Teal.copy(alpha = 0.6f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Lock,
+                        contentDescription = null,
+                        tint = Aurora.Mint,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Private by design",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Aurora.TextPrimary,
+                    )
+                    SystemMuted("Men's Health · Offline · No account")
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            ProofLine("Your training, tests and check-ins never leave this phone")
+            Spacer(modifier = Modifier.height(8.dp))
+            ProofLine("Export a backup anytime — the file is yours")
+            Spacer(modifier = Modifier.height(12.dp))
             SystemMuted(
                 "Training and education, not medical treatment. Pain or " +
                     "discomfort? Stop and talk to a clinician.",

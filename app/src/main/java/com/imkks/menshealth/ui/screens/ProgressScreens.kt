@@ -41,9 +41,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.imkks.menshealth.content.ChallengeItem
 import com.imkks.menshealth.content.KnowledgeItem
+import com.imkks.menshealth.domain.CalculatorResultRecord
 import com.imkks.menshealth.domain.ChallengeState
 import com.imkks.menshealth.domain.GoalCheckin
 import com.imkks.menshealth.domain.KnowledgeAttempt
@@ -161,6 +162,10 @@ fun ProgressHomeScreen(
     challengeStates: Map<String, ChallengeState> = emptyMap(),
     /** Self-assessment calculators entry; hidden when null. */
     onOpenCalculators: (() -> Unit)? = null,
+    /** Real calculator history for the check-in delta card. */
+    calculatorResults: List<CalculatorResultRecord> = emptyList(),
+    /** Slug → display name from the calculator bundle. */
+    calculatorTitles: Map<String, String> = emptyMap(),
 ) {
     val today = remember { progressToday() }
     var showHowCalculated by remember { mutableStateOf(false) }
@@ -176,6 +181,34 @@ fun ProgressHomeScreen(
     }
     val levelName = PlanEngine.prescriptions
         .getOrNull(profile.level.coerceIn(1, PlanEngine.prescriptions.size) - 1)?.name ?: ""
+    // Honest delta: same published formula over logged data up to four
+    // weeks ago vs today (level held at today's, so this is purely the
+    // training/hold/volume you logged in between).
+    val strengthDelta28 = remember(profile, sessions, tests, today, strength) {
+        val cutoff = today - 28
+        val before = PlanEngine.strengthScore(
+            profile,
+            sessions.filter { it.epochDay <= cutoff },
+            tests.filter { it.epochDay <= cutoff },
+        ).score
+        strength.score - before
+    }
+    val trainedDaysTotal = remember(sessions) {
+        sessions.filter { it.completed }.map { it.epochDay }.toSet().size
+    }
+    val proofSentence = when {
+        trainedDaysTotal == 0 ->
+            "Your baseline starts with your first session — every point " +
+                "after that is logged proof, never an estimate."
+        strengthDelta28 > 0 ->
+            "+$strengthDelta28 in the last four weeks of logged training. " +
+                "That's $trainedDaysTotal trained ${if (trainedDaysTotal == 1) "day" else "days"} " +
+                "behind this number."
+        else ->
+            "Built from $trainedDaysTotal trained " +
+                "${if (trainedDaysTotal == 1) "day" else "days"} of logged work. " +
+                "The next session moves it."
+    }
 
     ProgressScaffold {
         ProgressStack {
@@ -185,22 +218,30 @@ fun ProgressHomeScreen(
                 onAvatar = onAvatar,
             )
 
-            // Strength score hero.
-            GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "STRENGTH SCORE",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Aurora.TextMuted,
+            // Proof story hero: the orb is the score, the sentence is
+            // the story, both from logged data only.
+            Entrance(index = 0) {
+                GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        RitualEyebrow("Strength score · your proof")
+                        Spacer(modifier = Modifier.height(14.dp))
+                        RitualOrb(
+                            score = strength.score,
+                            label = "${strength.score}",
+                            sublabel = "of 100",
+                            size = 216.dp,
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "${strength.score}",
-                            style = MaterialTheme.typography.displaySmall,
+                            text = proofSentence,
+                            style = MaterialTheme.typography.bodyLarge,
                             color = Aurora.TextPrimary,
+                            textAlign = TextAlign.Center,
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = "How calculated",
                             style = MaterialTheme.typography.labelLarge,
@@ -208,7 +249,6 @@ fun ProgressHomeScreen(
                             modifier = Modifier.clickable { showHowCalculated = true },
                         )
                     }
-                    ScoreRing(score = strength.score)
                 }
             }
 
@@ -258,30 +298,117 @@ fun ProgressHomeScreen(
                 } else {
                     val first = sortedTests.first()
                     val last = sortedTests.last()
-                    MutedText(
-                        "${sortedTests.size} ${if (sortedTests.size == 1) "test" else "tests"} · " +
-                            "${first.longestHoldSec}s → ${last.longestHoldSec}s",
+                    val holdDelta = last.longestHoldSec - first.longestHoldSec
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AnimatedCount(
+                            value = last.longestHoldSec,
+                            style = MaterialTheme.typography.displaySmall,
+                            suffix = "s",
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = when {
+                                    sortedTests.size == 1 -> "your baseline hold"
+                                    holdDelta > 0 -> "+${holdDelta}s since your first test"
+                                    holdDelta < 0 -> "${holdDelta}s since your first test"
+                                    else -> "holding steady since your first test"
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (holdDelta > 0) Aurora.Mint else Aurora.TextPrimary,
+                            )
+                            MutedText(
+                                "${sortedTests.size} " +
+                                    "${if (sortedTests.size == 1) "test" else "tests"} · " +
+                                    "${first.longestHoldSec}s → ${last.longestHoldSec}s",
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    HoldTrendChart(tests = sortedTests)
+                }
+            }
+
+            // Calculator check-ins: latest result per calculator, with the
+            // real change since the previous run of the same check.
+            if (calculatorResults.isNotEmpty()) {
+                val bySlug = calculatorResults.groupBy { it.slug }
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
+                    RitualEyebrow("Check-ins")
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Your self-assessments",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Aurora.TextPrimary,
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    HoldTrendChart(tests = sortedTests)
+                    bySlug.entries
+                        .sortedByDescending { (_, runs) -> runs.maxOf { it.epochDay } }
+                        .take(4)
+                        .forEachIndexed { index, (slug, runs) ->
+                            val sorted = runs.sortedBy { it.epochDay }
+                            val latest = sorted.last()
+                            val previous = sorted.dropLast(1).lastOrNull()
+                            if (index > 0) Spacer(modifier = Modifier.height(12.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = calculatorTitles[slug]
+                                            ?: slug.replace('-', ' ')
+                                                .replaceFirstChar { it.uppercase() },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = Aurora.TextPrimary,
+                                    )
+                                    MutedText(
+                                        buildString {
+                                            if (latest.score != null &&
+                                                latest.maxScore != null
+                                            ) {
+                                                append(
+                                                    "${latest.score}/${latest.maxScore} · ",
+                                                )
+                                            }
+                                            append(latest.tierName)
+                                            append(" · ${sorted.size} ")
+                                            append(if (sorted.size == 1) "run" else "runs")
+                                        },
+                                    )
+                                }
+                                if (previous?.score != null && latest.score != null) {
+                                    val delta = latest.score - previous.score
+                                    Text(
+                                        text = when {
+                                            delta > 0 -> "+$delta"
+                                            delta < 0 -> "$delta"
+                                            else -> "±0"
+                                        },
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = Aurora.Mint,
+                                    )
+                                }
+                            }
+                        }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    MutedText(
+                        "Change is versus your previous run of the same " +
+                            "check — self-assessment, not diagnosis.",
+                    )
                 }
             }
 
             // Totals — number once, label once.
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 GlassCard(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${ProgressLogic.totalCompletedSessions(sessions)}",
+                    AnimatedCount(
+                        value = ProgressLogic.totalCompletedSessions(sessions),
                         style = MaterialTheme.typography.headlineMedium,
-                        color = Aurora.TextPrimary,
                     )
                     MutedText("sessions completed")
                 }
                 GlassCard(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${ProgressLogic.totalTrainedMinutes(sessions)}",
+                    AnimatedCount(
+                        value = ProgressLogic.totalTrainedMinutes(sessions),
                         style = MaterialTheme.typography.headlineMedium,
-                        color = Aurora.TextPrimary,
                     )
                     MutedText("minutes trained")
                 }
@@ -356,43 +483,6 @@ fun ProgressHomeScreen(
 }
 
 @Composable
-private fun ScoreRing(score: Int) {
-    val fraction = (score.coerceIn(0, 100)) / 100f
-    Box(
-        modifier = Modifier
-            .size(96.dp)
-            .semantics { contentDescription = "Strength score $score of 100" },
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokeWidth = 9.dp.toPx()
-            val inset = strokeWidth / 2f
-            val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-            val topLeft = Offset(inset, inset)
-            drawArc(
-                color = Aurora.GlassBorder,
-                startAngle = -90f, sweepAngle = 360f, useCenter = false,
-                topLeft = topLeft, size = arcSize,
-                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-            )
-            if (fraction > 0f) {
-                drawArc(
-                    color = Aurora.Teal,
-                    startAngle = -90f, sweepAngle = 360f * fraction, useCenter = false,
-                    topLeft = topLeft, size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-                )
-            }
-        }
-        Text(
-            text = "$score%",
-            style = MaterialTheme.typography.titleMedium,
-            color = Aurora.TextPrimary,
-        )
-    }
-}
-
-@Composable
 private fun MinutesBarChart(week: List<ProgressLogic.DayMinutes>, restDays: Set<Long>) {
     val maxSeconds = maxOf(week.maxOfOrNull { it.seconds } ?: 0, 60)
     Column {
@@ -413,7 +503,15 @@ private fun MinutesBarChart(week: List<ProgressLogic.DayMinutes>, restDays: Set<
                     val barHeight = ((day.seconds.toFloat() / maxSeconds) * size.height)
                         .coerceAtLeast(10.dp.toPx())
                     drawRoundRect(
-                        color = if (i == week.lastIndex) Aurora.Mint else Aurora.Teal,
+                        brush = Brush.verticalGradient(
+                            colors = if (i == week.lastIndex) {
+                                listOf(Aurora.Mint, Aurora.Teal)
+                            } else {
+                                listOf(Aurora.Teal, Aurora.Deep)
+                            },
+                            startY = size.height - barHeight,
+                            endY = size.height,
+                        ),
                         topLeft = Offset(x, size.height - barHeight),
                         size = Size(barWidth, barHeight),
                         cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
@@ -456,7 +554,7 @@ private fun HoldTrendChart(tests: List<PelvicTestRecord>) {
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp)
+            .height(96.dp)
             .semantics {
                 contentDescription = "Longest hold per test: " +
                     tests.joinToString { "${it.longestHoldSec} seconds" }

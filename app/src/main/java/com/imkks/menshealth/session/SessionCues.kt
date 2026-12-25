@@ -1,7 +1,9 @@
 package com.imkks.menshealth.session
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.media.AudioManager
+import android.media.MediaPlayer
 import android.media.ToneGenerator
 import android.os.Build
 import android.os.VibrationEffect
@@ -110,9 +112,55 @@ object HelperCues {
     }
 }
 
+/** Breathing gong tracks bundled under assets/media/audio/gongs/. */
+enum class BreathingGong { FOUR_SEVEN_EIGHT, DIAPHRAGM, KEGEL_4_8, NOSTRIL, PURSED_LIPS }
+
+/**
+ * Bundled cue assets (assets/media/audio/, see docs/assets-inventory.md
+ * for provenance). Pure path mapping, unit-testable. The original app's
+ * voice cues: squeeze-start, relax, exercise-start, challenge-complete,
+ * a count tick, and spoken English counts 1–20. There is no spoken
+ * "rest" cue in the original, so REST uses the soft count tick.
+ */
+object CueAssets {
+    private const val CUES = "media/audio/cues"
+    private const val GONGS = "media/audio/gongs"
+
+    fun phaseAsset(phase: Phase): String = when (phase) {
+        Phase.GET_READY -> "$CUES/get-ready.mp3"
+        Phase.SQUEEZE -> "$CUES/squeeze.mp3"
+        Phase.RELAX -> "$CUES/relax.mp3"
+        Phase.REST -> "$CUES/tick.mp3"
+        Phase.FLICK -> "$CUES/flick.mp3"
+        Phase.DONE -> "$CUES/complete.mp3"
+    }
+
+    /** Spoken English count for 1–20; null outside that range. */
+    fun countAsset(count: Int): String? =
+        if (count in 1..20) {
+            "$CUES/count-${count.toString().padStart(2, '0')}.mp3"
+        } else {
+            null
+        }
+
+    fun gongAsset(gong: BreathingGong): String = when (gong) {
+        BreathingGong.FOUR_SEVEN_EIGHT -> "$GONGS/478.mp3"
+        BreathingGong.DIAPHRAGM -> "$GONGS/diaphragm.mp3"
+        BreathingGong.KEGEL_4_8 -> "$GONGS/kegel-breathing-4-8.mp3"
+        BreathingGong.NOSTRIL -> "$GONGS/nostril.mp3"
+        BreathingGong.PURSED_LIPS -> "$GONGS/pursed-lips.mp3"
+    }
+}
+
 /**
  * Phase cues, owned by the session service so they fire with the screen
  * off. One cue source, no doubles with the screen.
+ *
+ * Audible cues live in [CueMode.TONES] (the existing audible mode; there
+ * is no separate voice mode in the profile): it now plays the bundled
+ * voice/tick cues from [CueAssets], falling back to the previous
+ * [ToneGenerator] beeps if an asset is missing or playback fails.
+ * VIBRATION and SILENT never play audio.
  *
  * Hold feel (audit §2): in VIBRATION mode a squeeze is not a single
  * phase-start buzz — [startHoldPulse] runs a repeating short pulse
@@ -144,18 +192,21 @@ class SessionCues(context: Context, private val cueMode: CueMode) {
     /** True while a hold pulse waveform is (believed to be) running. */
     private var holdPulseActive = false
 
+    /** Player for the currently sounding bundled cue, if any. */
+    private var cuePlayer: MediaPlayer? = null
+
     fun cueForPhase(phase: Phase) {
         when (cueMode) {
             CueMode.SILENT -> Unit
             CueMode.TONES -> {
-                try {
-                    val tone = when (phase) {
-                        Phase.SQUEEZE, Phase.FLICK -> ToneGenerator.TONE_PROP_BEEP
-                        else -> ToneGenerator.TONE_PROP_BEEP2
-                    }
-                    toneGenerator?.startTone(tone, 180)
-                } catch (e: Exception) {
-                    // Audio is a cue, never a reason to break the session.
+                if (!playAsset(CueAssets.phaseAsset(phase), speech = true)) {
+                    playTone(
+                        when (phase) {
+                            Phase.SQUEEZE, Phase.FLICK -> ToneGenerator.TONE_PROP_BEEP
+                            else -> ToneGenerator.TONE_PROP_BEEP2
+                        },
+                        180,
+                    )
                 }
             }
             CueMode.VIBRATION -> {
@@ -182,15 +233,73 @@ class SessionCues(context: Context, private val cueMode: CueMode) {
         }
     }
 
-    /** Completion cue: a small two-pulse "done", distinct from phases. */
+    /**
+     * Spoken English count (1–20) for audible mode; a tick tone outside
+     * that range or if the asset fails. No-op in VIBRATION/SILENT.
+     * Additive: the service may call this per countdown second.
+     */
+    fun cueCount(count: Int) {
+        if (cueMode != CueMode.TONES) return
+        val asset = CueAssets.countAsset(count)
+        if (asset == null || !playAsset(asset, speech = true)) {
+            playTone(ToneGenerator.TONE_PROP_BEEP2, 120)
+        }
+    }
+
+    /**
+     * Breathing gong track for audible mode (10–22 s guided cycle from
+     * the original; track length matches the pattern cycle for 4-7-8 /
+     * diaphragm / kegel 4-8). With [loop] it repeats for the whole
+     * ~2-minute dose instead of falling silent after one cycle — the
+     * breathing player loops it and stops it on pause/finish/leave via
+     * [pauseBreathingGong]/[stopBreathingGong]. No-op in
+     * VIBRATION/SILENT; [stopAll] also cuts it.
+     */
+    fun cueBreathingGong(gong: BreathingGong, loop: Boolean = false) {
+        if (cueMode != CueMode.TONES) return
+        if (!playAsset(CueAssets.gongAsset(gong), speech = false, loop = loop)) {
+            playTone(ToneGenerator.TONE_PROP_ACK, 300)
+        }
+    }
+
+    /** Pause the breathing gong in place (player paused). Best-effort. */
+    @Synchronized
+    fun pauseBreathingGong() {
+        try {
+            if (cuePlayer?.isPlaying == true) cuePlayer?.pause()
+        } catch (e: Exception) {
+            // Best-effort, as everywhere in this class.
+        }
+    }
+
+    /**
+     * Resume a paused breathing gong from where it paused. Returns
+     * false when there is no live gong player (never started, errored,
+     * or already stopped) so the caller can start it afresh.
+     */
+    @Synchronized
+    fun resumeBreathingGong(): Boolean {
+        val player = cuePlayer ?: return false
+        return try {
+            if (!player.isPlaying) player.start()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** Stop the breathing gong now (finish / leave). Best-effort. */
+    fun stopBreathingGong() {
+        stopCuePlayer()
+    }
+
+    /** Completion cue: bundled voice cue, or a two-pulse "done" buzz. */
     fun cueCompleted() {
         when (cueMode) {
             CueMode.SILENT -> Unit
             CueMode.TONES -> {
-                try {
-                    toneGenerator?.startTone(ToneGenerator.TONE_PROP_ACK, 300)
-                } catch (e: Exception) {
-                    // Best-effort, as above.
+                if (!playAsset(CueAssets.phaseAsset(Phase.DONE), speech = true)) {
+                    playTone(ToneGenerator.TONE_PROP_ACK, 300)
                 }
             }
             CueMode.VIBRATION -> {
@@ -234,9 +343,9 @@ class SessionCues(context: Context, private val cueMode: CueMode) {
     }
 
     /**
-     * Stop any running cue immediately: hold pulse cancelled, tone cut.
-     * Called on pause, end, interruption and finish so vibration never
-     * leaks past the state that asked for it.
+     * Stop any running cue immediately: hold pulse cancelled, tone and
+     * bundled-cue playback cut. Called on pause, end, interruption and
+     * finish so cues never leak past the state that asked for them.
      */
     fun stopAll() {
         if (cueMode == CueMode.VIBRATION) {
@@ -247,8 +356,94 @@ class SessionCues(context: Context, private val cueMode: CueMode) {
             }
         }
         holdPulseActive = false
+        stopCuePlayer()
         try {
             toneGenerator?.stopTone()
+        } catch (e: Exception) {
+            // Best-effort, as above.
+        }
+    }
+
+    private fun playTone(tone: Int, durationMs: Int) {
+        try {
+            toneGenerator?.startTone(tone, durationMs)
+        } catch (e: Exception) {
+            // Audio is a cue, never a reason to break the session.
+        }
+    }
+
+    /**
+     * Play a bundled asset cue, replacing any cue still sounding (a new
+     * phase must never queue behind the previous voice line). Returns
+     * false when the asset is missing or playback fails, so the caller
+     * falls back to a tone.
+     */
+    @Synchronized
+    private fun playAsset(assetPath: String, speech: Boolean, loop: Boolean = false): Boolean {
+        stopCuePlayerLocked()
+        return try {
+            val player = MediaPlayer()
+            player.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(
+                        if (speech) {
+                            AudioAttributes.CONTENT_TYPE_SPEECH
+                        } else {
+                            AudioAttributes.CONTENT_TYPE_MUSIC
+                        },
+                    )
+                    .build(),
+            )
+            appContext.assets.openFd(assetPath).use { fd ->
+                player.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+            }
+            player.isLooping = loop
+            player.setOnCompletionListener { finished ->
+                synchronized(this) {
+                    if (cuePlayer === finished) cuePlayer = null
+                }
+                try {
+                    finished.release()
+                } catch (e: Exception) {
+                    // Already released; nothing to do.
+                }
+            }
+            player.setOnErrorListener { failed, _, _ ->
+                synchronized(this) {
+                    if (cuePlayer === failed) cuePlayer = null
+                }
+                try {
+                    failed.release()
+                } catch (e: Exception) {
+                    // Already released; nothing to do.
+                }
+                true
+            }
+            player.prepare()
+            player.start()
+            cuePlayer = player
+            true
+        } catch (e: Exception) {
+            // Missing asset / codec failure: caller falls back to a tone.
+            false
+        }
+    }
+
+    @Synchronized
+    private fun stopCuePlayer() = stopCuePlayerLocked()
+
+    /** Caller must hold this instance's monitor (or be [stopCuePlayer]). */
+    private fun stopCuePlayerLocked() {
+        val player = cuePlayer ?: return
+        cuePlayer = null
+        try {
+            if (player.isPlaying) player.stop()
+        } catch (e: Exception) {
+            // Best-effort, as above.
+        }
+        try {
+            player.release()
         } catch (e: Exception) {
             // Best-effort, as above.
         }
@@ -271,8 +466,9 @@ class SessionCues(context: Context, private val cueMode: CueMode) {
 
     /**
      * Release resources. [stopCues] false lets a just-fired completion
-     * waveform finish on its own (it is system-side and self-ending);
-     * every other exit stops cues immediately.
+     * cue finish on its own (the waveform is system-side and the voice
+     * player releases itself on completion); every other exit stops
+     * cues immediately.
      */
     fun release(stopCues: Boolean = true) {
         if (stopCues) stopAll()

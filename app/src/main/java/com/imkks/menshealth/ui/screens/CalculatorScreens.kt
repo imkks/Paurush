@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -153,6 +154,47 @@ fun CalculatorListScreen(
                     "Each takes about 2 minutes and runs entirely on your device.",
                 onBack = onBack,
             )
+            Entrance(index = 0) {
+                GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        GradientArtTile(
+                            icon = Icons.Filled.MonitorHeart,
+                            seed = 11,
+                            modifier = Modifier.size(64.dp),
+                            iconSize = 32.dp,
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            RitualEyebrow("Monthly check-in")
+                            Spacer(modifier = Modifier.height(6.dp))
+                            val doneCount = history.map { it.slug }.toSet().size
+                            Text(
+                                text = if (doneCount == 0) {
+                                    "Start with one honest baseline"
+                                } else {
+                                    "$doneCount of ${bundle.calculators.size} checks done"
+                                },
+                                style = MaterialTheme.typography.titleLarge,
+                                color = Aurora.TextPrimary,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = if (doneCount == 0) {
+                                    "Pick any check below. Repeating it monthly " +
+                                        "turns a feeling into a trend."
+                                } else {
+                                    "Repeat a check monthly — the change since " +
+                                        "last time is the useful part."
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Aurora.TextMuted,
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    ProofLine("Results are stored only on this phone")
+                }
+            }
             DisclaimerText(bundle.disclaimer)
             bundle.calculators.forEach { calculator ->
                 val last = history
@@ -163,10 +205,17 @@ fun CalculatorListScreen(
                     onClick = { onOpen(calculator) },
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        GradientArtTile(
+                            icon = Icons.Filled.MonitorHeart,
+                            seed = calculator.slug.hashCode(),
+                            modifier = Modifier.size(56.dp),
+                            iconSize = 28.dp,
+                        )
+                        Spacer(modifier = Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = calculator.name,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleLarge,
                                 color = Aurora.TextPrimary,
                             )
                             Spacer(modifier = Modifier.height(2.dp))
@@ -279,11 +328,39 @@ fun CalculatorDetailScreen(
                 }
 
                 val answered = spec.inputs.count { answers[it.id]?.isFinite() == true }
-                Text(
-                    text = "$answered of ${spec.inputs.size} answered",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Aurora.TextMuted,
-                )
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RitualEyebrow("Check-in")
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            text = "$answered of ${spec.inputs.size} answered",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Aurora.TextMuted,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Aurora.GlassFill),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(
+                                    if (spec.inputs.isEmpty()) {
+                                        0f
+                                    } else {
+                                        answered.toFloat() / spec.inputs.size
+                                    },
+                                )
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Aurora.Mint),
+                        )
+                    }
+                }
 
                 spec.inputs.forEachIndexed { index, input ->
                     QuestionCard(
@@ -592,17 +669,14 @@ private fun CalculatorResultCard(
     val trend = CalculatorEngine.trend(record, history)
 
     CalculatorStack {
+        Entrance(index = 0) {
         GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
-            Text(
-                text = calculator.spec.resultHeading ?: "Your result",
-                style = MaterialTheme.typography.labelLarge,
-                color = Aurora.TextMuted,
-            )
-            Spacer(modifier = Modifier.height(10.dp))
+            RitualEyebrow(calculator.spec.resultHeading ?: "Your result")
+            Spacer(modifier = Modifier.height(12.dp))
             if (result.score != null && result.maxScore != null) {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = result.score.toString(),
+                    AnimatedCount(
+                        value = result.score,
                         style = MaterialTheme.typography.displaySmall,
                         color = toneColor(result.tone),
                     )
@@ -648,6 +722,7 @@ private fun CalculatorResultCard(
                     color = Aurora.TextMuted,
                 )
             }
+        }
         }
 
         if (result.recommendations.isNotEmpty()) {
