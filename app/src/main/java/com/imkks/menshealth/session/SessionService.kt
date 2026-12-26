@@ -98,6 +98,9 @@ class SessionService : Service() {
 
     private var lastNotifiedKey: String? = null
 
+    /** Last (stepIndex, secondsLeft) for which a spoken countdown fired. */
+    private var lastCountdownKey: String? = null
+
     private val audioManager: AudioManager?
         get() = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
@@ -238,6 +241,7 @@ class SessionService : Service() {
         callPauseSuppressed = false
         pendingPhaseCue = null
         lastNotifiedKey = null
+        lastCountdownKey = null
         val m = SessionStateMachine(config)
         machine = m
         cues?.release()
@@ -273,6 +277,7 @@ class SessionService : Service() {
                     val events = m.advance(deltaMs)
                     if (events.isNotEmpty()) handleEvents(events)
                     if (finishing) break
+                    maybeCueHoldCountdown(m)
                 }
                 checkCallState()
                 publishAndNotify()
@@ -301,7 +306,10 @@ class SessionService : Service() {
         // A squeeze's continuous pulse is started by afterStateChange's
         // cue sync below, sized to the exact time left in the hold.
         val latestPhase = events.filterIsInstance<SessionEvent.PhaseStarted>().lastOrNull()
-        if (latestPhase != null) cues?.cueForPhase(latestPhase.phase)
+        if (latestPhase != null) {
+            lastCountdownKey = null
+            cues?.cueForPhase(latestPhase.phase)
+        }
         if (events.any { it is SessionEvent.Completed }) {
             val outcome = machine?.completedOutcome(LocalDate.now().toEpochDay())
             if (outcome != null) {
@@ -310,6 +318,23 @@ class SessionService : Service() {
             }
         }
         afterStateChange()
+    }
+
+    /**
+     * Spoken final-3-second countdown ("3, 2, 1") during holds of 5s or
+     * longer in audible mode, so eyes-free sessions tell you when a long
+     * squeeze is about to end without overlapping the ~2s "Squeeze" cue.
+     */
+    private fun maybeCueHoldCountdown(m: SessionStateMachine) {
+        if (m.isGetReady || m.status != SessionStatus.RUNNING) return
+        val step = m.currentStep ?: return
+        if (step.phase != Phase.SQUEEZE || step.seconds < 5) return
+        val leftSec = ((m.phaseRemainingMs + 999L) / 1000L).toInt()
+        if (leftSec !in 1..3) return
+        val key = "${m.snapshot().stepIndex}:$leftSec"
+        if (key == lastCountdownKey) return
+        lastCountdownKey = key
+        cues?.cueCount(leftSec)
     }
 
     private fun finishWith(outcome: SessionOutcome) {

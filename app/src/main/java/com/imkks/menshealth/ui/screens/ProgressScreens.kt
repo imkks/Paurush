@@ -1,6 +1,7 @@
 package com.imkks.menshealth.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,6 +45,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +72,7 @@ import com.imkks.menshealth.ui.components.ScreenHeader
 import com.imkks.menshealth.ui.components.SectionTitle
 import com.imkks.menshealth.ui.components.StreakPill
 import com.imkks.menshealth.ui.components.WeekRing
+import com.imkks.menshealth.ui.components.rememberBundledCover
 import com.imkks.menshealth.ui.theme.Aurora
 import java.time.LocalDate
 import java.time.YearMonth
@@ -1000,11 +1003,26 @@ fun ChallengeListScreen(
                 val progress = ProgressLogic.challengeProgress(
                     challenge.days, states[challenge.id], todayEpochDay,
                 )
+                val cover by rememberBundledCover(challenge.coverPath)
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { onOpen(challenge.id) },
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        val coverBitmap = cover
+                        if (coverBitmap != null) {
+                            val coverShape = RoundedCornerShape(12.dp)
+                            Image(
+                                bitmap = coverBitmap,
+                                contentDescription = "${challenge.title} cover",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(coverShape)
+                                    .border(1.dp, Aurora.GlassBorder, coverShape),
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = challenge.title,
@@ -1077,10 +1095,25 @@ fun ChallengeDetailScreen(
     val joinedDay = state?.joinedEpochDay
     val locked = unlock != null && !unlock.unlocked && !progress.joined
     var showLeaveConfirm by remember { mutableStateOf(false) }
+    val heroCover by rememberBundledCover(challenge.coverPath)
 
     ProgressScaffold {
         ProgressStack {
             ScreenHeader(title = challenge.title, onBack = onBack)
+            val heroBitmap = heroCover
+            if (heroBitmap != null) {
+                val shape = RoundedCornerShape(18.dp)
+                Image(
+                    bitmap = heroBitmap,
+                    contentDescription = "${challenge.title} cover",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(152.dp)
+                        .clip(shape)
+                        .border(1.dp, Aurora.GlassBorder, shape),
+                )
+            }
             GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WeekRing(done = progress.checkinsDone, total = progress.totalDays)

@@ -2,9 +2,6 @@ package com.imkks.menshealth.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import android.media.MediaPlayer
-import android.view.SurfaceHolder
-import android.view.SurfaceView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,12 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -74,6 +65,7 @@ import com.imkks.menshealth.session.PauseReason
 import com.imkks.menshealth.session.SessionController
 import com.imkks.menshealth.session.SessionStatus
 import com.imkks.menshealth.ui.components.AuroraCanvas
+import com.imkks.menshealth.ui.components.BundledVideoBox
 import com.imkks.menshealth.ui.components.GlassCard
 import com.imkks.menshealth.ui.components.GlassChip
 import com.imkks.menshealth.ui.components.LivingOrb
@@ -138,12 +130,10 @@ private fun phaseIntensity(phase: Phase): Float = when (phase) {
 }
 
 /**
- * Player display modes (audit §2). Anatomy mode is deliberately not
- * shipped yet: it needs real exercise media, and a fake silhouette
- * would be dishonest — the picker says so instead. Timer is the
- * minimal, eyes-on-the-clock alternative to the orb.
+ * Player display modes: Orb (breathing light), Anatomy (bundled pelvic-floor
+ * animation), and Timer (minimal eyes-on-the-clock countdown).
  */
-enum class PlayerDisplayMode { ORB, TIMER }
+enum class PlayerDisplayMode { ORB, ANATOMY, TIMER }
 
 private const val DISPLAY_PREFS = "player_display"
 private const val DISPLAY_PREFS_KEY = "displayMode"
@@ -342,7 +332,7 @@ fun PlayerScreen(
                     )
                     MutedText(
                         "Level ${state?.level ?: prescription.level} · " + when (displayCueMode) {
-                            CueMode.TONES -> "Tone cues"
+                            CueMode.TONES -> "Voice cues"
                             CueMode.VIBRATION -> "Vibration cues"
                             CueMode.SILENT -> "Silent"
                         },
@@ -353,6 +343,7 @@ fun PlayerScreen(
                         imageVector = Icons.Filled.Tune,
                         contentDescription = "Display: " + when (displayMode) {
                             PlayerDisplayMode.ORB -> "Orb"
+                            PlayerDisplayMode.ANATOMY -> "Anatomy"
                             PlayerDisplayMode.TIMER -> "Timer"
                         },
                         tint = Aurora.TextMuted,
@@ -493,6 +484,47 @@ fun PlayerScreen(
                             else -> "${secondsLeft}s"
                         },
                     )
+                    PlayerDisplayMode.ANATOMY -> {
+                        var anatomyFailed by remember { mutableStateOf(false) }
+                        GlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            strong = true,
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                if (!anatomyFailed) {
+                                    BundledVideoBox(
+                                        assetPath = BundledMedia.EXERCISE_DEMO_VIDEO,
+                                        contentDescription = "Pelvic floor lift and release animation",
+                                        paused = paused || state.isGetReady || phase == Phase.REST,
+                                        onError = { anatomyFailed = true },
+                                        modifier = Modifier
+                                            .width(196.dp)
+                                            .height(294.dp),
+                                    )
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                }
+                                Text(
+                                    text = when {
+                                        paused -> "Paused"
+                                        state.isGetReady -> "Get ready · ${secondsLeft}s"
+                                        phase == Phase.SQUEEZE -> "Squeeze · ${secondsLeft}s"
+                                        phase == Phase.FLICK -> "Quick flick · ${secondsLeft}s"
+                                        else -> "${phaseLabel(phase)} · ${secondsLeft}s"
+                                    },
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = Aurora.TextPrimary,
+                                    textAlign = TextAlign.Center,
+                                )
+                                if (state.isGetReady && !paused) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    MutedText("Tap to start now", center = true)
+                                }
+                            }
+                        }
+                    }
                     PlayerDisplayMode.TIMER -> GlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         strong = true,
@@ -693,6 +725,7 @@ fun PlayerScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                     listOf(
                         PlayerDisplayMode.ORB to "Orb — follow the breathing light",
+                        PlayerDisplayMode.ANATOMY to "Anatomy — guided pelvic-floor animation",
                         PlayerDisplayMode.TIMER to "Timer — big countdown, minimal",
                     ).forEach { (mode, label) ->
                         TextButton(
@@ -708,12 +741,6 @@ fun PlayerScreen(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    // Honest placeholder: no fake anatomy without media.
-                    Text(
-                        "Anatomy view is coming with the exercise media — " +
-                            "we won't fake it with a placeholder drawing.",
-                    )
                 }
             },
             confirmButton = {},
@@ -1043,13 +1070,25 @@ fun PelvicTestScreen(
 
             when (stage) {
                 PelvicTestStage.INTRO -> {
-                    LivingOrb(
-                        phaseProgress = 0f,
-                        intensity = 0.35f,
-                        label = "Ready?",
-                        sublabel = "Lift and hold",
-                        modifier = Modifier.size(220.dp),
-                    )
+                    var testVideoFailed by remember { mutableStateOf(false) }
+                    if (!testVideoFailed) {
+                        BundledVideoBox(
+                            assetPath = BundledMedia.FIND_MUSCLE_TEST_VIDEO,
+                            contentDescription = "Pelvic floor test form animation",
+                            onError = { testVideoFailed = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1.25f),
+                        )
+                    } else {
+                        LivingOrb(
+                            phaseProgress = 0f,
+                            intensity = 0.35f,
+                            label = "Ready?",
+                            sublabel = "Lift and hold",
+                            modifier = Modifier.size(220.dp),
+                        )
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
                     PrimaryText(
                         "Lift like you're stopping the flow, hold as long as " +
@@ -1251,11 +1290,21 @@ fun FindMuscleScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            if (!videoFailed) {
-                // Bundled pelvic-floor animation (8 s loop, muted): the
-                // real lift-vs-push picture above the guide steps. Any
-                // playback failure falls back to the orb card below.
-                BundledFindMuscleVideo(onError = { videoFailed = true })
+            val stepVideo = BundledMedia.PM_STORY_VIDEOS
+                .getOrElse(step) { BundledMedia.FIND_MUSCLE_VIDEO }
+            var stepVideoFailed by remember(stepVideo) { mutableStateOf(false) }
+            if (!videoFailed && !stepVideoFailed) {
+                // Dedicated per-step pelvic-floor story clip (muted loop),
+                // falling back to the orb card on any decode failure.
+                BundledVideoBox(
+                    assetPath = stepVideo,
+                    contentDescription =
+                        "Animation of the pelvic floor lifting up and in, then releasing",
+                    onError = { stepVideoFailed = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1.1f),
+                )
                 Spacer(modifier = Modifier.height(12.dp))
                 MutedText(
                     "Watch the lift — up and in, then a full release. " +
@@ -1316,122 +1365,5 @@ fun FindMuscleScreen(
             )
             Spacer(modifier = Modifier.height(12.dp))
         }
-    }
-}
-
-/**
- * Bundled find-the-muscle animation ([BundledMedia.FIND_MUSCLE_VIDEO],
- * 720x1280 portrait) played from the asset file descriptor on a
- * SurfaceView: muted, looping, paused when the screen leaves the
- * foreground, released on dispose. [onError] fires on any open/decode
- * failure so the caller can swap in the orb fallback — the guide steps
- * below never depend on the video.
- */
-@Composable
-private fun BundledFindMuscleVideo(onError: () -> Unit) {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val playerRef = remember { arrayOfNulls<MediaPlayer>(1) }
-
-    fun releasePlayer() {
-        val player = playerRef[0] ?: return
-        playerRef[0] = null
-        try {
-            if (player.isPlaying) player.pause()
-        } catch (e: Exception) {
-            // Best-effort: release below is what matters.
-        }
-        try {
-            player.release()
-        } catch (e: Exception) {
-            // Already released.
-        }
-    }
-
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_PAUSE -> try {
-                    if (playerRef[0]?.isPlaying == true) playerRef[0]?.pause()
-                } catch (e: Exception) {
-                    // Best-effort pause.
-                }
-                Lifecycle.Event.ON_RESUME -> try {
-                    playerRef[0]?.start()
-                } catch (e: Exception) {
-                    // Player may still be preparing; onPrepared starts it.
-                }
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            releasePlayer()
-        }
-    }
-
-    val shape = RoundedCornerShape(20.dp)
-    Box(
-        modifier = Modifier
-            .width(196.dp)
-            .height(348.dp)
-            .clip(shape)
-            .background(Aurora.Deep)
-            .border(1.dp, Aurora.GlassBorder, shape)
-            .semantics {
-                contentDescription =
-                    "Animation of the pelvic floor lifting up and in, then releasing"
-            },
-    ) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { ctx ->
-                SurfaceView(ctx).apply {
-                    holder.addCallback(object : SurfaceHolder.Callback {
-                        override fun surfaceCreated(holder: SurfaceHolder) {
-                            if (playerRef[0] != null) return
-                            try {
-                                val player = MediaPlayer()
-                                playerRef[0] = player
-                                context.assets
-                                    .openFd(BundledMedia.FIND_MUSCLE_VIDEO)
-                                    .use { fd ->
-                                        player.setDataSource(
-                                            fd.fileDescriptor,
-                                            fd.startOffset,
-                                            fd.length,
-                                        )
-                                    }
-                                player.setSurface(holder.surface)
-                                player.isLooping = true
-                                player.setVolume(0f, 0f)
-                                player.setOnPreparedListener { it.start() }
-                                player.setOnErrorListener { _, _, _ ->
-                                    releasePlayer()
-                                    onError()
-                                    true
-                                }
-                                player.prepareAsync()
-                            } catch (e: Exception) {
-                                releasePlayer()
-                                onError()
-                            }
-                        }
-
-                        override fun surfaceChanged(
-                            holder: SurfaceHolder,
-                            format: Int,
-                            width: Int,
-                            height: Int,
-                        ) = Unit
-
-                        override fun surfaceDestroyed(holder: SurfaceHolder) {
-                            releasePlayer()
-                        }
-                    })
-                }
-            },
-        )
     }
 }

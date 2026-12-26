@@ -927,6 +927,16 @@ fun GuideReaderScreen(
                         onToggleSaved = onToggleSaved,
                     )
                 }
+                if (guide.coverPath.isNotBlank()) {
+                    item {
+                        CoverTile(
+                            title = guide.title,
+                            category = "Short guide",
+                            large = true,
+                            coverPath = guide.coverPath,
+                        )
+                    }
+                }
                 item {
                     Column {
                         Eyebrow("Short guide")

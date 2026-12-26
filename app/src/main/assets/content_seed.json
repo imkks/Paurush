@@ -2,7 +2,7 @@
  "_meta": {
   "generatedBy": "tools/generate_seed.py from CATALOGUE.md + api-json metadata (paths only, no media/URLs)",
   "derived": "Tips day 2+ derived from article titles; guide readMinutes estimated from catalogue char counts; one knowledge feedback line authored (source was null).",
-  "programs": "Exercise dose structured from plan payload pivot repeat/duration/bilateral/hold_at/hold_duration (duration = total across sides); dose string is display copy."
+  "programs": "Curated 2 pelvic-health routines (Pelvic Release & Mobility, Pelvic Core & Glute Foundation) using 11 high-impact bundled exercise loops + thumbnails."
  },
  "podcasts": [
   {
@@ -10,7 +10,7 @@
    "title": "Welcome to The Better Man Podcast",
    "category": "Pelvic Health",
    "durationSec": 170,
-   "sizeMb": 7.3,
+   "sizeMb": 1.5,
    "audioPath": "podcasts/audio/better-man-episode1.mp3",
    "coverPath": "podcasts/covers/podcast-cover.webp"
   },
@@ -19,7 +19,7 @@
    "title": "Testosterone: What It Actually Does (And What It Doesn't)",
    "category": "Performance and Sex",
    "durationSec": 361,
-   "sizeMb": 21.7,
+   "sizeMb": 4.3,
    "audioPath": "podcasts/audio/better-man-episode2.mp3",
    "coverPath": "podcasts/covers/episode-2.webp"
   },
@@ -28,7 +28,7 @@
    "title": "Blood Flow Is Everything: The Vascular Side of Sexual Health",
    "category": "Pelvic Health",
    "durationSec": 645,
-   "sizeMb": 26.1,
+   "sizeMb": 5.2,
    "audioPath": "podcasts/audio/better-man-episode3.mp3",
    "coverPath": "podcasts/covers/episode-3.webp"
   },
@@ -37,7 +37,7 @@
    "title": "Why Stress Kills Your Drive: The Nervous System and Sex",
    "category": "Performance and Sex",
    "durationSec": 758,
-   "sizeMb": 30.7,
+   "sizeMb": 6.1,
    "audioPath": "podcasts/audio/better-man-episode4.mp3",
    "coverPath": "podcasts/covers/episode-4.webp"
   },
@@ -46,7 +46,7 @@
    "title": "Sleep and Sex: The Recovery Connection",
    "category": "Performance and Sex",
    "durationSec": 660,
-   "sizeMb": 26.9,
+   "sizeMb": 5.4,
    "audioPath": "podcasts/audio/better-man-episode5.mp3",
    "coverPath": "podcasts/covers/episode-5.webp"
   },
@@ -55,7 +55,7 @@
    "title": "What You Eat Affects How You Perform",
    "category": "Performance and Sex",
    "durationSec": 741,
-   "sizeMb": 30.1,
+   "sizeMb": 6.0,
    "audioPath": "podcasts/audio/better-man-episode6.mp3",
    "coverPath": "podcasts/covers/episode-6.webp"
   },
@@ -64,7 +64,7 @@
    "title": "The Science of Arousal: What's Actually Happening in Your Body",
    "category": "Pelvic Health",
    "durationSec": 758,
-   "sizeMb": 30.9,
+   "sizeMb": 6.2,
    "audioPath": "podcasts/audio/better-man-episode7.mp3",
    "coverPath": "podcasts/covers/episode-7.webp"
   },
@@ -73,7 +73,7 @@
    "title": "The Porn Question: What the Research Actually Says",
    "category": "Pelvic Health",
    "durationSec": 691,
-   "sizeMb": 28.2,
+   "sizeMb": 5.6,
    "audioPath": "podcasts/audio/better-man-episode8.mp3",
    "coverPath": "podcasts/covers/episode-8.webp"
   },
@@ -82,7 +82,7 @@
    "title": "Boosting Self-Confidence: Beyond the Bedroom",
    "category": "Performance and Sex",
    "durationSec": 922,
-   "sizeMb": 14.8,
+   "sizeMb": 7.4,
    "audioPath": "podcasts/audio/c5b918d8-0bc9-4a1a-bae6-b07f04eff59e.mp3",
    "coverPath": "podcasts/covers/boosting-self-confidence-beyond-the-bedroom-258187c77293.png"
   },
@@ -91,7 +91,7 @@
    "title": "Beyond Physical: Enhancing Emotional Intimacy for Better Sexual Wellbeing",
    "category": "Performance and Sex",
    "durationSec": 751,
-   "sizeMb": 12.0,
+   "sizeMb": 6.0,
    "audioPath": "podcasts/audio/f55ea3a4-2b89-4939-ad7b-f539ab16bf9e.mp3",
    "coverPath": "podcasts/covers/beyond-physical-enhancing-emotional-intimacy-for-better-sexual-wellbeing-036b909c134e.png"
   },
@@ -100,7 +100,7 @@
    "title": "The Cardio Connection: Boosting Erection Quality Through Exercise",
    "category": "Performance and Sex",
    "durationSec": 652,
-   "sizeMb": 10.4,
+   "sizeMb": 5.2,
    "audioPath": "podcasts/audio/cffc7e94-aefa-41db-8b79-fd8fe8eb04ee.mp3",
    "coverPath": "podcasts/covers/the-cardio-connection-boosting-erection-quality-through-exercise-6e16c6cd9dc6.png"
   },
@@ -109,7 +109,7 @@
    "title": "Boost Your Libido Naturally: Evidence-Based Lifestyle Changes",
    "category": "Performance and Sex",
    "durationSec": 596,
-   "sizeMb": 9.5,
+   "sizeMb": 4.8,
    "audioPath": "podcasts/audio/26641b43-647b-45e2-b293-ed151d66dd24.mp3",
    "coverPath": "podcasts/covers/boost-your-libido-naturally-evidence-based-lifestyle-changes-83c3e364be42.png"
   },
@@ -118,7 +118,7 @@
    "title": "Balancing Libido and Stress for Better Sexual Health",
    "category": "Performance and Sex",
    "durationSec": 632,
-   "sizeMb": 10.1,
+   "sizeMb": 5.1,
    "audioPath": "podcasts/audio/d4585dbe-ab36-42ab-8be7-2c2b443dfefe.mp3",
    "coverPath": "podcasts/covers/balancing-libido-and-stress-for-better-sexual-health-1b6ebb1d6eee.png"
   },
@@ -127,7 +127,7 @@
    "title": "Understanding Healthy Erections: Myths & Realities Across Ages",
    "category": "Performance and Sex",
    "durationSec": 773,
-   "sizeMb": 12.4,
+   "sizeMb": 6.2,
    "audioPath": "podcasts/audio/2dad20ce-b660-4d75-910e-f4b76c76c797.mp3",
    "coverPath": "podcasts/covers/understanding-healthy-erections-myths-realities-across-ages-52058097041f.png"
   },
@@ -136,7 +136,7 @@
    "title": "Understanding Age-Related Changes in Male Sexual Health",
    "category": "Performance and Sex",
    "durationSec": 623,
-   "sizeMb": 10.0,
+   "sizeMb": 5.0,
    "audioPath": "podcasts/audio/14edce41-ae09-4af6-84f5-3227a6a7375c.mp3",
    "coverPath": "podcasts/covers/understanding-age-related-changes-in-male-sexual-health-0e641a8891db.png"
   },
@@ -145,7 +145,7 @@
    "title": "How Testosterone Levels Impact Your Mood and Energy",
    "category": "Performance and Sex",
    "durationSec": 668,
-   "sizeMb": 10.7,
+   "sizeMb": 5.3,
    "audioPath": "podcasts/audio/83b7c32b-705c-4acf-b507-6ec1a1736c46.mp3",
    "coverPath": "podcasts/covers/how-testosterone-levels-impact-your-mood-and-energy-3cbebb480aa9.png"
   },
@@ -154,7 +154,7 @@
    "title": "The Double-Edged Sword: Alcohol's Impact on Sexual Health",
    "category": "Performance and Sex",
    "durationSec": 647,
-   "sizeMb": 10.4,
+   "sizeMb": 5.2,
    "audioPath": "podcasts/audio/6ef4d957-f2e7-4c2e-8d22-b1a2f53e3348.mp3",
    "coverPath": "podcasts/covers/the-double-edged-sword-alcohol-s-impact-on-sexual-health-5d9ed768265d.png"
   },
@@ -163,7 +163,7 @@
    "title": "Boost Your Libido: Unlocking the Secrets of Diet and Sexual Wellness",
    "category": "Performance and Sex",
    "durationSec": 713,
-   "sizeMb": 11.4,
+   "sizeMb": 5.7,
    "audioPath": "podcasts/audio/3b121dc5-f5d3-429f-8615-f0971e1f6143.mp3",
    "coverPath": "podcasts/covers/boost-your-libido-unlocking-the-secrets-of-diet-and-sexual-wellness-354a372e8d28.png"
   },
@@ -172,7 +172,7 @@
    "title": "Beyond Testosterone: Hormones' Role in Men's Libido",
    "category": "Performance and Sex",
    "durationSec": 790,
-   "sizeMb": 12.6,
+   "sizeMb": 6.3,
    "audioPath": "podcasts/audio/5addd0a8-876a-4c6a-a813-775f298aae34.mp3",
    "coverPath": "podcasts/covers/beyond-testosterone-hormones-role-in-men-s-libido-cdc15538fc28.png"
   },
@@ -181,7 +181,7 @@
    "title": "Enhancing Sexual Wellbeing Through Relationship Communication",
    "category": "Performance and Sex",
    "durationSec": 779,
-   "sizeMb": 12.5,
+   "sizeMb": 6.2,
    "audioPath": "podcasts/audio/8f41479b-275a-43a0-9565-63f8815333ab.mp3",
    "coverPath": "podcasts/covers/enhancing-sexual-wellbeing-through-relationship-communication-c711d1fc4150.png"
   },
@@ -190,7 +190,7 @@
    "title": "Understanding Anxiety's Impact on Libido",
    "category": "Performance and Sex",
    "durationSec": 731,
-   "sizeMb": 11.7,
+   "sizeMb": 5.8,
    "audioPath": "podcasts/audio/e08eebf4-4533-47c0-bad3-da90c69b3997.mp3",
    "coverPath": "podcasts/covers/understanding-anxiety-s-impact-on-libido-84474fcee1e2.png"
   },
@@ -199,7 +199,7 @@
    "title": "Stress and Erection Health: Unlocking the Connection for Better Wellbeing",
    "category": "Performance and Sex",
    "durationSec": 833,
-   "sizeMb": 13.3,
+   "sizeMb": 6.7,
    "audioPath": "podcasts/audio/8e0029b6-7fbf-4aea-8daf-f2dbf4bd7daf.mp3",
    "coverPath": "podcasts/covers/stress-and-erection-health-unlocking-the-connection-for-better-wellbeing-121f332ef57e.png"
   },
@@ -208,7 +208,7 @@
    "title": "Unlocking Better Ejaculation Control: The Sleep Connection",
    "category": "Performance and Sex",
    "durationSec": 802,
-   "sizeMb": 12.8,
+   "sizeMb": 6.4,
    "audioPath": "podcasts/audio/6f6d2e5f-ca02-476c-b432-bb5e53ed836c.mp3",
    "coverPath": "podcasts/covers/unlocking-better-ejaculation-control-the-sleep-connection-5a7d8c782f78.png"
   }
@@ -592,7 +592,8 @@
    "benefits": [
     "You'll be ready for a real experience",
     "Your mental state will improve"
-   ]
+   ],
+   "coverPath": "challenges/challenge-9.webp"
   },
   {
    "id": "challenge-2",
@@ -606,7 +607,8 @@
    ],
    "benefits": [
     "Increases the pleasure of your sexual intercourse with your partner"
-   ]
+   ],
+   "coverPath": "challenges/challenge-2.webp"
   },
   {
    "id": "challenge-3",
@@ -622,11 +624,12 @@
    "benefits": [
     "Reduces stress level",
     "Regulates hormones"
-   ]
+   ],
+   "coverPath": "challenges/challenge-3.webp"
   },
   {
    "id": "challenge-4",
-   "title": "Sexualy Powerful",
+   "title": "Sexually Powerful",
    "days": 7,
    "description": "Your general health, especially your cardiovascular health, directly affects your sexual health and performance. Physical exercises help dilating blood vessels and improves sexual function. That's why exercise is essential!",
    "advice": [
@@ -638,7 +641,8 @@
     "Faster and long lasting erections",
     "Increases sexual performance",
     "Supports cardiovascular health"
-   ]
+   ],
+   "coverPath": "challenges/challenge-4.webp"
   },
   {
    "id": "challenge-5",
@@ -652,7 +656,8 @@
     "Improves sexual performance",
     "Lowers stress level",
     "Increases your energy level"
-   ]
+   ],
+   "coverPath": "challenges/challenge-5.webp"
   },
   {
    "id": "challenge-6",
@@ -667,7 +672,8 @@
     "Increases sexual performance",
     "Improves sperm quality",
     "Helps to treat erectile dysfunction"
-   ]
+   ],
+   "coverPath": "challenges/challenge-6.webp"
   },
   {
    "id": "challenge-7",
@@ -681,7 +687,8 @@
     "Improves sperm quality",
     "Improves sleep quality",
     "Reduces the risk of depression and increases your focus"
-   ]
+   ],
+   "coverPath": "challenges/challenge-7.webp"
   },
   {
    "id": "challenge-8",
@@ -695,7 +702,8 @@
     "Helps you to maintain your healthy weight",
     "Regulates blood sugar",
     "Protects cardiovascular health"
-   ]
+   ],
+   "coverPath": "challenges/challenge-8.webp"
   },
   {
    "id": "challenge-1",
@@ -710,7 +718,8 @@
     "Improves your sexual performance",
     "Reduces erectile dysfunction",
     "Increases the ability to focus"
-   ]
+   ],
+   "coverPath": "challenges/challenge-1.webp"
   }
  ],
  "knowledge": [
@@ -888,261 +897,119 @@
  ],
  "programs": [
   {
-   "name": "Full Abdomen",
-   "difficulty": 2,
+   "id": "pelvic_release",
+   "name": "Pelvic Release & Mobility",
+   "difficulty": 1,
+   "coverPath": "programs/pelvic-release.webp",
    "exercises": [
     {
-     "name": "Double Heel Taps",
+     "name": "Cat-Cow",
      "dose": "10 reps · ~50s",
      "repeat": 10,
      "durationSec": 50,
-     "bilateral": false
-    },
-    {
-     "name": "Pelvic Tilt",
-     "dose": "10 reps · ~40s",
-     "repeat": 10,
-     "durationSec": 40,
-     "bilateral": false
-    },
-    {
-     "name": "Sit-Up",
-     "dose": "10 reps · ~40s",
-     "repeat": 10,
-     "durationSec": 40,
-     "bilateral": false
-    },
-    {
-     "name": "Split Tabletop",
-     "dose": "10 reps · ~40s",
-     "repeat": 10,
-     "durationSec": 40,
-     "bilateral": false
-    },
-    {
-     "name": "Basic Bridge",
-     "dose": "10 reps · ~40s",
-     "repeat": 10,
-     "durationSec": 40,
-     "bilateral": false
-    },
-    {
-     "name": "Pelvic Tilt with Glute Bridge",
-     "dose": "10 reps · ~30s",
-     "repeat": 10,
-     "durationSec": 30,
-     "bilateral": false
-    }
-   ]
-  },
-  {
-   "name": "Full Leg",
-   "difficulty": 3,
-   "exercises": [
-    {
-     "name": "Single Leg Stretch",
-     "dose": "12 reps / side · ~120s",
-     "repeat": 12,
-     "durationSec": 120,
-     "bilateral": true
-    },
-    {
-     "name": "Donkey Kicks",
-     "dose": "12 reps / side · ~24s",
-     "repeat": 12,
-     "durationSec": 24,
-     "bilateral": true
-    },
-    {
-     "name": "Side Lying Fire Hydrand",
-     "dose": "12 reps / side · ~120s",
-     "repeat": 12,
-     "durationSec": 120,
-     "bilateral": true
-    },
-    {
-     "name": "Side Lying Hip Abduction",
-     "dose": "12 reps / side · ~72s",
-     "repeat": 12,
-     "durationSec": 72,
-     "bilateral": true
-    },
-    {
-     "name": "Split Tabletop",
-     "dose": "12 reps · ~48s",
-     "repeat": 12,
-     "durationSec": 48,
-     "bilateral": false
-    },
-    {
-     "name": "Sumo Duruşu",
-     "dose": "12 reps · ~48s",
-     "repeat": 12,
-     "durationSec": 48,
-     "bilateral": false
-    },
-    {
-     "name": "Glute Kick Back",
-     "dose": "12 reps / side · ~24s",
-     "repeat": 12,
-     "durationSec": 24,
-     "bilateral": true
-    },
-    {
-     "name": "Reverse Lunge",
-     "dose": "12 reps / side · ~72s",
-     "repeat": 12,
-     "durationSec": 72,
-     "bilateral": true
-    },
-    {
-     "name": "Double Heel Taps",
-     "dose": "12 reps · ~60s",
-     "repeat": 12,
-     "durationSec": 60,
-     "bilateral": false
-    },
-    {
-     "name": "Knees to Chest Stretch",
-     "dose": "12 reps · ~72s",
-     "repeat": 12,
-     "durationSec": 72,
-     "bilateral": false
-    }
-   ]
-  },
-  {
-   "name": "Full Body",
-   "difficulty": 3,
-   "exercises": [
-    {
-     "name": "Glute Kick Back",
-     "dose": "12 reps / side · ~24s",
-     "repeat": 12,
-     "durationSec": 24,
-     "bilateral": true
-    },
-    {
-     "name": "Standing Heel Raise",
-     "dose": "12 reps · ~24s",
-     "repeat": 12,
-     "durationSec": 24,
-     "bilateral": false
-    },
-    {
-     "name": "Bird Dog",
-     "dose": "12 reps · ~96s",
-     "repeat": 12,
-     "durationSec": 96,
-     "bilateral": false
-    },
-    {
-     "name": "Plank",
-     "dose": "1 reps · ~30s",
-     "repeat": 1,
-     "durationSec": 30,
      "bilateral": false,
-     "holdAtSec": 2,
-     "holdDurationSec": 29
-    },
-    {
-     "name": "Sit-Up",
-     "dose": "12 reps · ~48s",
-     "repeat": 12,
-     "durationSec": 48,
-     "bilateral": false
-    },
-    {
-     "name": "Squat",
-     "dose": "12 reps · ~48s",
-     "repeat": 12,
-     "durationSec": 48,
-     "bilateral": false
-    },
-    {
-     "name": "Push Ups",
-     "dose": "12 reps · ~36s",
-     "repeat": 12,
-     "durationSec": 36,
-     "bilateral": false
-    },
-    {
-     "name": "Side Plank",
-     "dose": "1 reps / side · ~60s",
-     "repeat": 1,
-     "durationSec": 60,
-     "bilateral": true,
-     "holdAtSec": 1,
-     "holdDurationSec": 29
-    },
-    {
-     "name": "Garland Pose",
-     "dose": "12 reps · ~36s",
-     "repeat": 12,
-     "durationSec": 36,
-     "bilateral": false
-    },
-    {
-     "name": "Pelvic Tilt with Glute Bridge",
-     "dose": "12 reps · ~36s",
-     "repeat": 12,
-     "durationSec": 36,
-     "bilateral": false
-    }
-   ]
-  },
-  {
-   "name": "Stretching",
-   "difficulty": 1,
-   "exercises": [
-    {
-     "name": "Single Leg Stretch",
-     "dose": "10 reps / side · ~100s",
-     "repeat": 10,
-     "durationSec": 100,
-     "bilateral": true
-    },
-    {
-     "name": "Standing Forward Bend Against the Wall",
-     "dose": "10 reps · ~140s",
-     "repeat": 10,
-     "durationSec": 140,
-     "bilateral": false
+     "videoPath": "media/video/fitness/id2-1.mp4",
+     "thumbPath": "exercises/id2.webp"
     },
     {
      "name": "Child's Pose",
      "dose": "10 reps · ~80s",
      "repeat": 10,
      "durationSec": 80,
-     "bilateral": false
+     "bilateral": false,
+     "videoPath": "media/video/fitness/id1-2.mp4",
+     "thumbPath": "exercises/id1.webp"
+    },
+    {
+     "name": "Garland Pose",
+     "dose": "12 reps · ~36s",
+     "repeat": 12,
+     "durationSec": 36,
+     "bilateral": false,
+     "videoPath": "media/video/fitness/id8-1.mp4",
+     "thumbPath": "exercises/id8.webp"
     },
     {
      "name": "Knees to Chest Stretch",
      "dose": "10 reps · ~60s",
      "repeat": 10,
      "durationSec": 60,
-     "bilateral": false
-    },
-    {
-     "name": "Simple Hamstring Stretch",
-     "dose": "10 reps · ~60s",
-     "repeat": 10,
-     "durationSec": 60,
-     "bilateral": false
-    },
-    {
-     "name": "Cat Cow Exercise",
-     "dose": "10 reps · ~50s",
-     "repeat": 10,
-     "durationSec": 50,
-     "bilateral": false
+     "bilateral": false,
+     "videoPath": "media/video/fitness/id4-1.mp4",
+     "thumbPath": "exercises/id4.webp"
     },
     {
      "name": "Downward Dog",
      "dose": "10 reps · ~70s",
      "repeat": 10,
      "durationSec": 70,
-     "bilateral": false
+     "bilateral": false,
+     "videoPath": "media/video/fitness/id27-1.mp4",
+     "thumbPath": "exercises/id27.webp"
+    }
+   ]
+  },
+  {
+   "id": "pelvic_core",
+   "name": "Pelvic Core & Glute Foundation",
+   "difficulty": 2,
+   "coverPath": "programs/pelvic-core.webp",
+   "exercises": [
+    {
+     "name": "Pelvic Tilt",
+     "dose": "10 reps · ~40s",
+     "repeat": 10,
+     "durationSec": 40,
+     "bilateral": false,
+     "videoPath": "media/video/fitness/id5-1.mp4",
+     "thumbPath": "exercises/id5.webp"
+    },
+    {
+     "name": "Pelvic Tilt with Glute Bridge",
+     "dose": "10 reps · ~36s",
+     "repeat": 10,
+     "durationSec": 36,
+     "bilateral": false,
+     "videoPath": "media/video/fitness/id11-1.mp4",
+     "thumbPath": "exercises/id11.webp"
+    },
+    {
+     "name": "Bird Dog",
+     "dose": "12 reps · ~96s",
+     "repeat": 12,
+     "durationSec": 96,
+     "bilateral": false,
+     "videoPath": "media/video/fitness/id15-1.mp4",
+     "thumbPath": "exercises/id15.webp"
+    },
+    {
+     "name": "Split Tabletop",
+     "dose": "10 reps · ~40s",
+     "repeat": 10,
+     "durationSec": 40,
+     "bilateral": false,
+     "videoPath": "media/video/fitness/id32-1.mp4",
+     "thumbPath": "exercises/id32.webp"
+    },
+    {
+     "name": "Plank",
+     "dose": "Hold 29s · ~30s",
+     "repeat": 1,
+     "durationSec": 30,
+     "bilateral": false,
+     "holdAtSec": 2,
+     "holdDurationSec": 29,
+     "videoPath": "media/video/fitness/id17-1.mp4",
+     "thumbPath": "exercises/id17.webp"
+    },
+    {
+     "name": "Sumo Squat",
+     "dose": "12 reps · ~48s",
+     "repeat": 12,
+     "durationSec": 48,
+     "bilateral": false,
+     "videoPath": "media/video/fitness/id18-1.mp4",
+     "thumbPath": "exercises/id18.webp"
     }
    ]
   }
@@ -1153,56 +1020,56 @@
    "title": "The Female Anatomy",
    "category": "Guides",
    "readMinutes": 1,
-   "coverPath": ""
+   "coverPath": "guides/guide-01.webp"
   },
   {
    "id": "guide-02",
    "title": "Discovering the Female Body",
    "category": "Guides",
    "readMinutes": 1,
-   "coverPath": ""
+   "coverPath": "guides/guide-02.webp"
   },
   {
    "id": "guide-03",
    "title": "Revitalize Your Intimate Life",
    "category": "Guides",
    "readMinutes": 1,
-   "coverPath": ""
+   "coverPath": "guides/guide-03.webp"
   },
   {
    "id": "guide-04",
    "title": "8 Tips for Building Intimacy and Desire",
    "category": "Guides",
    "readMinutes": 1,
-   "coverPath": ""
+   "coverPath": "guides/guide-04.webp"
   },
   {
    "id": "guide-05",
    "title": "What You Need to Know About Oral Stimulation",
    "category": "Guides",
    "readMinutes": 1,
-   "coverPath": ""
+   "coverPath": "guides/guide-05.webp"
   },
   {
    "id": "guide-06",
    "title": "12 Positions That Will Keep You To Last Longer In Bed",
    "category": "Guides",
    "readMinutes": 2,
-   "coverPath": ""
+   "coverPath": "guides/guide-06.webp"
   },
   {
    "id": "guide-07",
    "title": "Performance Anxiety",
    "category": "Guides",
    "readMinutes": 2,
-   "coverPath": ""
+   "coverPath": "guides/guide-07.webp"
   },
   {
    "id": "guide-08",
    "title": "5 Ways To Reduce Performance Anxiety",
    "category": "Guides",
    "readMinutes": 1,
-   "coverPath": ""
+   "coverPath": "guides/guide-08.webp"
   }
  ]
 }

@@ -1,6 +1,7 @@
 package com.imkks.menshealth.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -85,6 +88,7 @@ import com.imkks.menshealth.session.BreathingGong
 import com.imkks.menshealth.session.SessionCues
 import com.imkks.menshealth.ui.components.AuroraCanvas
 import com.imkks.menshealth.ui.components.AuroraProgressBar
+import com.imkks.menshealth.ui.components.BundledVideoBox
 import com.imkks.menshealth.ui.components.GlassCard
 import com.imkks.menshealth.ui.components.GlassChip
 import com.imkks.menshealth.ui.components.LivingOrb
@@ -93,6 +97,7 @@ import com.imkks.menshealth.ui.components.SecondaryCta
 import com.imkks.menshealth.ui.components.ScreenHeader
 import com.imkks.menshealth.ui.components.SectionTitle
 import com.imkks.menshealth.ui.components.StreakPill
+import com.imkks.menshealth.ui.components.rememberBundledCover
 import com.imkks.menshealth.ui.theme.Aurora
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -125,6 +130,8 @@ data class TodayResumeUi(
     val subtitle: String,
     /** 0f..1f listened/read fraction. */
     val progress: Float,
+    /** Bundled coverPath for real artwork; falls back to AuroraTile when blank. */
+    val coverPath: String = "",
 )
 
 enum class TodaySuggestionKind { BREATHING, FITNESS, TEST, KNOWLEDGE }
@@ -779,9 +786,24 @@ private fun ResumeCard(
     isAudio: Boolean,
     onClick: () -> Unit,
 ) {
+    val cover by rememberBundledCover(resume.coverPath)
     GlassCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AuroraTile(modifier = Modifier.size(52.dp))
+            val bitmap = cover
+            if (bitmap != null) {
+                val shape = RoundedCornerShape(14.dp)
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = "${resume.title} cover",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(shape)
+                        .border(1.dp, Aurora.GlassBorder, shape),
+                )
+            } else {
+                AuroraTile(modifier = Modifier.size(52.dp))
+            }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -910,16 +932,29 @@ private data class BodyProgram(
     val name: String,
     val exercises: Int,
     val difficulty: Int,
-    /** Exercise-only seconds from the seed dose (audit §8 sums). */
+    /** Exercise-only seconds from the seed dose. */
     val doseSec: Int,
+    val coverPath: String,
 )
 
-// Mirrors assets/content_seed.json programs (difficulty + Σ duration).
+// Mirrors the 2 curated pelvic-health routines in assets/content_seed.json.
 private val BodyPrograms = listOf(
-    BodyProgram("full_abdomen", "Full Abdomen", 6, difficulty = 2, doseSec = 240),
-    BodyProgram("full_leg", "Full Leg", 10, difficulty = 3, doseSec = 660),
-    BodyProgram("full_body", "Full Body", 10, difficulty = 3, doseSec = 438),
-    BodyProgram("stretching", "Stretching", 7, difficulty = 1, doseSec = 560),
+    BodyProgram(
+        id = "pelvic_release",
+        name = "Pelvic Release & Mobility",
+        exercises = 5,
+        difficulty = 1,
+        doseSec = 296,
+        coverPath = "programs/pelvic-release.webp",
+    ),
+    BodyProgram(
+        id = "pelvic_core",
+        name = "Pelvic Core & Glute Foundation",
+        exercises = 6,
+        difficulty = 2,
+        doseSec = 290,
+        coverPath = "programs/pelvic-core.webp",
+    ),
 )
 
 @Composable
@@ -1092,23 +1127,37 @@ fun TrainScreen(
                         ) {
                             for (index in rowStart until minOf(rowStart + 2, BodyPrograms.size)) {
                                 val program = BodyPrograms[index]
+                                val programCover by rememberBundledCover(program.coverPath)
                                 GlassCard(
                                     modifier = Modifier.weight(1f),
                                     onClick = { onProgram(program.id) },
                                 ) {
-                                    GradientArtTile(
-                                        icon = when (program.id) {
-                                            "full_abdomen" -> Icons.Filled.FitnessCenter
-                                            "full_leg" -> Icons.Filled.DirectionsRun
-                                            "full_body" -> Icons.Filled.Person
-                                            else -> Icons.Filled.SelfImprovement
-                                        },
-                                        seed = program.id.hashCode(),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(84.dp),
-                                        iconSize = 24.dp,
-                                    )
+                                    val coverBitmap = programCover
+                                    if (coverBitmap != null) {
+                                        val tileShape = RoundedCornerShape(12.dp)
+                                        Image(
+                                            bitmap = coverBitmap,
+                                            contentDescription = "${program.name} cover",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(92.dp)
+                                                .clip(tileShape)
+                                                .border(1.dp, Aurora.GlassBorder, tileShape),
+                                        )
+                                    } else {
+                                        GradientArtTile(
+                                            icon = when (program.id) {
+                                                "pelvic_core" -> Icons.Filled.FitnessCenter
+                                                else -> Icons.Filled.SelfImprovement
+                                            },
+                                            seed = program.id.hashCode(),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(92.dp),
+                                            iconSize = 24.dp,
+                                        )
+                                    }
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Text(
                                         text = program.name,
@@ -2203,13 +2252,14 @@ fun BreathingSessionScreen(
 // the old placeholder program/fitness screens, deleted in integration.
 // ---------------------------------------------------------------------------
 
-/** Program detail with real difficulty, minutes, and structured dose. */
+/** Program detail with real cover, exercise thumbnails, and structured dose. */
 @Composable
 fun BodyProgramDetailScreen(
     program: ProgramItem,
     onStart: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val heroCover by rememberBundledCover(program.coverPath)
     AuroraCanvas {
         Column(
             modifier = Modifier
@@ -2225,22 +2275,42 @@ fun BodyProgramDetailScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
 
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "Placeholder videos for now",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Aurora.TextPrimary,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                LaneMutedText(
-                    "Real exercise videos will stream or download from " +
-                        "Cloudflare later. The player below paces every " +
-                        "exercise's real reps and holds today, and finishing " +
-                        "counts toward your day.",
-                )
+            val heroBitmap = heroCover
+            if (heroBitmap != null) {
+                val heroShape = RoundedCornerShape(18.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(148.dp)
+                        .clip(heroShape)
+                        .border(1.dp, Aurora.GlassBorder, heroShape),
+                ) {
+                    Image(
+                        bitmap = heroBitmap,
+                        contentDescription = "${program.name} cover",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, Aurora.Ink.copy(alpha = 0.78f)),
+                                ),
+                            ),
+                    )
+                    Text(
+                        text = "Guided offline demos · paced reps & holds",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Aurora.TextPrimary,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
 
             Column(
                 modifier = Modifier
@@ -2260,21 +2330,36 @@ fun BodyProgramDetailScreen(
                     }
                 }
                 program.doses.forEachIndexed { index, dose ->
+                    val thumb by rememberBundledCover(dose.thumbPath)
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(Aurora.GlassStrongFill),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = "${index + 1}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = Aurora.TextPrimary,
-                                    fontWeight = FontWeight.SemiBold,
+                            val thumbBitmap = thumb
+                            if (thumbBitmap != null) {
+                                val thumbShape = RoundedCornerShape(12.dp)
+                                Image(
+                                    bitmap = thumbBitmap,
+                                    contentDescription = "${dose.name} preview",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(thumbShape)
+                                        .border(1.dp, Aurora.GlassBorder, thumbShape),
                                 )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(Aurora.GlassStrongFill),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = "${index + 1}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = Aurora.TextPrimary,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
                             }
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
@@ -2460,76 +2545,92 @@ fun FitnessProgramPlayerScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
 
+            val activeVideoPath = currentDose?.videoPath.orEmpty()
+            var videoFailed by remember(activeVideoPath) { mutableStateOf(false) }
+            val stageHeadline = when {
+                complete -> "Done"
+                doses.isEmpty() -> "No exercises"
+                !started -> currentDose?.name ?: programName
+                paused -> "Paused"
+                segment?.kind == FitnessSegmentKind.HOLD -> "Hold · ${currentDose?.name ?: ""}"
+                segment?.kind == FitnessSegmentKind.CHANGE_SIDES -> "Change sides"
+                segment?.kind == FitnessSegmentKind.TRANSITION -> "Next up · ${currentDose?.name ?: ""}"
+                else -> currentDose?.name ?: programName
+            }
+            val stageSublabel = when {
+                complete -> "${clockLabel(elapsed)} · " +
+                    "$exercisesDone of ${doses.size} exercises"
+                doses.isEmpty() -> "Nothing to play yet"
+                !started ->
+                    "~${ceil(fitnessDoseSec(doses) / 60.0).toInt()} min · " +
+                        "tap start when ready"
+                paused -> "Tap resume"
+                segment?.kind == FitnessSegmentKind.HOLD ->
+                    "${secondsLeft}s hold"
+                segment?.kind == FitnessSegmentKind.CHANGE_SIDES ->
+                    "Other side in ${secondsLeft}s"
+                segment?.kind == FitnessSegmentKind.TRANSITION ->
+                    "Starting in ${secondsLeft}s"
+                segment != null && segment.reps > 0 ->
+                    "Rep ${repAt(segment, segment.seconds - secondsLeft)} " +
+                        "of ${segment.reps} · ${secondsLeft}s"
+                else -> "${secondsLeft}s"
+            }
+
             GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    LivingOrb(
-                        phaseProgress = when {
-                            complete -> 1f
-                            !started || segment == null -> 0f
-                            else -> ((segment.seconds - secondsLeft).toFloat() /
-                                segment.seconds.toFloat()).coerceIn(0f, 1f)
-                        },
-                        intensity = when {
-                            complete -> 0.6f
-                            !started || paused -> 0.3f
-                            segment?.kind == FitnessSegmentKind.HOLD -> 0.85f
-                            segment?.kind == FitnessSegmentKind.WORK -> 0.75f
-                            else -> 0.4f
-                        },
-                        label = when {
-                            complete -> "Done"
-                            doses.isEmpty() -> "No exercises"
-                            !started -> currentDose?.name ?: programName
-                            paused -> "Paused"
-                            segment?.kind == FitnessSegmentKind.HOLD -> "Hold"
-                            segment?.kind == FitnessSegmentKind.CHANGE_SIDES ->
-                                "Change sides"
-                            segment?.kind == FitnessSegmentKind.TRANSITION ->
-                                "Next up"
-                            else -> currentDose?.name ?: programName
-                        },
-                        sublabel = when {
-                            complete -> "${clockLabel(elapsed)} · " +
-                                "$exercisesDone of ${doses.size} exercises"
-                            doses.isEmpty() -> "Nothing to play yet"
-                            !started ->
-                                "~${ceil(fitnessDoseSec(doses) / 60.0).toInt()} min · " +
-                                    "tap start when ready"
-                            paused -> "Tap resume"
-                            segment?.kind == FitnessSegmentKind.HOLD ->
-                                "${secondsLeft}s hold"
-                            segment?.kind == FitnessSegmentKind.CHANGE_SIDES ->
-                                "Other side in ${secondsLeft}s"
-                            segment?.kind == FitnessSegmentKind.TRANSITION ->
-                                "${currentDose?.name ?: ""} in ${secondsLeft}s"
-                            segment != null && segment.reps > 0 ->
-                                "Rep ${repAt(segment, segment.seconds - secondsLeft)} " +
-                                    "of ${segment.reps} · ${secondsLeft}s"
-                            else -> "${secondsLeft}s"
-                        },
-                        modifier = Modifier.size(210.dp),
-                        contentDescription = when {
-                            complete -> "$programName complete"
-                            else -> "${currentDose?.name ?: programName}, " +
-                                "exercise $exerciseNumber of ${doses.size}, " +
-                                "placeholder video"
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "Placeholder video",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Aurora.TextMuted,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LaneMutedText(
-                        "Real video streams from Cloudflare later. " +
-                            "Follow the paced reps and holds for now.",
-                        center = true,
-                    )
+                    if (!complete && activeVideoPath.isNotBlank() && !videoFailed) {
+                        BundledVideoBox(
+                            assetPath = activeVideoPath,
+                            contentDescription = "${currentDose?.name ?: programName} exercise demo",
+                            paused = paused || showEndConfirm,
+                            onError = { videoFailed = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1.52f),
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = stageHeadline,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Aurora.TextPrimary,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stageSublabel,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Aurora.Mint,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    } else {
+                        LivingOrb(
+                            phaseProgress = when {
+                                complete -> 1f
+                                !started || segment == null -> 0f
+                                else -> ((segment.seconds - secondsLeft).toFloat() /
+                                    segment.seconds.toFloat()).coerceIn(0f, 1f)
+                            },
+                            intensity = when {
+                                complete -> 0.6f
+                                !started || paused -> 0.3f
+                                segment?.kind == FitnessSegmentKind.HOLD -> 0.85f
+                                segment?.kind == FitnessSegmentKind.WORK -> 0.75f
+                                else -> 0.4f
+                            },
+                            label = stageHeadline,
+                            sublabel = stageSublabel,
+                            modifier = Modifier.size(210.dp),
+                            contentDescription = when {
+                                complete -> "$programName complete"
+                                else -> "${currentDose?.name ?: programName}, " +
+                                    "exercise $exerciseNumber of ${doses.size}"
+                            },
+                        )
+                    }
                 }
             }
 

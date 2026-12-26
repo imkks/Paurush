@@ -5,5 +5,9 @@ app/build/
 local.properties
 *.apk
 .idea/
+.DS_Store
 
 .gradle-home/
+kegel-alpha-resources/
+myresources/
+r2-staging/

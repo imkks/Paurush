@@ -12,11 +12,13 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.imkks.menshealth.R
 import com.imkks.menshealth.domain.ThemeMode
 
 /**
@@ -181,17 +183,16 @@ private val AuroraDarkScheme = darkColorScheme(
     scrim = Aurora.Scrim,
 )
 
-// Typeface decision: the Stitch mockups used Inter, but no Inter (or any
-// licence-safe bundled font) is present locally in this repo or toolchain —
-// checked res/font (absent), the repo tree, and the system font list
-// (no Inter installed). Bundling a font binary without its licence file
-// would be worse than a deliberate system scale, so we use FontFamily.Default
-// (Roboto on Android) with a refined scale: hierarchy from size + colour,
-// weights capped at SemiBold, tight tracking only on display/headline,
-// tabular figures ("tnum") on numeric-facing styles so counts, timers and
-// streaks align in columns and don't jitter while ticking.
-// If Inter is later added WITH its OFL licence, swap FontFamily.Default for
-// the bundled family here only — every style below already carries the scale.
+// Inter typeface (SIL OFL 1.1 — see docs/licenses/INTER-OFL-1.1.txt),
+// matching the Stitch Aurora Glass design system. Tabular figures ("tnum")
+// on numeric-facing styles keep counts, timers and streaks rock-steady.
+private val InterFontFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
+)
+
 private fun auroraStyle(
     weight: FontWeight,
     size: Int,
@@ -199,7 +200,7 @@ private fun auroraStyle(
     tracking: Double = 0.0,
     tabular: Boolean = false,
 ) = TextStyle(
-    fontFamily = FontFamily.Default,
+    fontFamily = InterFontFamily,
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = lineHeight.sp,

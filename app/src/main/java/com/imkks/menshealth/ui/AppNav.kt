@@ -202,6 +202,7 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
             subtitle = "${(remainingSec + 59) / 60} min left · " +
                 "${((state?.progress ?: 0f) * 100).roundToInt()}% listened",
             progress = state?.progress ?: 0f,
+            coverPath = podcast.coverPath,
         )
     }
     // Continue reading: most recent unfinished article or guide.
@@ -219,6 +220,7 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
             subtitle = "${((state?.progress ?: 0f) * 100).roundToInt()}% read · " +
                 "${item.readMinutes} min read",
             progress = state?.progress ?: 0f,
+            coverPath = item.coverPath,
         )
     }
 
@@ -1180,16 +1182,21 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
     }
 }
 
-/** Train passes program ids (full_abdomen…); seed programs carry names. */
+/** Train passes program ids (pelvic_release, pelvic_core); seed carries id & name. */
 private fun programForRoute(
     programs: List<com.imkks.menshealth.content.ProgramItem>?,
     rawName: String,
 ): com.imkks.menshealth.content.ProgramItem? {
+    val byId = programs?.firstOrNull { it.id == rawName }
+    if (byId != null) return byId
     val name = mapOf(
-        "full_abdomen" to "Full Abdomen",
-        "full_leg" to "Full Leg",
-        "full_body" to "Full Body",
-        "stretching" to "Stretching",
+        "pelvic_release" to "Pelvic Release & Mobility",
+        "pelvic_core" to "Pelvic Core & Glute Foundation",
+        // Legacy route aliases kept safe for saved back-stacks
+        "stretching" to "Pelvic Release & Mobility",
+        "full_abdomen" to "Pelvic Core & Glute Foundation",
+        "full_body" to "Pelvic Core & Glute Foundation",
+        "full_leg" to "Pelvic Core & Glute Foundation",
     )[rawName] ?: rawName
-    return programs?.firstOrNull { it.name == name }
+    return programs?.firstOrNull { it.name == name } ?: programs?.firstOrNull()
 }

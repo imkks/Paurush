@@ -38,6 +38,8 @@ data class ChallengeItem(
     val advice: List<String> = emptyList(),
     /** "Why it helps" lines from the original payload; empty if absent. */
     val benefits: List<String> = emptyList(),
+    /** Bundled coverPath (e.g. "challenges/challenge-1.webp"). */
+    val coverPath: String = "",
 )
 
 data class KnowledgeItem(
@@ -63,6 +65,8 @@ data class ProgramItem(
     val difficulty: Int,
     val exercises: List<Pair<String, String>>,
     val doses: List<ExerciseDose> = emptyList(),
+    val id: String = "",
+    val coverPath: String = "",
 ) {
     /** Exercise-only seconds (transitions excluded), for "~X min" copy. */
     val doseDurationSec: Int get() = doses.sumOf { it.durationSec }
@@ -114,6 +118,7 @@ object ContentSeed {
                     description = o.optString("description"),
                     advice = o.optJSONArray("advice").stringList(),
                     benefits = o.optJSONArray("benefits").stringList(),
+                    coverPath = o.optString("coverPath"),
                 )
             },
             knowledge = root.optJSONArray("knowledge").mapObjects { o ->
@@ -140,6 +145,8 @@ object ContentSeed {
                         e.optString("name") to e.optString("dose")
                     },
                     doses = exerciseObjects.map { e -> e.toExerciseDose() },
+                    id = o.optString("id"),
+                    coverPath = o.optString("coverPath"),
                 )
             },
             guides = articles("guides"),
@@ -153,6 +160,8 @@ object ContentSeed {
      */
     private fun JSONObject.toExerciseDose(): ExerciseDose {
         val name = optString("name")
+        val videoPath = optString("videoPath")
+        val thumbPath = optString("thumbPath")
         if (has("repeat") || has("durationSec")) {
             return ExerciseDose(
                 name = name,
@@ -165,6 +174,8 @@ object ContentSeed {
                 } else {
                     null
                 },
+                videoPath = videoPath,
+                thumbPath = thumbPath,
             )
         }
         val dose = optString("dose")
@@ -177,6 +188,8 @@ object ContentSeed {
             repeat = repeat,
             durationSec = duration,
             bilateral = dose.contains("/ side"),
+            videoPath = videoPath,
+            thumbPath = thumbPath,
         )
     }
 
@@ -282,6 +295,8 @@ object BundledMedia {
      * file is always WebP, whatever the seed extension says.
      */
     fun coverAssetPath(coverPath: String): String? {
+        if (coverPath.isBlank()) return null
+        if (coverPath.startsWith("media/")) return coverPath
         val file = coverPath.substringAfterLast('/', "")
         if (file.isBlank()) return null
         val base = file.substringBeforeLast('.', file)
@@ -290,6 +305,14 @@ object BundledMedia {
                 "media/covers/podcasts/$base.webp"
             coverPath.startsWith("blogs/covers/") ->
                 "media/covers/articles/$base.webp"
+            coverPath.startsWith("guides/") ->
+                "media/covers/guides/$base.webp"
+            coverPath.startsWith("programs/") ->
+                "media/covers/programs/$base.webp"
+            coverPath.startsWith("challenges/") ->
+                "media/covers/challenges/$base.webp"
+            coverPath.startsWith("exercises/") ->
+                "media/covers/exercises/$base.webp"
             else -> null
         }
     }

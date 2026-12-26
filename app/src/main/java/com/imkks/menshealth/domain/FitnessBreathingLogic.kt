@@ -33,6 +33,10 @@ data class ExerciseDose(
     val holdAtSec: Int? = null,
     /** Hold length per side, if any. */
     val holdDurationSec: Int? = null,
+    /** Bundled video asset path (e.g. "media/video/fitness/id1-2.mp4"), empty if none. */
+    val videoPath: String = "",
+    /** Bundled exercise thumbnail coverPath (e.g. "exercises/id1.webp"), empty if none. */
+    val thumbPath: String = "",
 ) {
     val sides: Int get() = if (bilateral) 2 else 1
     val hasHold: Boolean get() = (holdDurationSec ?: 0) > 0
