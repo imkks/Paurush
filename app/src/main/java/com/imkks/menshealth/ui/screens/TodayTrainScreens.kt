@@ -1,6 +1,7 @@
 package com.imkks.menshealth.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,15 +25,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.DirectionsRun
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -84,18 +84,18 @@ import com.imkks.menshealth.domain.todaySuggestion
 import com.imkks.menshealth.session.BreathingGong
 import com.imkks.menshealth.session.SessionCues
 import com.imkks.menshealth.ui.components.AuroraCanvas
+import com.imkks.menshealth.ui.components.AuroraProgressBar
 import com.imkks.menshealth.ui.components.GlassCard
 import com.imkks.menshealth.ui.components.GlassChip
 import com.imkks.menshealth.ui.components.LivingOrb
 import com.imkks.menshealth.ui.components.PrimaryCta
+import com.imkks.menshealth.ui.components.SecondaryCta
 import com.imkks.menshealth.ui.components.ScreenHeader
 import com.imkks.menshealth.ui.components.SectionTitle
 import com.imkks.menshealth.ui.components.StreakPill
-import com.imkks.menshealth.ui.components.WeekRing
 import com.imkks.menshealth.ui.theme.Aurora
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
@@ -223,7 +223,7 @@ fun OvertrainingWarningDialog(
         },
         confirmButton = {
             TextButton(onClick = onProceedAnyway) {
-                Text("Proceed anyway", color = Aurora.Mint)
+                Text("Proceed anyway", color = Aurora.TextPrimary)
             }
         },
         dismissButton = {
@@ -259,19 +259,6 @@ fun LevelUpCelebrationDialog(
         onDismissRequest = onDismiss,
         title = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (earned) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        repeat(3) {
-                            Icon(
-                                imageVector = Icons.Filled.Star,
-                                contentDescription = null,
-                                tint = Aurora.Mint,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
                 LivingOrb(
                     phaseProgress = 1f,
                     intensity = if (earned) 1f else 0.6f,
@@ -282,8 +269,7 @@ fun LevelUpCelebrationDialog(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    if (earned) "Level $level unlocked"
-                    else "Level $level · $levelName",
+                    "Level $level · $levelName",
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             }
@@ -304,7 +290,7 @@ fun LevelUpCelebrationDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(if (earned) "Let's go" else "Done", color = Aurora.Mint)
+                Text("Done", color = Aurora.TextPrimary)
             }
         },
         containerColor = Aurora.Deep,
@@ -356,14 +342,6 @@ fun TodayScreen(
     strengthScore: Int? = null,
 ) {
     val today = remember(plan.epochDay) { LocalDate.ofEpochDay(plan.epochDay) }
-    val greeting = remember {
-        when (LocalTime.now().hour) {
-            in 5..11 -> "Good morning"
-            in 12..16 -> "Good afternoon"
-            in 17..21 -> "Good evening"
-            else -> "Hello"
-        }
-    }
     val dateLabel = remember(today) {
         today.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()))
     }
@@ -389,13 +367,13 @@ fun TodayScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 20.dp, end = 20.dp, top = 24.dp, bottom = 110.dp,
+                start = 20.dp, end = 20.dp, top = 24.dp, bottom = 112.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
                 ScreenHeader(
-                    title = greeting,
+                    title = "Today",
                     subtitle = dateLabel,
                     onAvatar = onAvatar,
                 )
@@ -406,8 +384,12 @@ fun TodayScreen(
                         streak = streak.currentStreak,
                         freezes = streak.freezesAvailable,
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    GlassChip(text = profile.anchor.label)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = "Anchor · " + profile.anchor.label.lowercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Aurora.TextMuted,
+                    )
                 }
             }
             item {
@@ -424,11 +406,11 @@ fun TodayScreen(
                             when {
                                 plan.isRestDay -> "Today · rest"
                                 doneToday -> "Today · complete"
-                                plan.isReEntry -> "Welcome back"
-                                else -> "Today's ritual"
+                                plan.isReEntry -> "Back after a break"
+                                else -> "Today's session"
                             },
                         )
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                         RitualOrb(
                             score = strengthScore,
                             label = strengthScore?.toString() ?: "—",
@@ -448,7 +430,7 @@ fun TodayScreen(
                                     color = Aurora.TextPrimary,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = plan.note.ifBlank {
                                         "No session planned today. " +
@@ -460,7 +442,7 @@ fun TodayScreen(
                                     color = Aurora.TextMuted,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 )
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(16.dp))
                                 GlassChip(text = "Train anyway") { gatedStart(onStart) }
                             }
                             doneToday -> {
@@ -470,7 +452,7 @@ fun TodayScreen(
                                     color = Aurora.TextPrimary,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = "${plan.sessionsDone} of ${plan.sessionsPlanned} " +
                                         "sessions complete. Tomorrow: Level " +
@@ -481,7 +463,7 @@ fun TodayScreen(
                                     color = Aurora.TextMuted,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 )
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(16.dp))
                                 GlassChip(text = "Train again") { gatedStart(onStart) }
                             }
                             else -> {
@@ -492,7 +474,7 @@ fun TodayScreen(
                                     color = Aurora.TextPrimary,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = "${durationLabel(plan.prescription.durationSec)} · " +
                                         "${plan.prescription.totalSqueezes} squeezes · " +
@@ -510,7 +492,7 @@ fun TodayScreen(
                                         color = Aurora.TextMuted,
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(18.dp))
+                                Spacer(modifier = Modifier.height(16.dp))
                                 PrimaryCta(
                                     text = "Start session",
                                     onClick = { gatedStart(onStart) },
@@ -521,15 +503,12 @@ fun TodayScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                         ProofLine(
                             text = when {
-                                trainedToday ->
-                                    "Banked today — ${weekDone.coerceIn(0, 7)} of 7 days this week."
+                                trainedToday -> "Banked today"
                                 streak.currentStreak > 0 ->
                                     "${streak.currentStreak}-day streak · anchor: " +
-                                        profile.anchor.label.lowercase() + "."
-                                weekDone > 0 ->
-                                    "${weekDone.coerceIn(0, 7)} of 7 days banked this week."
+                                        profile.anchor.label.lowercase()
                                 else ->
-                                    "Private by design — this stays on your phone."
+                                    "Private by design — this stays on your phone"
                             },
                         )
                     }
@@ -539,33 +518,27 @@ fun TodayScreen(
             item {
                 Entrance(index = 1) {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        WeekRing(done = weekDone.coerceIn(0, 7), total = 7)
-                        Spacer(modifier = Modifier.width(18.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "This week",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Aurora.TextPrimary,
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = when {
-                                    weekDone >= 7 -> "A full week — nicely done."
-                                    trainedToday ->
-                                        "You're at ${weekDone.coerceIn(0, 7)} of 7 this week."
-                                    plan.isRestDay ->
-                                        "Rest is part of the plan. You're at " +
-                                            "${weekDone.coerceIn(0, 7)} of 7."
-                                    else ->
-                                        "Today puts you at " +
-                                            "${(weekDone + 1).coerceAtMost(7)} of 7."
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Aurora.TextMuted,
-                            )
-                        }
-                    }
+                    Text(
+                        text = "This week",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Aurora.TextPrimary,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = when {
+                            weekDone >= 7 -> "A full week — nicely done"
+                            trainedToday ->
+                                "You're at ${weekDone.coerceIn(0, 7)} of 7 this week"
+                            plan.isRestDay ->
+                                "Rest is part of the plan. You're at " +
+                                    "${weekDone.coerceIn(0, 7)} of 7"
+                            else ->
+                                "Today puts you at " +
+                                    "${(weekDone + 1).coerceAtMost(7)} of 7"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Aurora.TextMuted,
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
                     WeekDots(today = today, streak = streak)
                 }
@@ -586,14 +559,19 @@ fun TodayScreen(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "A short session counts fully toward today. " +
-                                        "Bad days included.",
+                                    text = "A short session counts fully. " +
+                                        "Bad days included",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Aurora.TextMuted,
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
-                            GlassChip(text = "60s", onClick = { gatedStart(onQuick60) })
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = Aurora.TextFaint,
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     }
                 }
@@ -610,9 +588,9 @@ fun TodayScreen(
                         Text(
                             text = "Challenge",
                             style = MaterialTheme.typography.labelLarge,
-                            color = Aurora.Mint,
+                            color = Aurora.TextMuted,
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = activeChallenge.title,
                             style = MaterialTheme.typography.titleMedium,
@@ -627,7 +605,7 @@ fun TodayScreen(
                             color = Aurora.TextMuted,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        ProgressBar(
+                        AuroraProgressBar(
                             progress = if (activeChallenge.totalDays > 0) {
                                 activeChallenge.checkinsDone.toFloat() /
                                     activeChallenge.totalDays.toFloat()
@@ -642,19 +620,18 @@ fun TodayScreen(
                                     imageVector = Icons.Filled.Check,
                                     contentDescription = null,
                                     tint = Aurora.Mint,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "Checked in today",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = Aurora.Mint,
+                                    color = Aurora.TextPrimary,
                                 )
                             }
                         } else {
                             GlassChip(
                                 text = "Check in for today",
-                                selected = true,
                                 onClick = onChallengeCheckin,
                             )
                         }
@@ -700,9 +677,9 @@ fun TodayScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "One more thing, if you like",
+                                text = "Optional",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = Aurora.Mint,
+                                color = Aurora.TextMuted,
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
@@ -721,7 +698,8 @@ fun TodayScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = Aurora.TextMuted,
+                            tint = Aurora.TextFaint,
+                        modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -734,24 +712,17 @@ fun TodayScreen(
                     onClick = onOpenTip.takeIf { tipTitle.isNotBlank() },
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Filled.Info,
-                            contentDescription = null,
-                            tint = Aurora.Mint,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Day tip",
                             style = MaterialTheme.typography.labelLarge,
-                            color = Aurora.Mint,
+                            color = Aurora.TextMuted,
                         )
                         if (tipRead) {
                             Spacer(modifier = Modifier.weight(1f))
                             Text(
-                                text = "Read ✓",
+                                text = "Read",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = Aurora.TextMuted,
+                                color = Aurora.TextFaint,
                             )
                         }
                     }
@@ -811,12 +782,12 @@ private fun ResumeCard(
     GlassCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AuroraTile(modifier = Modifier.size(52.dp))
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
-                    color = Aurora.Mint,
+                    color = Aurora.TextMuted,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -840,11 +811,12 @@ private fun ResumeCard(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight
                 },
                 contentDescription = null,
-                tint = Aurora.TextMuted,
+                tint = Aurora.TextFaint,
+            modifier = Modifier.size(20.dp),
             )
         }
         Spacer(modifier = Modifier.height(12.dp))
-        ProgressBar(progress = resume.progress)
+        AuroraProgressBar(progress = resume.progress)
     }
 }
 
@@ -903,12 +875,12 @@ private fun WeekDots(today: LocalDate, streak: StreakState) {
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,
                             tint = Aurora.Ink,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                         frozen -> Text(
                             text = "F",
                             style = MaterialTheme.typography.labelMedium,
-                            color = Aurora.Mint,
+                            color = Aurora.TextMuted,
                         )
                         rested -> Text(
                             text = "–",
@@ -917,12 +889,12 @@ private fun WeekDots(today: LocalDate, streak: StreakState) {
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = letters[offset],
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isToday) Aurora.Mint else Aurora.TextMuted,
-                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                    color = if (isToday) Aurora.TextPrimary else Aurora.TextMuted,
+                    fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal,
                 )
             }
         }
@@ -985,13 +957,12 @@ fun TrainScreen(
         }
     }
     val planned = plan.sessionsPlanned.coerceAtLeast(1)
-    val progress = (plan.sessionsDone.toFloat() / planned.toFloat()).coerceIn(0f, 1f)
 
     AuroraCanvas {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 20.dp, end = 20.dp, top = 24.dp, bottom = 110.dp,
+                start = 20.dp, end = 20.dp, top = 24.dp, bottom = 112.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -1009,8 +980,8 @@ fun TrainScreen(
                         when {
                             plan.isRestDay -> "Rest day"
                             plan.sessionsDone >= planned -> "Done for today"
-                            plan.isReEntry -> "Welcome back"
-                            else -> "Continue your ritual"
+                            plan.isReEntry -> "Back after a break"
+                            else -> "Today's session"
                         },
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -1020,10 +991,10 @@ fun TrainScreen(
                         style = MaterialTheme.typography.headlineMedium,
                         color = Aurora.TextPrimary,
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     // Journey terrain: five summits, lit up to your level.
                     LevelTerrain(currentLevel = plan.prescription.level)
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "${plan.sessionsDone} of $planned sessions today · " +
                             "${durationLabel(plan.prescription.durationSec)} · " +
@@ -1031,8 +1002,6 @@ fun TrainScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = Aurora.TextMuted,
                     )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    ProgressBar(progress = progress)
                     Spacer(modifier = Modifier.height(16.dp))
                     PrimaryCta(
                         text = when {
@@ -1049,14 +1018,14 @@ fun TrainScreen(
             item {
                 Column {
                     SectionTitle(text = "Quick session")
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Every option counts fully toward today.",
+                        text = "Every option counts fully",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Aurora.TextMuted,
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         GlassChip(text = "60 seconds", onClick = { gatedStart { onQuick(60) } })
                         GlassChip(text = "2 minutes", onClick = { gatedStart { onQuick(120) } })
                         GlassChip(text = "5 minutes", onClick = { gatedStart { onQuick(300) } })
@@ -1064,17 +1033,17 @@ fun TrainScreen(
                 }
             }
             item {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = onBreathing,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable(onClick = onBreathing),
+                    ) {
                         GradientArtTile(
                             icon = Icons.Filled.Spa,
                             seed = 7,
                             modifier = Modifier.size(56.dp),
                         )
-                        Spacer(modifier = Modifier.width(14.dp))
+                        Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Breathing",
@@ -1083,8 +1052,8 @@ fun TrainScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "About two minutes. Finishing the dose " +
-                                    "counts toward today.",
+                                text = "About two minutes, and finishing " +
+                                    "the dose counts",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Aurora.TextMuted,
                             )
@@ -1092,13 +1061,14 @@ fun TrainScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = Aurora.TextMuted,
+                            tint = Aurora.TextFaint,
+                        modifier = Modifier.size(20.dp),
                         )
                     }
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         // Each chip routes to breathing with that pattern
                         // preselected (ids from breathPatternSpecs).
@@ -1137,7 +1107,7 @@ fun TrainScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(84.dp),
-                                        iconSize = 34.dp,
+                                        iconSize = 24.dp,
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Text(
@@ -1157,18 +1127,18 @@ fun TrainScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Aurora.TextMuted,
                                     )
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         repeat(3) { dot ->
                                             Box(
                                                 modifier = Modifier
-                                                    .size(7.dp)
+                                                    .size(8.dp)
                                                     .clip(CircleShape)
                                                     .background(
                                                         if (dot < program.difficulty) {
-                                                            Aurora.Mint
+                                                            Aurora.Teal
                                                         } else {
-                                                            Aurora.GlassBorder
+                                                            Aurora.HairlineStrong
                                                         },
                                                     ),
                                             )
@@ -1190,10 +1160,10 @@ fun TrainScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Filled.DateRange,
+                            imageVector = Icons.Filled.MonitorHeart,
                             contentDescription = null,
-                            tint = Aurora.Mint,
-                            modifier = Modifier.size(24.dp),
+                            tint = Aurora.TextMuted,
+                            modifier = Modifier.size(20.dp),
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -1217,7 +1187,8 @@ fun TrainScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = Aurora.TextMuted,
+                            tint = Aurora.TextFaint,
+                        modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -1228,6 +1199,13 @@ fun TrainScreen(
                     onClick = onFindMuscle,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Person,
+                            contentDescription = null,
+                            tint = Aurora.TextMuted,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Find your muscle",
@@ -1244,7 +1222,8 @@ fun TrainScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = Aurora.TextMuted,
+                            tint = Aurora.TextFaint,
+                        modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -1255,6 +1234,13 @@ fun TrainScreen(
                     onClick = onLevelPath,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.ShowChart,
+                            contentDescription = null,
+                            tint = Aurora.TextMuted,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Level path",
@@ -1272,7 +1258,8 @@ fun TrainScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = Aurora.TextMuted,
+                            tint = Aurora.TextFaint,
+                        modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -1459,7 +1446,7 @@ fun LevelPreviewDialog(
                     TextButton(onClick = { onSwitchLevel(previewLevel) }) {
                         Text(
                             "Switch to this level (override)",
-                            color = Aurora.Mint,
+                            color = Aurora.TextPrimary,
                         )
                     }
                 }
@@ -1495,9 +1482,9 @@ fun LevelPathScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 20.dp, end = 20.dp, top = 24.dp, bottom = 110.dp,
+                start = 20.dp, end = 20.dp, top = 24.dp, bottom = 112.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
                 ScreenHeader(
@@ -1510,8 +1497,8 @@ fun LevelPathScreen(
                 // The journey at a glance: terrain lit to your real level.
                 Entrance(index = 0) {
                     GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
-                        RitualEyebrow("Your journey")
-                        Spacer(modifier = Modifier.height(6.dp))
+                        RitualEyebrow("Current level")
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "Level $currentLevel of ${Levels.size} · " +
                                 (Levels.firstOrNull { it.level == currentLevel }?.name ?: ""),
@@ -1527,9 +1514,9 @@ fun LevelPathScreen(
                 item {
                     GlassCard(modifier = Modifier.fillMaxWidth(), strong = eligibility.eligible) {
                         RitualEyebrow(
-                            if (eligibility.eligible) "Earned" else "Next summit",
+                            if (eligibility.eligible) "Earned" else "Next level",
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             if (eligibility.eligible) {
                                 "You've earned Level ${eligibility.nextLevel}"
@@ -1539,13 +1526,13 @@ fun LevelPathScreen(
                             style = MaterialTheme.typography.titleLarge,
                             color = Aurora.TextPrimary,
                         )
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         eligibility.reasons.forEach { reason ->
                             ProofLine(text = reason)
                             Spacer(modifier = Modifier.height(8.dp))
                         }
                         if (eligibility.eligible) {
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             PrimaryCta(
                                 text = "Level up to ${eligibility.nextLevel}",
                                 onClick = onLevelUp,
@@ -1568,11 +1555,11 @@ fun LevelPathScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .width(3.dp)
-                                .height(18.dp)
+                                .width(4.dp)
+                                .height(16.dp)
                                 .background(
                                     if (index == 0) Color.Transparent
-                                    else if (isDone || isCurrent) Aurora.Mint.copy(alpha = 0.8f)
+                                    else if (isDone || isCurrent) Aurora.Teal
                                     else Aurora.GlassBorder,
                                 ),
                         )
@@ -1600,7 +1587,7 @@ fun LevelPathScreen(
                                     imageVector = Icons.Filled.Check,
                                     contentDescription = null,
                                     tint = Aurora.Ink,
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             } else {
                                 Text(
@@ -1608,22 +1595,22 @@ fun LevelPathScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                     color = if (isCurrent) Aurora.Ink
                                     else Aurora.TextPrimary,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                 )
                             }
                         }
                         Box(
                             modifier = Modifier
-                                .width(3.dp)
+                                .width(4.dp)
                                 .weight(1f)
                                 .background(
                                     if (index == Levels.lastIndex) Color.Transparent
-                                    else if (isDone) Aurora.Mint.copy(alpha = 0.8f)
+                                    else if (isDone) Aurora.Teal
                                     else Aurora.GlassBorder,
                                 ),
                         )
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     GlassCard(
                         modifier = Modifier.weight(1f),
                         strong = isCurrent,
@@ -1645,7 +1632,7 @@ fun LevelPathScreen(
                                 Text(
                                     text = "You're here",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = Aurora.Mint,
+                                    color = Aurora.TextPrimary,
                                 )
                             }
                             isNext -> {
@@ -1653,7 +1640,7 @@ fun LevelPathScreen(
                                 Text(
                                     text = "Next — you're close",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = Aurora.Mint,
+                                    color = Aurora.TextMuted,
                                 )
                             }
                             isDone -> {
@@ -1665,10 +1652,9 @@ fun LevelPathScreen(
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                         GlassChip(
                             text = if (isCurrent) "Preview this level" else "Preview now",
-                            selected = isCurrent,
                             onClick = { previewLevel = info.level },
                         )
                     }
@@ -1723,19 +1709,23 @@ fun QuickPickerScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 20.dp, end = 20.dp, top = 24.dp, bottom = 110.dp,
+                start = 20.dp, end = 20.dp, top = 24.dp, bottom = 112.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
                 ScreenHeader(
                     title = "How much time do you have?",
-                    subtitle = "Every option counts fully toward today.",
+                    subtitle = "Every option counts fully",
                     onBack = onBack,
                 )
             }
             item {
-                GlassChip(text = anchorLabel)
+                Text(
+                    text = "Anchor · " + anchorLabel.lowercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Aurora.TextMuted,
+                )
             }
             items(QuickOptions.size) { index ->
                 val option = QuickOptions[index]
@@ -1754,20 +1744,12 @@ fun QuickPickerScreen(
                                     color = Aurora.TextPrimary,
                                 )
                                 if (option.recommended) {
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(50))
-                                            .background(Aurora.Teal)
-                                            .padding(horizontal = 10.dp, vertical = 3.dp),
-                                    ) {
-                                        Text(
-                                            text = "Recommended",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Aurora.Ink,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Recommended",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Aurora.TextMuted,
+                                    )
                                 }
                             }
                             Spacer(modifier = Modifier.height(4.dp))
@@ -1798,7 +1780,7 @@ fun QuickPickerScreen(
                                     imageVector = Icons.Filled.Check,
                                     contentDescription = "Selected",
                                     tint = Aurora.Ink,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
@@ -1806,7 +1788,7 @@ fun QuickPickerScreen(
                 }
             }
             item {
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 PrimaryCta(
                     text = when (selected) {
                         60 -> "Start 60-second session"
@@ -1824,28 +1806,6 @@ fun QuickPickerScreen(
 // ---------------------------------------------------------------------------
 // Shared private helpers
 // ---------------------------------------------------------------------------
-
-@Composable
-private fun ProgressBar(progress: Float) {
-    val shape = RoundedCornerShape(50)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(8.dp)
-            .clip(shape)
-            .background(Aurora.GlassFill),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(fraction = progress.coerceIn(0f, 1f))
-                .height(8.dp)
-                .clip(shape)
-                .background(
-                    Brush.horizontalGradient(listOf(Aurora.Teal, Aurora.Mint)),
-                ),
-        )
-    }
-}
 
 /** Abstract aurora placeholder tile (no stock imagery, layout-final). */
 @Composable
@@ -1866,7 +1826,7 @@ private fun AuroraTile(modifier: Modifier = Modifier) {
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Aurora.Mint.copy(alpha = 0.8f), Color.Transparent),
+                    colors = listOf(Aurora.Mint.copy(alpha = 0.35f), Color.Transparent),
                     center = Offset(size.width * 0.75f, size.height * 0.25f),
                     radius = size.width * 0.7f,
                 ),
@@ -2079,7 +2039,7 @@ fun BreathingSessionScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             LaneMutedText(pattern.detail, center = true)
             if (started && !complete) {
                 Spacer(modifier = Modifier.height(4.dp))
@@ -2115,12 +2075,14 @@ fun BreathingSessionScreen(
             )
 
             Spacer(modifier = Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GlassChip(text = "Round ${cycle.coerceAtMost(cycles)} of $cycles")
-                GlassChip(text = "${clockLabel(elapsed)} of ~${clockLabel(doseSec)}")
-            }
+            Text(
+                text = "Round ${cycle.coerceAtMost(cycles)} of $cycles · " +
+                    "${clockLabel(elapsed)} of ~${clockLabel(doseSec)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Aurora.TextMuted,
+            )
             Spacer(modifier = Modifier.height(12.dp))
-            ProgressBar(
+            AuroraProgressBar(
                 progress = if (doseSec > 0) {
                     elapsed.toFloat() / doseSec.toFloat()
                 } else {
@@ -2155,22 +2117,24 @@ fun BreathingSessionScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PrimaryCta(
-                        text = when {
-                            !started -> "Start"
-                            paused -> "Resume"
-                            else -> "Pause"
-                        },
-                        onClick = {
-                            if (!started) {
+                    // One primary: Start/Resume. Pause while running is
+                    // chrome, so it drops to secondary weight.
+                    if (!started || paused) {
+                        PrimaryCta(
+                            text = if (!started) "Start" else "Resume",
+                            onClick = {
                                 started = true
                                 paused = false
-                            } else {
-                                paused = !paused
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        SecondaryCta(
+                            text = "Pause",
+                            onClick = { paused = true },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                     if (started) {
                         GlassChip(
                             text = "Finish",
@@ -2213,7 +2177,7 @@ fun BreathingSessionScreen(
                         finishOnce(completed = false)
                     },
                 ) {
-                    Text("End anyway", color = Aurora.Mint)
+                    Text("End anyway", color = Aurora.TextPrimary)
                 }
             },
             dismissButton = {
@@ -2267,7 +2231,7 @@ fun BodyProgramDetailScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = Aurora.TextPrimary,
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 LaneMutedText(
                     "Real exercise videos will stream or download from " +
                         "Cloudflare later. The player below paces every " +
@@ -2282,7 +2246,7 @@ fun BodyProgramDetailScreen(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (program.doses.isEmpty()) {
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
@@ -2291,7 +2255,7 @@ fun BodyProgramDetailScreen(
                             style = MaterialTheme.typography.titleMedium,
                             color = Aurora.TextPrimary,
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         LaneMutedText("Check back once the program content lands.")
                     }
                 }
@@ -2308,11 +2272,11 @@ fun BodyProgramDetailScreen(
                                 Text(
                                     text = "${index + 1}",
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = Aurora.Mint,
-                                    fontWeight = FontWeight.Bold,
+                                    color = Aurora.TextPrimary,
+                                    fontWeight = FontWeight.SemiBold,
                                 )
                             }
-                            Spacer(modifier = Modifier.width(14.dp))
+                            Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = dose.name,
@@ -2321,10 +2285,12 @@ fun BodyProgramDetailScreen(
                                 )
                                 LaneMutedText(dose.doseLabel)
                             }
-                            if (dose.bilateral) {
-                                GlassChip(text = "Both sides")
-                            } else if (dose.hasHold) {
-                                GlassChip(text = "Hold")
+                            if (dose.bilateral || dose.hasHold) {
+                                Text(
+                                    text = if (dose.bilateral) "Both sides" else "Hold",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Aurora.TextMuted,
+                                )
                             }
                         }
                     }
@@ -2553,7 +2519,11 @@ fun FitnessProgramPlayerScreen(
                         },
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    GlassChip(text = "Placeholder video")
+                    Text(
+                        text = "Placeholder video",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Aurora.TextMuted,
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
                     LaneMutedText(
                         "Real video streams from Cloudflare later. " +
@@ -2566,36 +2536,35 @@ fun FitnessProgramPlayerScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             if (doses.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    GlassChip(
-                        text = "Exercise $exerciseNumber of ${doses.size}",
-                        selected = true,
-                    )
-                    if (currentDose != null && !complete) {
-                        GlassChip(text = currentDose.doseLabel)
-                        if (currentDose.bilateral && segment != null &&
-                            segment.kind != FitnessSegmentKind.TRANSITION
-                        ) {
-                            GlassChip(text = "Side ${segment.side + 1} of 2")
+                Text(
+                    text = buildList {
+                        add("Exercise $exerciseNumber of ${doses.size}")
+                        if (currentDose != null && !complete) {
+                            add(currentDose.doseLabel)
+                            if (currentDose.bilateral && segment != null &&
+                                segment.kind != FitnessSegmentKind.TRANSITION
+                            ) {
+                                add("Side ${segment.side + 1} of 2")
+                            }
                         }
-                    }
-                    GlassChip(
-                        text = "${clockLabel(plannedElapsed)} of " +
-                            "~${clockLabel(plannedSec)}",
-                    )
-                }
+                        add(
+                            "${clockLabel(plannedElapsed)} of " +
+                                "~${clockLabel(plannedSec)}",
+                        )
+                    }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Aurora.TextMuted,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
                 Spacer(modifier = Modifier.height(12.dp))
-                ProgressBar(
+                AuroraProgressBar(
                     progress = if (plannedSec > 0) {
                         plannedElapsed.toFloat() / plannedSec.toFloat()
                     } else {
                         0f
                     },
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 LaneMutedText(
                     when {
                         complete && countsTowardToday ->
@@ -2654,22 +2623,22 @@ fun FitnessProgramPlayerScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        PrimaryCta(
-                            text = when {
-                                !started -> "Start program"
-                                paused -> "Resume"
-                                else -> "Pause"
-                            },
-                            onClick = {
-                                if (!started) {
+                        if (!started || paused) {
+                            PrimaryCta(
+                                text = if (!started) "Start program" else "Resume",
+                                onClick = {
                                     started = true
                                     paused = false
-                                } else {
-                                    paused = !paused
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        } else {
+                            SecondaryCta(
+                                text = "Pause",
+                                onClick = { paused = true },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                         if (started) {
                             GlassChip(text = "Skip exercise", onClick = { skipExercise() })
                         }
@@ -2728,7 +2697,7 @@ fun FitnessProgramPlayerScreen(
                         )
                     },
                 ) {
-                    Text("End anyway", color = Aurora.Mint)
+                    Text("End anyway", color = Aurora.TextPrimary)
                 }
             },
             dismissButton = {

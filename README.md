@@ -224,3 +224,5 @@ verbatim, shown as self-assessment.
    celebration triggers from the level path only; downloads still
    in-process (no WorkManager); restart-plan keeps history and the
    level gate counts level-1 sessions all-time (no plan-start date).
+
+Unslop audit + fix pass 2026-12-26: see Paurush-Unslop-Audit.md (your_files). Quiet glass, accent discipline, one primary/screen, 4dp grid, eyebrow/greeting removal. Lint re-run pending (daemon OOM under parallel load); tests 227/227, APK built.

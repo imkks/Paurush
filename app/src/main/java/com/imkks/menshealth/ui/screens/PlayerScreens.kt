@@ -25,7 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -78,8 +78,10 @@ import com.imkks.menshealth.ui.components.GlassCard
 import com.imkks.menshealth.ui.components.GlassChip
 import com.imkks.menshealth.ui.components.LivingOrb
 import com.imkks.menshealth.ui.components.PrimaryCta
+import com.imkks.menshealth.ui.components.SecondaryCta
 import com.imkks.menshealth.ui.components.ScreenHeader
 import com.imkks.menshealth.ui.theme.Aurora
+import com.imkks.menshealth.ui.theme.AuroraMotion
 import kotlinx.coroutines.delay
 
 // ---------------------------------------------------------------------------
@@ -293,8 +295,6 @@ fun PlayerScreen(
     val paused = state?.isPaused == true
     val phase = state?.phase ?: steps.firstOrNull()?.phase ?: Phase.DONE
     val secondsLeft = state?.secondsLeft ?: (steps.firstOrNull()?.seconds ?: 0)
-    val totalSqueezes = state?.totalSqueezes
-        ?: steps.count { it.phase == Phase.SQUEEZE || it.phase == Phase.FLICK }
     val squeezesDone = state?.squeezesDone ?: 0
     val displayCueMode = state?.cueMode ?: cueMode
     val orbScale by animateFloatAsState(
@@ -303,7 +303,10 @@ fun PlayerScreen(
         } else {
             0.96f + 0.07f * phaseIntensity(phase)
         },
-        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 650),
+        animationSpec = tween(
+            durationMillis = if (reducedMotion) 0 else AuroraMotion.OrbMs,
+            easing = AuroraMotion.Easing,
+        ),
         label = "orbScale",
     )
 
@@ -324,6 +327,7 @@ fun PlayerScreen(
                         imageVector = Icons.Filled.Close,
                         contentDescription = "End session",
                         tint = Aurora.TextPrimary,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
@@ -344,7 +348,17 @@ fun PlayerScreen(
                         },
                     )
                 }
-                Spacer(modifier = Modifier.width(48.dp))
+                IconButton(onClick = { openDisplayDialog() }) {
+                    Icon(
+                        imageVector = Icons.Filled.Tune,
+                        contentDescription = "Display: " + when (displayMode) {
+                            PlayerDisplayMode.ORB -> "Orb"
+                            PlayerDisplayMode.TIMER -> "Timer"
+                        },
+                        tint = Aurora.TextMuted,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -411,7 +425,19 @@ fun PlayerScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
-                PrimaryCta(text = "Back", onClick = onExit, modifier = Modifier.fillMaxWidth())
+                if (!wrappingUp && boundRunId != 0L) {
+                    SecondaryCta(
+                        text = "Back",
+                        onClick = onExit,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    PrimaryCta(
+                        text = "Back",
+                        onClick = onExit,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 return@Column
             }
 
@@ -427,7 +453,7 @@ fun PlayerScreen(
                     else -> "Session"
                 },
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Get-ready: tap the display to skip straight to squeezing.
             Box(
@@ -484,14 +510,14 @@ fun PlayerScreen(
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = Aurora.TextMuted,
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "$secondsLeft",
                                 style = MaterialTheme.typography.displayLarge,
                                 color = Aurora.TextPrimary,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             MutedText(
                                 when {
                                     paused -> when (state.pauseReason) {
@@ -504,22 +530,6 @@ fun PlayerScreen(
                                 },
                                 center = true,
                             )
-                            Spacer(modifier = Modifier.height(14.dp))
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Aurora.GlassBorder),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(state.phaseProgress.coerceIn(0f, 1f))
-                                        .height(6.dp)
-                                        .clip(RoundedCornerShape(50))
-                                        .background(Aurora.Mint),
-                                )
-                            }
                         }
                     }
                 }
@@ -538,7 +548,7 @@ fun PlayerScreen(
                 textAlign = TextAlign.Center,
             )
             if (state.isGetReady && onFindMuscle != null) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 GlassChip(
                     text = "Not sure where the muscle is?",
                     onClick = {
@@ -548,44 +558,15 @@ fun PlayerScreen(
                     },
                 )
             }
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GlassChip(
-                    text = "Rep ${state.rep.coerceAtLeast(1)} of ${state.totalReps.coerceAtLeast(1)}",
-                )
-                GlassChip(text = "${formatClock(state.timeLeftSec)} left")
-            }
-
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Rep segment dashes: one per planned squeeze/flick.
-            val dashCount = totalSqueezes.coerceIn(1, 40)
-            val filledDashes = if (totalSqueezes <= 40) {
-                squeezesDone.coerceIn(0, dashCount)
-            } else {
-                (squeezesDone.toFloat() / totalSqueezes.toFloat() * dashCount)
-                    .toInt().coerceIn(0, dashCount)
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                repeat(dashCount) { index ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(if (index == filledDashes - 1) 10.dp else 6.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(
-                                if (index < filledDashes) Aurora.Mint else Aurora.GlassBorder,
-                            ),
-                    )
-                }
-            }
+            Text(
+                text = "Rep ${state.rep.coerceAtLeast(1)} of " +
+                    "${state.totalReps.coerceAtLeast(1)} · " +
+                    "${formatClock(state.timeLeftSec)} left",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Aurora.TextMuted,
+            )
 
             Spacer(modifier = Modifier.height(28.dp))
 
@@ -594,34 +575,26 @@ fun PlayerScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                PrimaryCta(
-                    text = if (paused) "Resume" else "Pause",
-                    onClick = {
-                        if (paused) {
-                            SessionController.resume(context)
-                        } else {
-                            SessionController.pause(context)
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                )
+                // One primary, and only when paused: Resume. Pause while
+                // running is chrome at secondary weight.
+                if (paused) {
+                    PrimaryCta(
+                        text = "Resume",
+                        onClick = { SessionController.resume(context) },
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    SecondaryCta(
+                        text = "Pause",
+                        onClick = { SessionController.pause(context) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 GlassChip(text = "End session", onClick = { openEndDialog() })
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GlassChip(
-                    text = "Display: " + when (displayMode) {
-                        PlayerDisplayMode.ORB -> "Orb"
-                        PlayerDisplayMode.TIMER -> "Timer"
-                    },
-                    onClick = { openDisplayDialog() },
-                )
-                if (paused && onFindMuscle != null) {
-                    GlassChip(text = "Find your muscle", onClick = onFindMuscle)
-                }
+            if (paused && onFindMuscle != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                GlassChip(text = "Find your muscle", onClick = onFindMuscle)
             }
             Spacer(modifier = Modifier.height(12.dp))
             MutedText(
@@ -730,7 +703,7 @@ fun PlayerScreen(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
-                                (if (mode == displayMode) "✓ " else "") + label,
+                                label + if (mode == displayMode) " · current" else "",
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -753,7 +726,7 @@ fun PlayerScreen(
     }
 }
 
-/** One counted-up record stat tile for the complete screen. */
+/** One counted-up record figure for the complete screen (no card chrome). */
 @Composable
 private fun RecordStat(
     value: Int,
@@ -761,21 +734,22 @@ private fun RecordStat(
     modifier: Modifier = Modifier,
     suffix: String = "",
 ) {
-    GlassCard(modifier = modifier, strong = true) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            AnimatedCount(
-                value = value,
-                style = MaterialTheme.typography.headlineMedium,
-                suffix = suffix,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = Aurora.TextMuted,
-                textAlign = TextAlign.Center,
-            )
-        }
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AnimatedCount(
+            value = value,
+            style = MaterialTheme.typography.headlineMedium,
+            suffix = suffix,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = Aurora.TextMuted,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -828,11 +802,15 @@ fun CompleteScreen(
                     RitualEyebrow(
                         if (record.completed) "Recorded · complete" else "Recorded",
                     )
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                     LivingOrb(
                         phaseProgress = 1f,
                         intensity = if (record.completed) 0.85f else 0.45f,
-                        label = "✓",
+                        label = if (record.squeezes > 0) {
+                            record.squeezes.toString()
+                        } else {
+                            "Done"
+                        },
                         sublabel = if (record.completed) {
                             "Session complete"
                         } else {
@@ -900,10 +878,10 @@ fun CompleteScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = Aurora.TextPrimary,
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 MutedText("One tap. It tunes tomorrow's holds — nothing else.")
-                Spacer(modifier = Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     listOf(
                         Difficulty.EASY to "Easy",
                         Difficulty.RIGHT to "Right",
@@ -928,19 +906,19 @@ fun CompleteScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             GlassCard(modifier = Modifier.fillMaxWidth()) {
-                RitualEyebrow("Tomorrow's ritual")
-                Spacer(modifier = Modifier.height(6.dp))
+                RitualEyebrow("Tomorrow")
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Same anchor, next step",
                     style = MaterialTheme.typography.titleLarge,
                     color = Aurora.TextPrimary,
                 )
                 if (tomorrowNote.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     PrimaryText(tomorrowNote)
                 }
                 if (anchorLabel.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     MutedText("$anchorLabel tomorrow — same cue, same time.")
                 }
             }
@@ -1021,7 +999,7 @@ fun PelvicTestScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = Aurora.TextPrimary,
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 MutedText(
                     when {
                         trend.isEmpty() ->
@@ -1041,11 +1019,11 @@ fun PelvicTestScreen(
                     },
                 )
                 if (trend.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                     val maxTrend = trend.max().coerceAtLeast(1)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.Bottom,
                     ) {
                         trend.takeLast(12).forEach { value ->
@@ -1053,7 +1031,7 @@ fun PelvicTestScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height((12 + 44 * value / maxTrend).dp)
-                                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                    .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
                                     .background(Aurora.Teal),
                             )
                         }
@@ -1120,19 +1098,6 @@ fun PelvicTestScreen(
                         modifier = Modifier.size(220.dp),
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    if (lastHoldSec != null && holdSeconds > lastHoldSec) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            repeat(3) {
-                                Icon(
-                                    imageVector = Icons.Filled.Star,
-                                    contentDescription = null,
-                                    tint = Aurora.Mint,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                    }
                     PrimaryText(
                         when {
                             holdSeconds == 0 ->
@@ -1163,6 +1128,7 @@ fun PelvicTestScreen(
                                 imageVector = Icons.Filled.Check,
                                 contentDescription = null,
                                 tint = Aurora.Mint,
+                                modifier = Modifier.size(20.dp),
                             )
                             PrimaryText("Saved. See you next Sunday.")
                         }
@@ -1179,7 +1145,7 @@ fun PelvicTestScreen(
                     style = MaterialTheme.typography.titleSmall,
                     color = Aurora.TextPrimary,
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 MutedText(
                     "Stop if anything hurts. Don't bear down or hold your " +
                         "breath, and let your stomach, buttocks and thighs stay " +
@@ -1269,15 +1235,15 @@ fun FindMuscleScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 muscleSteps.indices.forEach { index ->
                     Box(
                         modifier = Modifier
-                            .width(if (index == step) 28.dp else 14.dp)
-                            .height(6.dp)
+                            .width(if (index == step) 24.dp else 8.dp)
+                            .height(8.dp)
                             .clip(RoundedCornerShape(50))
                             .background(
-                                if (index <= step) Aurora.Mint else Aurora.GlassBorder,
+                                if (index <= step) Aurora.Teal else Aurora.HairlineStrong,
                             ),
                     )
                 }
@@ -1290,7 +1256,7 @@ fun FindMuscleScreen(
                 // real lift-vs-push picture above the guide steps. Any
                 // playback failure falls back to the orb card below.
                 BundledFindMuscleVideo(onError = { videoFailed = true })
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 MutedText(
                     "Watch the lift — up and in, then a full release. " +
                         "Stomach, buttocks and thighs stay soft.",
@@ -1323,7 +1289,7 @@ fun FindMuscleScreen(
                 color = Aurora.TextPrimary,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             PrimaryText(current.body, center = true)
 
             Spacer(modifier = Modifier.height(28.dp))
@@ -1333,7 +1299,7 @@ fun FindMuscleScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (!isLast) {
                     GlassChip(text = "I can feel it", onClick = onDone)
                 }
@@ -1405,7 +1371,7 @@ private fun BundledFindMuscleVideo(onError: () -> Unit) {
         }
     }
 
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(20.dp)
     Box(
         modifier = Modifier
             .width(196.dp)

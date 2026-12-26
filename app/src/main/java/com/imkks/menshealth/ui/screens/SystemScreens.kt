@@ -2,6 +2,7 @@ package com.imkks.menshealth.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,7 +23,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -76,7 +82,7 @@ import kotlinx.coroutines.withContext
 
 @Composable
 private fun SystemScaffold(content: @Composable () -> Unit) {
-    AuroraCanvas {
+    AuroraCanvas(intensity = 0.55f) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -114,10 +120,10 @@ private fun SystemSwitchRow(
                 style = MaterialTheme.typography.titleMedium,
                 color = Aurora.TextPrimary,
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             SystemMuted(subtitle)
         }
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(16.dp))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
@@ -143,7 +149,7 @@ private fun SystemNavRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -151,13 +157,70 @@ private fun SystemNavRow(
                 style = MaterialTheme.typography.titleMedium,
                 color = Aurora.TextPrimary,
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             SystemMuted(subtitle)
         }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = Aurora.TextMuted,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@Composable
+private fun SystemDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(Aurora.Hairline),
+    )
+}
+
+/**
+ * Level ring: arc is exactly level / total levels, labelled as such in
+ * the column beside it — no sweep pretending to measure progress
+ * within the level (that gate lives in Why this plan).
+ */
+@Composable
+private fun LevelRing(level: Int, totalLevels: Int) {
+    Box(
+        modifier = Modifier
+            .size(88.dp)
+            .semantics {
+                contentDescription = "Level $level of $totalLevels"
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.size(88.dp)) {
+            val stroke = 6.dp.toPx()
+            val inset = stroke / 2f
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            drawArc(
+                color = Aurora.Hairline,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = stroke),
+            )
+            drawArc(
+                color = Aurora.Teal,
+                startAngle = -90f,
+                sweepAngle = 360f * level.coerceIn(0, totalLevels) / totalLevels,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = stroke),
+            )
+        }
         Text(
-            text = "›",
+            text = "L$level",
             style = MaterialTheme.typography.headlineSmall,
-            color = Aurora.Mint,
+            color = Aurora.TextPrimary,
         )
     }
 }
@@ -172,7 +235,7 @@ private fun ChipRows(
 ) {
     labels.chunked(perRow).forEach { rowLabels ->
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(vertical = 4.dp),
         ) {
             rowLabels.forEach { label ->
@@ -243,9 +306,9 @@ fun WhyThisPlanDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(460.dp),
+                    .heightIn(max = 520.dp),
             ) {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item {
                         SystemMuted(
                             "Your plan is built on this phone from your answers " +
@@ -273,7 +336,8 @@ fun WhyThisPlanDialog(
                         Spacer(modifier = Modifier.height(4.dp))
                         SystemMuted(
                             "Goal: ${profile.goal.label} · " +
-                                "${profile.sessionsPerDay} session(s) a day · " +
+                                "${profile.sessionsPerDay} " +
+                                (if (profile.sessionsPerDay == 1) "session" else "sessions") + " a day · " +
                                 "anchor: ${profile.anchor.label.lowercase()} " +
                                 "(${formatMinuteOfDay(profile.anchorMinuteOfDay)})",
                         )
@@ -305,22 +369,19 @@ fun WhyThisPlanDialog(
                             style = MaterialTheme.typography.titleMedium,
                             color = Aurora.TextPrimary,
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         PlanEngine.prescriptions.forEach { p ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 3.dp),
+                                    .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "L${p.level} ${p.name}",
+                                    text = "L${p.level} ${p.name}" +
+                                        if (p.level == profile.level) " · you" else "",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = if (p.level == profile.level) {
-                                        Aurora.Mint
-                                    } else {
-                                        Aurora.TextPrimary
-                                    },
+                                    color = Aurora.TextPrimary,
                                     modifier = Modifier.weight(1f),
                                 )
                                 SystemMuted(
@@ -346,14 +407,31 @@ fun WhyThisPlanDialog(
                             color = Aurora.TextPrimary,
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        SystemMuted(
-                            "• Last session hard or unfinished → holds 1s shorter.\n" +
-                                "• Three easy sessions in a row → holds 1s longer.\n" +
-                                "• Three or more days away → gentler re-entry " +
-                                "(fewer reps, holds 1s shorter).\n" +
-                                "• Discomfort or pain → stop; that is information " +
+                        listOf(
+                            "Last session hard or unfinished → holds 1s shorter.",
+                            "Three easy sessions in a row → holds 1s longer.",
+                            "Three or more days away → gentler re-entry " +
+                                "(fewer reps, holds 1s shorter).",
+                            "Discomfort or pain → stop; that is information " +
                                 "for a clinician, not a dose to push through.",
-                        )
+                        ).forEach { rule ->
+                            Row(modifier = Modifier.padding(vertical = 4.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 8.dp)
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(Aurora.Teal),
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = rule,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Aurora.TextMuted,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
                     }
                     item {
                         Text(
@@ -367,7 +445,7 @@ fun WhyThisPlanDialog(
                                 "You are on the top level. The plan keeps " +
                                     "adapting holds to how sessions feel."
                             } else {
-                                "Level ${requirement.toLevel} unlocks after " +
+                                "Level ${requirement.toLevel} opens after " +
                                     "${requirement.sessionsRequired} completed " +
                                     "sessions at this level over at least " +
                                     "${requirement.distinctDaysRequired} distinct " +
@@ -383,7 +461,7 @@ fun WhyThisPlanDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Got it", color = Aurora.Mint) }
+            TextButton(onClick = onDismiss) { Text("Got it", color = Aurora.TextPrimary) }
         },
         containerColor = Aurora.Deep,
         titleContentColor = Aurora.TextPrimary,
@@ -430,17 +508,12 @@ fun SettingsHomeScreen(
         Entrance(index = 0) {
         GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RitualOrb(
-                    score = profile.level * 20,
-                    label = "L${profile.level}",
-                    sublabel = levelName,
-                    size = 104.dp,
-                    contentDescription = "Level ${profile.level}, $levelName",
+                LevelRing(
+                    level = profile.level,
+                    totalLevels = PlanEngine.prescriptions.size,
                 )
-                Spacer(modifier = Modifier.width(18.dp))
+                Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    RitualEyebrow("Your ritual")
-                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = profile.goal.label,
                         style = MaterialTheme.typography.headlineMedium,
@@ -453,8 +526,10 @@ fun SettingsHomeScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     SystemMuted(
-                        "${profile.sessionsPerDay} sessions a day · " +
-                            "Level ${profile.level} $levelName",
+                        "${profile.sessionsPerDay} " +
+                            "${if (profile.sessionsPerDay == 1) "session" else "sessions"} " +
+                            "a day · Level ${profile.level} of " +
+                            "${PlanEngine.prescriptions.size} · $levelName",
                     )
                 }
             }
@@ -466,7 +541,7 @@ fun SettingsHomeScreen(
                 selectedIndex = Goal.entries.indexOf(profile.goal),
                 onSelect = { onProfileChange(profile.copy(goal = Goal.entries[it])) },
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             SystemNavRow(
                 title = "Why this plan?",
                 subtitle = "Prescription table, your inputs, adaptation rules",
@@ -476,6 +551,8 @@ fun SettingsHomeScreen(
         }
 
         GlassCard(modifier = Modifier.fillMaxWidth()) {
+            SectionTitle("Player & reminders")
+            Spacer(modifier = Modifier.height(8.dp))
             SystemNavRow(
                 title = "Reminders",
                 subtitle = "${profile.anchor.label} · " +
@@ -483,7 +560,7 @@ fun SettingsHomeScreen(
                     if (profile.remindersEnabled) "" else " · off",
                 onClick = onOpenReminders,
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = "Player cues",
                 style = MaterialTheme.typography.titleMedium,
@@ -497,7 +574,7 @@ fun SettingsHomeScreen(
                 selectedIndex = CueMode.entries.indexOf(profile.cueMode),
                 onSelect = { onProfileChange(profile.copy(cueMode = CueMode.entries[it])) },
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             SystemSwitchRow(
                 title = "Discreet notifications",
                 subtitle = "No health words on the lock screen",
@@ -506,21 +583,37 @@ fun SettingsHomeScreen(
                     onProfileChange(profile.copy(discreetNotifications = it))
                 },
             )
-            Spacer(modifier = Modifier.height(14.dp))
+        }
+
+        GlassCard(modifier = Modifier.fillMaxWidth()) {
+            SectionTitle("Appearance")
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "Theme",
                 style = MaterialTheme.typography.titleMedium,
                 color = Aurora.TextPrimary,
             )
             Spacer(modifier = Modifier.height(8.dp))
+            // Honest control: light/system only restyle Material
+            // components while the canvas stays dark, so they are not
+            // offered until a light theme actually ships. A stored
+            // light/system value shows no chip selected; tapping Dark
+            // is the way back.
             ChipRows(
-                labels = listOf("Dark", "Light", "System"),
-                selectedIndex = ThemeMode.entries.indexOf(profile.themeMode),
-                onSelect = {
-                    onProfileChange(profile.copy(themeMode = ThemeMode.entries[it]))
-                },
+                labels = listOf("Dark"),
+                selectedIndex = if (profile.themeMode == ThemeMode.DARK) 0 else -1,
+                onSelect = { onProfileChange(profile.copy(themeMode = ThemeMode.DARK)) },
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+            SystemMuted(
+                "Dark only for now. A light theme is not finished, " +
+                    "so it is not offered here.",
+            )
+        }
+
+        GlassCard(modifier = Modifier.fillMaxWidth()) {
+            SectionTitle("Data")
+            Spacer(modifier = Modifier.height(8.dp))
             SystemSwitchRow(
                 title = "Wi-Fi only downloads",
                 subtitle = "Library media never uses mobile data",
@@ -529,12 +622,14 @@ fun SettingsHomeScreen(
                     onProfileChange(profile.copy(wifiOnlyDownloads = it))
                 },
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+            SystemDivider()
             SystemNavRow(
                 title = "Downloads & storage",
                 subtitle = "Library packs on this phone",
                 onClick = onOpenDownloads,
             )
+            SystemDivider()
             SystemNavRow(
                 title = "Backup & export",
                 subtitle = "Your data as a file you keep",
@@ -554,8 +649,8 @@ fun SettingsHomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(50))
-                .border(1.dp, Aurora.GlassBorder, RoundedCornerShape(50))
+                .clip(RoundedCornerShape(16.dp))
+                .border(1.dp, Aurora.GlassBorder, RoundedCornerShape(16.dp))
                 .clickable { confirmReset = true }
                 .padding(vertical = 16.dp),
             contentAlignment = Alignment.Center,
@@ -563,37 +658,18 @@ fun SettingsHomeScreen(
             Text(
                 text = "Reset progress",
                 style = MaterialTheme.typography.titleMedium,
-                color = Aurora.TextMuted,
+                color = Aurora.Danger,
             )
         }
 
-        GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(Aurora.Teal.copy(alpha = 0.22f))
-                        .border(1.dp, Aurora.Teal.copy(alpha = 0.6f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Lock,
-                        contentDescription = null,
-                        tint = Aurora.Mint,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Private by design",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Aurora.TextPrimary,
-                    )
-                    SystemMuted("Men's Health · Offline · No account")
-                }
-            }
+        GlassCard(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = "Your data stays on this phone",
+                style = MaterialTheme.typography.titleLarge,
+                color = Aurora.TextPrimary,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            SystemMuted("Men's Health · Offline · No account")
             Spacer(modifier = Modifier.height(12.dp))
             ProofLine("Your training, tests and check-ins never leave this phone")
             Spacer(modifier = Modifier.height(8.dp))
@@ -638,7 +714,7 @@ fun SettingsHomeScreen(
                             onReset()
                         }
                     },
-                ) { Text("Reset", color = Aurora.Mint) }
+                ) { Text("Reset", color = Aurora.Danger) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmReset = false }) {
@@ -674,7 +750,7 @@ fun SettingsHomeScreen(
                             onProfileChange(profile.copy(level = 1))
                         }
                     },
-                ) { Text("Restart plan", color = Aurora.Mint) }
+                ) { Text("Restart plan", color = Aurora.TextPrimary) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmRestart = false }) {
@@ -742,13 +818,13 @@ fun ReminderSetupScreen(
         )
 
         if (!notificationsGranted) {
-            GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = "Notifications are off for this app",
                     style = MaterialTheme.typography.titleMedium,
                     color = Aurora.TextPrimary,
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 SystemMuted(
                     "Reminders can't arrive until notifications are allowed " +
                         "in system Settings — everything else works exactly " +
@@ -771,7 +847,7 @@ fun ReminderSetupScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = Aurora.TextPrimary,
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 SystemMuted(
                     "Exact-alarm access is off, so your nudge arrives near " +
                         "your anchor instead of right on it. Allow exact " +
@@ -788,7 +864,7 @@ fun ReminderSetupScreen(
             }
         }
 
-        GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+        GlassCard(modifier = Modifier.fillMaxWidth()) {
             SystemSwitchRow(
                 title = "Reminders on",
                 subtitle = "A nudge at your anchor moment",
@@ -799,7 +875,7 @@ fun ReminderSetupScreen(
             SectionTitle("After what?")
             Spacer(modifier = Modifier.height(4.dp))
             SystemMuted("Attach training to something you already do.")
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             ChipRows(
                 labels = Anchor.entries.map { it.label },
                 selectedIndex = Anchor.entries.indexOf(profile.anchor),
@@ -814,7 +890,7 @@ fun ReminderSetupScreen(
                     )
                 },
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             MinuteStepper(
                 label = "Reminder time",
                 minuteOfDay = profile.anchorMinuteOfDay,
@@ -824,7 +900,7 @@ fun ReminderSetupScreen(
 
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             SectionTitle("Days")
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
@@ -889,7 +965,7 @@ fun ReminderSetupScreen(
                     "quiet hours. With your session nudges, the most this " +
                     "app will ever send is three notifications a day.",
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             SystemSwitchRow(
                 title = "Daily tip",
                 subtitle = "One short read, about 3 hours after your anchor",
@@ -899,7 +975,7 @@ fun ReminderSetupScreen(
                     ReminderScheduler.setExtraReminders(context, it, extraRetest)
                 },
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             SystemSwitchRow(
                 title = "Weekly retest",
                 subtitle = "Sunday check-in at your anchor, only when a " +
@@ -911,7 +987,7 @@ fun ReminderSetupScreen(
                 },
             )
             if (!profile.remindersEnabled && (extraTip || extraRetest)) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 SystemMuted(
                     "Reminders are off above, so extras won't arrive " +
                         "until you turn them back on.",
@@ -929,13 +1005,13 @@ fun ReminderSetupScreen(
                 minuteOfDay = profile.quietStartMinute,
                 onChange = { onProfileChange(profile.copy(quietStartMinute = it)) },
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             MinuteStepper(
                 label = "Quiet until",
                 minuteOfDay = profile.quietEndMinute,
                 onChange = { onProfileChange(profile.copy(quietEndMinute = it)) },
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             SystemSwitchRow(
                 title = "Discreet notifications",
                 subtitle = "Neutral title and text on the lock screen",
@@ -954,27 +1030,29 @@ fun ReminderSetupScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(Aurora.Deep)
-                    .border(1.dp, Aurora.GlassBorder, RoundedCornerShape(20.dp))
+                    .border(1.dp, Aurora.GlassBorder, RoundedCornerShape(12.dp))
                     .padding(16.dp),
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        // App mark in the preview: the ring, not a
+                        // letter avatar.
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
-                                .clip(CircleShape)
-                                .background(Aurora.Teal),
+                                .border(3.dp, Aurora.Teal, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                text = "M",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Aurora.Ink,
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(Aurora.Mint),
                             )
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = if (profile.discreetNotifications) {
@@ -1006,14 +1084,31 @@ fun ReminderSetupScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GlassChip(text = "Start")
-                        GlassChip(text = "60s")
-                        GlassChip(text = "Rest")
+                    // Preview actions are a picture of buttons, not
+                    // buttons: quiet outlined labels, nothing tappable.
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Start", "60s", "Rest").forEach { label ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .border(
+                                        1.dp,
+                                        Aurora.GlassBorder,
+                                        RoundedCornerShape(12.dp),
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Aurora.TextMuted,
+                                )
+                            }
+                        }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             SystemMuted(
                 if (profile.discreetNotifications) {
                     "Discreet is on: nothing on the lock screen says what this is."
@@ -1043,7 +1138,7 @@ private fun MinuteStepper(
             Text(
                 text = formatMinuteOfDay(minuteOfDay),
                 style = MaterialTheme.typography.headlineSmall,
-                color = Aurora.Mint,
+                color = Aurora.TextPrimary,
             )
         }
         GlassChip(text = "−1h", onClick = { onChange(shifted(-60)) })
@@ -1119,7 +1214,7 @@ fun BackupScreen(
             status = read.fold(
                 onSuccess = { text ->
                     onImport(text).fold(
-                        onSuccess = { "Backup restored. Welcome back." },
+                        onSuccess = { "Backup restored." },
                         onFailure = {
                             "That file was not restored: " +
                                 (it.message ?: "it is not a valid backup") +
@@ -1138,9 +1233,9 @@ fun BackupScreen(
             subtitle = "No account, no upload — a file you keep",
             onBack = onBack,
         )
-        GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+        GlassCard(modifier = Modifier.fillMaxWidth()) {
             SectionTitle("What's included")
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             listOf(
                 "Profile, goal, anchor and settings",
                 "Sessions, streaks and rest days",
@@ -1150,22 +1245,23 @@ fun BackupScreen(
             ).forEach { line ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(vertical = 3.dp),
+                    modifier = Modifier.padding(vertical = 4.dp),
                 ) {
-                    Text(
-                        text = "✓",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Aurora.Mint,
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = Aurora.Teal,
+                        modifier = Modifier.size(18.dp),
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = line,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = Aurora.TextPrimary,
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             SystemMuted(
                 "Downloaded media is not included — it re-downloads from the " +
                     "library. Importing replaces current data only after the " +
@@ -1212,7 +1308,7 @@ fun BackupScreen(
                 style = MaterialTheme.typography.titleMedium,
                 color = Aurora.TextPrimary,
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             SystemMuted("Restore from a backup file you exported earlier")
         }
         if (status != null) {

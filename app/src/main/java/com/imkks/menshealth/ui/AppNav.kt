@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -25,8 +25,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -100,11 +101,12 @@ import kotlinx.coroutines.launch
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
+// One meaning per icon, matching the label: home, training, reading, trend.
 private val tabs = listOf(
-    Tab("today", "Today", Icons.Filled.DateRange),
-    Tab("train", "Train", Icons.Filled.Home),
-    Tab("library", "Library", Icons.AutoMirrored.Filled.List),
-    Tab("progress", "Progress", Icons.Filled.Star),
+    Tab("today", "Today", Icons.Filled.Home),
+    Tab("train", "Train", Icons.Filled.FitnessCenter),
+    Tab("library", "Library", Icons.Filled.MenuBook),
+    Tab("progress", "Progress", Icons.Filled.ShowChart),
 )
 
 @Composable
@@ -297,19 +299,27 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
         containerColor = Aurora.Ink,
         bottomBar = {
             if (showTabs) {
-                NavigationBar(containerColor = Color(0xE608141F)) {
+                NavigationBar(containerColor = Aurora.InkRaised) {
                     tabs.forEach { tab ->
                         NavigationBarItem(
                             selected = route == tab.route,
                             onClick = { goTab(tab.route) },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            icon = {
+                                Icon(
+                                    tab.icon,
+                                    contentDescription = tab.label,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            },
                             label = { Text(tab.label) },
                             colors = NavigationBarItemDefaults.colors(
+                                // Accent once: selected icon. Label stays
+                                // a text role; indicator is teal at 20%.
                                 selectedIconColor = Aurora.Teal,
-                                selectedTextColor = Aurora.Teal,
+                                selectedTextColor = Aurora.TextPrimary,
                                 unselectedIconColor = Aurora.TextMuted,
                                 unselectedTextColor = Aurora.TextMuted,
-                                indicatorColor = Color(0x332DD4BF),
+                                indicatorColor = Aurora.Teal.copy(alpha = 0.2f),
                             ),
                         )
                     }

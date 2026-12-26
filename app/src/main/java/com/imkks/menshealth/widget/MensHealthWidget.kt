@@ -2,13 +2,19 @@ package com.imkks.menshealth.widget
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas as AndroidCanvas
+import android.graphics.Paint
+import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.GlanceModifier
-import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.ActionCallback
@@ -28,6 +34,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -121,14 +128,48 @@ class MensHealthWidget(private val discreetVariant: Boolean) : GlanceAppWidget()
     }
 }
 
-// Aurora palette as plain colors (Glance has no Compose theme here by design:
-// glance-material3 theming is avoided to keep the widget surface predictable).
-private val WidgetInk = Color(0xFF0A1B2E)
+// Aurora palette mirrored as plain colors: Glance has no Compose theme
+// here by design (glance-material3 theming is avoided to keep the widget
+// surface predictable), so these hexes must be kept in sync with
+// ui/theme/Theme.kt by hand. Ink canvas, current TextMuted (#C2D6D6 —
+// the old #9FB4B5 failed contrast over bright blooms), hairline track.
+private val WidgetInk = Color(0xFF050B14)
 private val WidgetTeal = Color(0xFF14B8A6)
 private val WidgetMint = Color(0xFF6EE7C8)
 private val WidgetText = Color(0xFFF2F7F5)
-private val WidgetMuted = Color(0xFF9FB4B5)
-private val WidgetTrack = Color(0x33FFFFFF)
+private val WidgetMuted = Color(0xFFC2D6D6)
+private val WidgetTrack = Color(0x14FFFFFF)
+
+/**
+ * The signature breathing ring, miniaturised for the home screen: arc is
+ * exactly weekDone/weekTotal (the figure beside it says the same), mint
+ * on a hairline track. Glance has no Canvas, so the ring is drawn to a
+ * bitmap once per update.
+ */
+private fun weekRingBitmap(weekDone: Int, weekTotal: Int): Bitmap {
+    val px = 192
+    val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    val canvas = AndroidCanvas(bitmap)
+    val stroke = px * 0.09f
+    val inset = stroke / 2f + 2f
+    val bounds = RectF(inset, inset, px - inset, px - inset)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = stroke
+        strokeCap = Paint.Cap.ROUND
+    }
+    paint.color = WidgetTrack.toArgb()
+    canvas.drawArc(bounds, -90f, 360f, false, paint)
+    if (weekDone > 0) {
+        paint.color = WidgetMint.toArgb()
+        canvas.drawArc(
+            bounds, -90f,
+            360f * weekDone.coerceIn(0, weekTotal) / weekTotal,
+            false, paint,
+        )
+    }
+    return bitmap
+}
 
 @Composable
 private fun WidgetContent(
@@ -137,12 +178,11 @@ private fun WidgetContent(
     nextLabel: String,
     discreet: Boolean,
 ) {
-    val size = LocalSize.current
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(ColorProvider(WidgetInk))
-            .cornerRadius(24.dp)
+            .cornerRadius(20.dp)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -150,69 +190,56 @@ private fun WidgetContent(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Image(
+                provider = ImageProvider(weekRingBitmap(weekDone, weekTotal)),
+                contentDescription = null,
+                modifier = GlanceModifier.size(60.dp),
+            )
+            Spacer(modifier = GlanceModifier.width(12.dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
                     text = "$weekDone/$weekTotal",
                     style = TextStyle(
                         color = ColorProvider(WidgetText),
                         fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
+                        // Glance has no SemiBold; Medium is its cap.
+                        fontWeight = FontWeight.Medium,
                     ),
                 )
                 Text(
                     text = if (discreet) "this week" else "days this week",
                     style = TextStyle(
                         color = ColorProvider(WidgetMuted),
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                     ),
                 )
             }
-            // Start button: whole pill is the deep link.
+            // Start button: whole surface is the deep link. Teal fill
+            // is the one bright element; the ring carries mint.
             Box(
                 modifier = GlanceModifier
                     .background(ColorProvider(WidgetTeal))
-                    .cornerRadius(50.dp)
+                    .cornerRadius(16.dp)
                     .clickable(actionRunCallback<StartSessionAction>())
-                    .padding(horizontal = 22.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "Start",
                     style = TextStyle(
                         color = ColorProvider(WidgetInk),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
                     ),
                 )
             }
         }
         Spacer(modifier = GlanceModifier.height(12.dp))
-        // Week progress bar sized from the real widget width.
-        val trackWidth = (size.width - 32.dp).coerceAtLeast(40.dp)
-        val fillWidth = trackWidth * (weekDone.toFloat() / weekTotal.toFloat())
-        Box(
-            modifier = GlanceModifier
-                .width(trackWidth)
-                .height(8.dp)
-                .background(ColorProvider(WidgetTrack))
-                .cornerRadius(50.dp),
-        ) {
-            if (weekDone > 0) {
-                Box(
-                    modifier = GlanceModifier
-                        .width(fillWidth.coerceAtLeast(8.dp))
-                        .height(8.dp)
-                        .background(ColorProvider(WidgetMint))
-                        .cornerRadius(50.dp),
-                ) {}
-            }
-        }
-        Spacer(modifier = GlanceModifier.height(10.dp))
         Text(
             text = if (discreet) discreetLabel(nextLabel) else nextLabel,
             style = TextStyle(
                 color = ColorProvider(WidgetMuted),
-                fontSize = 13.sp,
+                fontSize = 14.sp,
             ),
             maxLines = 1,
         )

@@ -20,8 +20,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -38,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -54,11 +64,15 @@ import com.imkks.menshealth.domain.CalculatorResult
 import com.imkks.menshealth.domain.CalculatorResultRecord
 import com.imkks.menshealth.domain.CalculatorTone
 import com.imkks.menshealth.ui.components.AuroraCanvas
+import com.imkks.menshealth.ui.components.AuroraProgressBar
+import com.imkks.menshealth.ui.components.EmptyState
 import com.imkks.menshealth.ui.components.GlassCard
 import com.imkks.menshealth.ui.components.PrimaryCta
 import com.imkks.menshealth.ui.components.ScreenHeader
+import com.imkks.menshealth.ui.components.SecondaryCta
 import com.imkks.menshealth.ui.components.SectionTitle
 import com.imkks.menshealth.ui.theme.Aurora
+import com.imkks.menshealth.ui.theme.AuroraRadius
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -77,17 +91,27 @@ import kotlin.math.roundToInt
  * a clinical finding; tier wording comes from the seed verbatim.
  */
 
-// Original tone_colours: good=green, neutral=slate, warn=amber, alert=red.
-// NOTE: warn amber duplicates Aurora.Amber (streak-only per Components.kt);
-// kept local here so design can retune without touching the streak pill.
-private val ToneWarn = Color(0xFFF5B544)
-private val ToneAlert = Color(0xFFFF8A7A)
-
+// Semantic tones from the shared tokens (no local colour duplicates):
+// good = aurora mint, warn = amber, alert = danger.
 private fun toneColor(tone: CalculatorTone): Color = when (tone) {
     CalculatorTone.GOOD -> Aurora.Mint
     CalculatorTone.NEUTRAL -> Aurora.TextMuted
-    CalculatorTone.WARN -> ToneWarn
-    CalculatorTone.ALERT -> ToneAlert
+    CalculatorTone.WARN -> Aurora.Amber
+    CalculatorTone.ALERT -> Aurora.Danger
+}
+
+/** One quiet glyph per check, so rows differ by meaning, not by gradient. */
+private fun calculatorIcon(slug: String): ImageVector = when (slug) {
+    "sperm-quality-estimator" -> Icons.Filled.Science
+    "testosterone-level-estimator" -> Icons.Filled.Bolt
+    "erectile-function-score" -> Icons.Filled.Favorite
+    "pelvic-floor-symptom-severity" -> Icons.Filled.MonitorHeart
+    "pelvic-floor-training-readiness" -> Icons.Filled.TrendingUp
+    "premature-ejaculation-screen" -> Icons.Filled.Timer
+    "bph-symptom-score" -> Icons.Filled.WaterDrop
+    "kegel-hold-time" -> Icons.Filled.Schedule
+    "pelvic-floor-strength-test" -> Icons.Filled.FitnessCenter
+    else -> Icons.Filled.MonitorHeart
 }
 
 @Composable
@@ -120,14 +144,36 @@ private fun DisclaimerText(disclaimer: String) {
 }
 
 @Composable
-private fun ToneChip(text: String, tone: CalculatorTone) {
+private fun ToneChip(text: String, tone: CalculatorTone, filled: Boolean = false) {
     val color = toneColor(tone)
+    if (!filled) {
+        // List rows: quiet dot + text, no pill competing with the row.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(color),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                color = color,
+            )
+        }
+        return
+    }
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(AuroraRadius.Pill))
             .background(color.copy(alpha = 0.16f))
-            .border(width = 1.dp, color = color.copy(alpha = 0.55f), shape = RoundedCornerShape(50))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .border(
+                width = 1.dp,
+                color = color.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(AuroraRadius.Pill),
+            )
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Text(
             text = text,
@@ -135,6 +181,16 @@ private fun ToneChip(text: String, tone: CalculatorTone) {
             color = color,
         )
     }
+}
+
+/** Sentence-case quiet label (shared eyebrow replacement for this lane). */
+@Composable
+private fun QuietLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = Aurora.TextMuted,
+    )
 }
 
 // -- List --------------------------------------------------------------------
@@ -160,13 +216,11 @@ fun CalculatorListScreen(
                         GradientArtTile(
                             icon = Icons.Filled.MonitorHeart,
                             seed = 11,
-                            modifier = Modifier.size(64.dp),
-                            iconSize = 32.dp,
+                            modifier = Modifier.size(56.dp),
+                            iconSize = 28.dp,
                         )
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            RitualEyebrow("Monthly check-in")
-                            Spacer(modifier = Modifier.height(6.dp))
                             val doneCount = history.map { it.slug }.toSet().size
                             Text(
                                 text = if (doneCount == 0) {
@@ -191,11 +245,18 @@ fun CalculatorListScreen(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     ProofLine("Results are stored only on this phone")
                 }
             }
             DisclaimerText(bundle.disclaimer)
+            if (bundle.calculators.isEmpty()) {
+                EmptyState(
+                    icon = Icons.Filled.MonitorHeart,
+                    title = "No checks available",
+                    body = "The check catalogue is not included in this build",
+                )
+            }
             bundle.calculators.forEach { calculator ->
                 val last = history
                     .filter { it.slug == calculator.slug }
@@ -203,35 +264,37 @@ fun CalculatorListScreen(
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { onOpen(calculator) },
+                    contentPadding = 16.dp,
+                    cornerRadius = AuroraRadius.Lg,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        GradientArtTile(
-                            icon = Icons.Filled.MonitorHeart,
-                            seed = calculator.slug.hashCode(),
-                            modifier = Modifier.size(56.dp),
-                            iconSize = 28.dp,
+                        Icon(
+                            imageVector = calculatorIcon(calculator.slug),
+                            contentDescription = null,
+                            tint = Aurora.TextMuted,
+                            modifier = Modifier.size(24.dp),
                         )
-                        Spacer(modifier = Modifier.width(14.dp))
+                        Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = calculator.name,
-                                style = MaterialTheme.typography.titleLarge,
+                                style = MaterialTheme.typography.titleMedium,
                                 color = Aurora.TextPrimary,
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = calculator.badge,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = Aurora.Mint,
+                                color = Aurora.TextMuted,
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = calculator.oneLineDescription,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Aurora.TextMuted,
                             )
                             if (last != null) {
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
                                 ToneChip(
                                     text = lastResultLabel(last),
                                     tone = last.tone,
@@ -239,10 +302,11 @@ fun CalculatorListScreen(
                             }
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "›",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = Aurora.Mint,
+                        Icon(
+                            imageVector = Icons.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = Aurora.TextMuted,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -315,6 +379,7 @@ fun CalculatorDetailScreen(
                         result = null
                         saved = false
                     },
+                    onDone = onBack,
                 )
             } else {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
@@ -323,43 +388,29 @@ fun CalculatorDetailScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = Aurora.TextMuted,
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     DisclaimerText(disclaimer)
                 }
 
                 val answered = spec.inputs.count { answers[it.id]?.isFinite() == true }
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        RitualEyebrow("Check-in")
-                        Spacer(modifier = Modifier.weight(1f))
                         Text(
                             text = "$answered of ${spec.inputs.size} answered",
                             style = MaterialTheme.typography.labelLarge,
                             color = Aurora.TextMuted,
                         )
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(Aurora.GlassFill),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(
-                                    if (spec.inputs.isEmpty()) {
-                                        0f
-                                    } else {
-                                        answered.toFloat() / spec.inputs.size
-                                    },
-                                )
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(Aurora.Mint),
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    AuroraProgressBar(
+                        progress = if (spec.inputs.isEmpty()) {
+                            0f
+                        } else {
+                            answered.toFloat() / spec.inputs.size
+                        },
+                        contentDescription =
+                            "$answered of ${spec.inputs.size} answered",
+                    )
                 }
 
                 spec.inputs.forEachIndexed { index, input ->
@@ -379,7 +430,7 @@ fun CalculatorDetailScreen(
                 )
                 if (!complete) {
                     Text(
-                        text = "Answer every question to see your result.",
+                        text = "Answer every question to see your result",
                         style = MaterialTheme.typography.bodySmall,
                         color = Aurora.TextMuted,
                         textAlign = TextAlign.Center,
@@ -401,11 +452,11 @@ private fun SourcesCard(calculator: Calculator) {
         Spacer(modifier = Modifier.height(8.dp))
         calculator.sources.forEach { source ->
             Text(
-                text = "• ${source.title} — ${source.author}",
+                text = "${source.title} — ${source.author}",
                 style = MaterialTheme.typography.bodySmall,
                 color = Aurora.TextMuted,
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }
@@ -421,7 +472,7 @@ private fun QuestionCard(
         Text(
             text = "Question ${index + 1}",
             style = MaterialTheme.typography.labelMedium,
-            color = Aurora.Mint,
+            color = Aurora.TextMuted,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -437,7 +488,7 @@ private fun QuestionCard(
                 color = Aurora.TextMuted,
             )
         }
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         when (input) {
             is CalculatorInput.Select -> Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -458,7 +509,7 @@ private fun QuestionCard(
 
 @Composable
 private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(AuroraRadius.Md)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -490,7 +541,7 @@ private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
                 tint = Aurora.Mint,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
     }
@@ -520,13 +571,13 @@ private fun SliderInput(
             Text(
                 text = formatSliderValue(value, input.unit),
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = if (answer != null) Aurora.TextPrimary else Aurora.TextMuted,
             )
             if (answer == null) {
                 Text(
                     text = "Move the slider to answer",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = Aurora.TextMuted,
                 )
             }
@@ -553,13 +604,13 @@ private fun SliderInput(
     Row(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = formatSliderValue(input.min, input.unit),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = Aurora.TextMuted,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = formatSliderValue(input.max, input.unit),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = Aurora.TextMuted,
         )
     }
@@ -610,12 +661,12 @@ private fun Scale5Input(answer: Double?, onAnswer: (Double) -> Unit) {
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 52.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(AuroraRadius.Md))
                     .background(if (selected) Aurora.Teal else Aurora.GlassFill)
                     .border(
                         width = 1.dp,
                         color = if (selected) Aurora.Mint else Aurora.GlassBorder,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(AuroraRadius.Md),
                     )
                     .semantics {
                         role = Role.RadioButton
@@ -627,23 +678,23 @@ private fun Scale5Input(answer: Double?, onAnswer: (Double) -> Unit) {
                 Text(
                     text = value.toString(),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = if (selected) Aurora.Ink else Aurora.TextPrimary,
                 )
             }
         }
     }
-    Spacer(modifier = Modifier.height(6.dp))
+    Spacer(modifier = Modifier.height(8.dp))
     Row(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = "Low",
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = Aurora.TextMuted,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = "High",
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = Aurora.TextMuted,
         )
     }
@@ -659,6 +710,7 @@ private fun CalculatorResultCard(
     history: List<CalculatorResultRecord>,
     todayEpochDay: Long,
     onRetake: () -> Unit,
+    onDone: (() -> Unit)? = null,
 ) {
     val record = CalculatorResultRecord.from(
         slug = calculator.slug,
@@ -671,7 +723,7 @@ private fun CalculatorResultCard(
     CalculatorStack {
         Entrance(index = 0) {
         GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
-            RitualEyebrow(calculator.spec.resultHeading ?: "Your result")
+            QuietLabel(calculator.spec.resultHeading ?: "Your result")
             Spacer(modifier = Modifier.height(12.dp))
             if (result.score != null && result.maxScore != null) {
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -680,17 +732,17 @@ private fun CalculatorResultCard(
                         style = MaterialTheme.typography.displaySmall,
                         color = toneColor(result.tone),
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "/ ${result.maxScore}",
                         style = MaterialTheme.typography.titleLarge,
                         color = Aurora.TextMuted,
-                        modifier = Modifier.padding(bottom = 6.dp),
+                        modifier = Modifier.padding(bottom = 4.dp),
                     )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
             }
-            ToneChip(text = result.tierName, tone = result.tone)
+            ToneChip(text = result.tierName, tone = result.tone, filled = true)
             result.bracketLabel?.let { bracket ->
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -706,7 +758,7 @@ private fun CalculatorResultCard(
                 color = Aurora.TextPrimary,
             )
             if (trend != null) {
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 val daysAgo = todayEpochDay - trend.previousEpochDay
                 val deltaText = when {
                     trend.delta > 0 -> "+${trend.delta}"
@@ -728,14 +780,16 @@ private fun CalculatorResultCard(
         if (result.recommendations.isNotEmpty()) {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 SectionTitle("What to do next")
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 result.recommendations.forEach { recommendation ->
                     Row {
-                        Text(
-                            text = "•  ",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Aurora.Mint,
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = Aurora.TextMuted,
+                            modifier = Modifier.size(20.dp),
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = recommendation,
                             style = MaterialTheme.typography.bodyMedium,
@@ -749,11 +803,24 @@ private fun CalculatorResultCard(
         }
 
         DisclaimerText(disclaimer)
-        PrimaryCta(
-            text = "Retake the test",
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onRetake,
-        )
+        if (onDone != null) {
+            PrimaryCta(
+                text = "Done",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onDone,
+            )
+            SecondaryCta(
+                text = "Retake the test",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onRetake,
+            )
+        } else {
+            PrimaryCta(
+                text = "Retake the test",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onRetake,
+            )
+        }
         if (calculator.sources.isNotEmpty()) {
             SourcesCard(calculator)
         }

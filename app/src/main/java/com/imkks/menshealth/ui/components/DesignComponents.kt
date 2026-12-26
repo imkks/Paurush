@@ -1,6 +1,8 @@
 package com.imkks.menshealth.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -86,7 +88,7 @@ fun HeroCard(
         shape = shape,
         clip = false,
         ambientColor = Aurora.Ink,
-        spotColor = Aurora.Teal.copy(alpha = 0.35f),
+        spotColor = Color.Black.copy(alpha = 0.4f),
     )
     if (onClick != null) heroModifier = heroModifier.pressScale(interactionSource)
     heroModifier = heroModifier
@@ -96,7 +98,7 @@ fun HeroCard(
     if (onClick != null) {
         heroModifier = heroModifier.clickable(
             interactionSource = interactionSource,
-            indication = ripple(color = Aurora.Mint),
+            indication = ripple(color = Color.White.copy(alpha = 0.12f)),
             role = Role.Button,
             onClick = onClick,
         )
@@ -107,8 +109,8 @@ fun HeroCard(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Aurora.Mint.copy(alpha = 0.34f),
-                        Aurora.Teal.copy(alpha = 0.14f),
+                        Aurora.Mint.copy(alpha = 0.24f),
+                        Aurora.Teal.copy(alpha = 0.10f),
                         Color.Transparent,
                     ),
                     center = Offset(size.width * 0.88f, size.height * 0.05f),
@@ -116,18 +118,6 @@ fun HeroCard(
                 ),
                 radius = size.width * 0.75f,
                 center = Offset(size.width * 0.88f, size.height * 0.05f),
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Aurora.Teal.copy(alpha = 0.20f),
-                        Color.Transparent,
-                    ),
-                    center = Offset(size.width * 0.05f, size.height * 1.0f),
-                    radius = size.width * 0.65f,
-                ),
-                radius = size.width * 0.65f,
-                center = Offset(size.width * 0.05f, size.height * 1.0f),
             )
         }
         GlassTopHighlight(horizontalInset = 36.dp)
@@ -140,7 +130,7 @@ fun HeroCard(
 
 /**
  * Progress ring: hairline track, teal-to-mint sweep with rounded caps and a
- * soft end-cap glow dot, animated on the Aurora curve (snaps under reduced
+ * animated on the Aurora curve (snaps under reduced
  * motion). [label]/[sublabel] centre inside; pass real values only.
  */
 @Composable
@@ -199,25 +189,6 @@ fun ProgressRing(
                     size = arcSize,
                     style = Stroke(width = stroke, cap = StrokeCap.Round),
                 )
-                // End-cap glow dot at the sweep head.
-                val angle = Math.toRadians(-90.0 + 360.0 * animated)
-                val radius = (canvasSize.minDimension - stroke) / 2f
-                val head = Offset(
-                    center.x + (radius * kotlin.math.cos(angle)).toFloat(),
-                    center.y + (radius * kotlin.math.sin(angle)).toFloat(),
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Aurora.MintSoft.copy(alpha = 0.85f),
-                            Color.Transparent,
-                        ),
-                        center = head,
-                        radius = stroke * 1.1f,
-                    ),
-                    radius = stroke * 1.1f,
-                    center = head,
-                )
             }
         }
         if (label != null || sublabel != null) {
@@ -261,9 +232,8 @@ fun AuroraProgressBar(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(AuroraRadius.Pill))
+            .clip(RoundedCornerShape(4.dp))
             .background(Aurora.GlassFillFaint)
-            .border(1.dp, Aurora.Hairline, RoundedCornerShape(AuroraRadius.Pill))
             .clearAndSetSemantics {
                 this.contentDescription = contentDescription
                     ?: "${(fraction * 100).toInt()} percent"
@@ -275,12 +245,8 @@ fun AuroraProgressBar(
                 modifier = Modifier
                     .fillMaxWidth(animated)
                     .height(height)
-                    .clip(RoundedCornerShape(AuroraRadius.Pill))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Aurora.Teal, Aurora.Mint),
-                        ),
-                    ),
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Aurora.Teal),
             )
         }
     }
@@ -307,7 +273,7 @@ fun SectionHeader(
 fun IconBadge(
     icon: ImageVector,
     modifier: Modifier = Modifier,
-    tint: Color = Aurora.Mint,
+    tint: Color = Aurora.TextMuted,
     size: Dp = 44.dp,
     accent: Boolean = false,
 ) {
@@ -327,7 +293,7 @@ fun IconBadge(
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(size * 0.5f),
+            modifier = Modifier.size(if (size >= 64.dp) 24.dp else 20.dp),
         )
     }
 }
@@ -350,7 +316,7 @@ fun GlassIconButton(
             .clip(CircleShape)
             .background(
                 if (selected) {
-                    Brush.horizontalGradient(listOf(Aurora.Teal, Aurora.Mint))
+                    Brush.verticalGradient(listOf(Aurora.Teal, Aurora.Teal))
                 } else {
                     glassBrush(strong = false)
                 },
@@ -367,7 +333,7 @@ fun GlassIconButton(
             }
             .clickable(
                 interactionSource = interactionSource,
-                indication = ripple(color = Aurora.Mint),
+                indication = ripple(color = Color.White.copy(alpha = 0.12f)),
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
@@ -376,7 +342,7 @@ fun GlassIconButton(
             imageVector = icon,
             contentDescription = null,
             tint = if (selected) Aurora.Ink else tint,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(24.dp),
         )
     }
 }
@@ -387,14 +353,14 @@ fun TagPill(
     text: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    tint: Color = Aurora.Mint,
+    tint: Color = Aurora.TextMuted,
 ) {
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(AuroraRadius.Pill))
             .background(Aurora.GlassFillFaint)
             .border(1.dp, Aurora.Hairline, RoundedCornerShape(AuroraRadius.Pill))
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -402,9 +368,9 @@ fun TagPill(
                 imageVector = icon,
                 contentDescription = null,
                 tint = tint,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(20.dp),
             )
-            Spacer(modifier = Modifier.width(5.dp))
+            Spacer(modifier = Modifier.width(4.dp))
         }
         Text(
             text = text,
@@ -433,7 +399,7 @@ fun EmptyState(
             .padding(horizontal = AuroraSpacing.Xl, vertical = AuroraSpacing.Xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconBadge(icon = icon, size = 72.dp, accent = true)
+        IconBadge(icon = icon, size = 72.dp)
         Spacer(modifier = Modifier.height(AuroraSpacing.Md))
         Text(
             text = title,
@@ -520,7 +486,7 @@ fun GlassListRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     icon: ImageVector? = null,
-    iconTint: Color = Aurora.Mint,
+    iconTint: Color = Aurora.TextMuted,
     trailingText: String? = null,
     showChevron: Boolean = false,
     onClick: (() -> Unit)? = null,
@@ -563,7 +529,7 @@ fun GlassListRow(
                 Text(
                     text = trailingText,
                     style = MaterialTheme.typography.titleMedium,
-                    color = Aurora.Mint,
+                    color = Aurora.TextPrimary,
                 )
             }
             if (showChevron) {
@@ -572,7 +538,7 @@ fun GlassListRow(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = Aurora.TextFaint,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
@@ -590,49 +556,54 @@ fun SegmentedControl(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(AuroraRadius.Pill)
+    // Nested radius: inner = outer (16) - trough padding (4) = 12.
+    val shape = RoundedCornerShape(AuroraRadius.Md)
+    val innerShape = RoundedCornerShape(AuroraRadius.Sm)
+    val reducedMotion = rememberReducedMotion()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(Aurora.GlassFillFaint)
-            .border(width = 1.dp, brush = glassBorderBrush(), shape = shape)
+            .border(width = 1.dp, color = Aurora.Hairline, shape = shape)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEachIndexed { index, option ->
             val selected = index == selectedIndex
-            val container by animateColorAsState(
-                targetValue = if (selected) Aurora.Teal else Color.Transparent,
-                animationSpec = tween(
+            val colorSpec: AnimationSpec<Color> = if (reducedMotion) {
+                snap()
+            } else {
+                tween(
                     durationMillis = AuroraMotion.StandardMs,
                     easing = AuroraMotion.Easing,
-                ),
+                )
+            }
+            val container by animateColorAsState(
+                targetValue = if (selected) Aurora.Teal else Color.Transparent,
+                animationSpec = colorSpec,
                 label = "segmentContainer",
             )
             val content by animateColorAsState(
                 targetValue = if (selected) Aurora.Ink else Aurora.TextMuted,
-                animationSpec = tween(
-                    durationMillis = AuroraMotion.StandardMs,
-                    easing = AuroraMotion.Easing,
-                ),
+                animationSpec = colorSpec,
                 label = "segmentContent",
             )
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 44.dp)
-                    .clip(shape)
+                    .clip(innerShape)
                     .background(container)
                     .semantics {
                         role = Role.Button
                         this.selected = selected
                     }
                     .clickable(
-                        indication = ripple(color = Aurora.Mint),
+                        indication = ripple(color = Color.White.copy(alpha = 0.12f)),
                         interactionSource = remember { MutableInteractionSource() },
                     ) { onSelect(index) }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -647,21 +618,13 @@ fun SegmentedControl(
     }
 }
 
-/** Hairline divider that fades at both edges instead of cutting the glass. */
+/** Quiet hairline divider. */
 @Composable
 fun AuroraDivider(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(1.dp)
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Aurora.HairlineStrong,
-                        Color.Transparent,
-                    ),
-                ),
-            ),
+            .background(Aurora.Hairline),
     )
 }

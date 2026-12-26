@@ -65,18 +65,18 @@ object Aurora {
 
     // ---- Glass depth layers (white alpha over the aurora canvas) ----
     val GlassFillFaint = Color(0x0FFFFFFF)   // 6%  — inset wells, tracks
-    val GlassFill = Color(0x1FFFFFFF)        // 12% — standard card
-    val GlassStrongFill = Color(0x33FFFFFF)  // 20% — selected / raised card
-    val GlassHeroFill = Color(0x40FFFFFF)    // 25% — hero moment only
-    /** Top-light sheen stops for glass gradients (light falls from above). */
-    val GlassSheenTop = Color(0x2EFFFFFF)    // 18%
-    val GlassSheenBottom = Color(0x0AFFFFFF) // 4%
+    val GlassFill = Color(0x14FFFFFF)        // 8%  — standard card, flat
+    val GlassStrongFill = Color(0x24FFFFFF)  // 14% — selected / raised card
+    val GlassHeroFill = Color(0x2EFFFFFF)    // 18% — hero moment only
+    /** Top-light sheen stops, hero surfaces only (light falls from above). */
+    val GlassSheenTop = Color(0x1AFFFFFF)    // 10%
+    val GlassSheenBottom = Color(0x05FFFFFF) // 2%
 
-    // ---- Hairlines ----
-    val Hairline = Color(0x24FFFFFF)         // 14% — quiet divider / track
-    val HairlineStrong = Color(0x40FFFFFF)   // 25% — card edge (was GlassBorder)
+    // ---- Hairlines (quiet: 8% divider, 12% card edge) ----
+    val Hairline = Color(0x14FFFFFF)         // 8%  — quiet divider / track
+    val HairlineStrong = Color(0x1FFFFFFF)   // 12% — card edge (was GlassBorder)
     val GlassBorder = HairlineStrong         // legacy name, kept source-compatible
-    val HairlineMint = Color(0x736EE7C8)     // mint at 45% — selected / hero edge
+    val HairlineMint = Color(0x526EE7C8)     // mint at 32% — selected / hero edge
 
     val Scrim = Color(0x8C02060C)            // modal dim over aurora
 }
@@ -87,9 +87,10 @@ object AuroraRadius {
     val Sm: Dp = 12.dp     // inset wells, icon badges (squircle-ish)
     val Md: Dp = 16.dp     // list rows, stat tiles' inner elements
     val Lg: Dp = 20.dp     // stat tiles, compact cards
-    val Xl: Dp = 26.dp     // standard glass card
-    val Hero: Dp = 32.dp   // hero moment
-    val Pill: Dp = 999.dp  // chips, CTAs, segmented control
+    val Xl: Dp = 20.dp     // standard glass card
+    val Hero: Dp = 24.dp   // hero moment
+    val Cta: Dp = 16.dp    // primary/secondary actions (not pills)
+    val Pill: Dp = 999.dp  // chips only
 }
 
 /** 4dp-grid spacing. Inside a group < between groups < between sections. */
@@ -113,15 +114,16 @@ object AuroraSpacing {
 
 /** Soft neutral shadows; depth on dark is mostly surface steps + hairlines. */
 object AuroraElevation {
-    val Card: Dp = 10.dp
-    val Hero: Dp = 18.dp
-    val Cta: Dp = 8.dp
-    val Chip: Dp = 4.dp
+    // Dark depth is surface step + hairline; shadow only on hero + CTA.
+    val Card: Dp = 0.dp
+    val Hero: Dp = 8.dp
+    val Cta: Dp = 4.dp
+    val Chip: Dp = 0.dp
 }
 
 /**
  * Motion language: one easing curve, four durations, no loops, no bounce.
- * Entrance = short fade + 18dp rise, staggered by [StaggerMs] per item.
+ * Entrance = short fade + 12dp rise, staggered by [StaggerMs] per item.
  * Press = tiny scale-down. Everything honours reduced motion (animator
  * duration scale == 0) via the helpers in ui/components/Motion.kt.
  */
@@ -134,7 +136,7 @@ object AuroraMotion {
     const val StaggerMs = 45
     const val MaxStaggerItems = 8
     const val PressScale = 0.97f
-    const val EntranceRiseDp = 18f
+    const val EntranceRiseDp = 12f
 
     /** Emphasised-decelerate: fast start, long gentle settle. The one curve. */
     val Easing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
@@ -211,16 +213,16 @@ private val AuroraTypography = Typography(
     displaySmall = auroraStyle(FontWeight.SemiBold, 36, 42, tracking = -0.5, tabular = true),
     headlineLarge = auroraStyle(FontWeight.SemiBold, 32, 38, tracking = -0.4, tabular = true),
     headlineMedium = auroraStyle(FontWeight.SemiBold, 28, 34, tracking = -0.3, tabular = true),
-    headlineSmall = auroraStyle(FontWeight.SemiBold, 22, 28, tracking = -0.2, tabular = true),
-    titleLarge = auroraStyle(FontWeight.SemiBold, 20, 26, tracking = -0.1),
-    titleMedium = auroraStyle(FontWeight.SemiBold, 16, 22, tabular = true),
-    titleSmall = auroraStyle(FontWeight.SemiBold, 14, 20),
-    bodyLarge = auroraStyle(FontWeight.Normal, 16, 24),
-    bodyMedium = auroraStyle(FontWeight.Normal, 14, 21),
-    bodySmall = auroraStyle(FontWeight.Normal, 12, 18),
-    labelLarge = auroraStyle(FontWeight.SemiBold, 14, 20),
-    labelMedium = auroraStyle(FontWeight.Medium, 12, 16, tracking = 0.2),
-    labelSmall = auroraStyle(FontWeight.Medium, 11, 16, tracking = 0.3),
+    headlineSmall = auroraStyle(FontWeight.Medium, 22, 28, tabular = true),
+    titleLarge = auroraStyle(FontWeight.Medium, 20, 26),
+    titleMedium = auroraStyle(FontWeight.Medium, 16, 22, tabular = true),
+    titleSmall = auroraStyle(FontWeight.Medium, 14, 20, tabular = true),
+    bodyLarge = auroraStyle(FontWeight.Normal, 16, 24, tabular = true),
+    bodyMedium = auroraStyle(FontWeight.Normal, 14, 21, tabular = true),
+    bodySmall = auroraStyle(FontWeight.Normal, 12, 18, tabular = true),
+    labelLarge = auroraStyle(FontWeight.Medium, 14, 20, tabular = true),
+    labelMedium = auroraStyle(FontWeight.Medium, 12, 16, tracking = 0.2, tabular = true),
+    labelSmall = auroraStyle(FontWeight.Medium, 12, 16, tracking = 0.2, tabular = true),
 )
 
 private val AuroraShapes = Shapes(

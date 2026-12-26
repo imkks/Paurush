@@ -20,9 +20,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -87,7 +86,7 @@ private fun progressToday(): Long = LocalDate.now().toEpochDay()
 
 @Composable
 private fun ProgressScaffold(content: @Composable () -> Unit) {
-    AuroraCanvas {
+    AuroraCanvas(intensity = 0.55f) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -106,30 +105,49 @@ private fun ProgressStack(content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { content() }
 }
 
+/**
+ * Quiet entry row inside one grouped card — rows, not seven identical
+ * cards. The group card is the surface; hairlines show the grouping.
+ */
 @Composable
 private fun EntryRow(title: String, subtitle: String, onClick: () -> Unit) {
-    GlassCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Aurora.TextPrimary,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Aurora.TextMuted,
-                )
-            }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "›",
-                style = MaterialTheme.typography.headlineSmall,
-                color = Aurora.Mint,
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = Aurora.TextPrimary,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Aurora.TextMuted,
             )
         }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = Aurora.TextMuted,
+            modifier = Modifier.size(20.dp),
+        )
     }
+}
+
+@Composable
+private fun EntryDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(Aurora.Hairline),
+    )
 }
 
 @Composable
@@ -226,8 +244,6 @@ fun ProgressHomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        RitualEyebrow("Strength score · your proof")
-                        Spacer(modifier = Modifier.height(14.dp))
                         RitualOrb(
                             score = strength.score,
                             label = "${strength.score}",
@@ -241,28 +257,21 @@ fun ProgressHomeScreen(
                             color = Aurora.TextPrimary,
                             textAlign = TextAlign.Center,
                         )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = "How calculated",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Aurora.Mint,
-                            modifier = Modifier.clickable { showHowCalculated = true },
-                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        TextButton(onClick = { showHowCalculated = true }) {
+                            Text(text = "How calculated", color = Aurora.TextMuted)
+                        }
                     }
                 }
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StreakPill(streak = streak.currentStreak, freezes = streak.freezesAvailable)
                 GlassChip(text = "Longest ${streak.longestStreak} days")
             }
-            // Freeze rules in the open: weekly free freeze from day one
-            // plus earned banked freezes (PlanEngine.freezeSummary).
-            MutedText(PlanEngine.freezeSummary(streak))
-
             // Minutes, last 7 days (real series; planned rest labelled).
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -275,7 +284,7 @@ fun ProgressHomeScreen(
                     Text(
                         text = "$weekMinutes min",
                         style = MaterialTheme.typography.titleMedium,
-                        color = Aurora.Mint,
+                        color = Aurora.TextPrimary,
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
@@ -324,8 +333,12 @@ fun ProgressHomeScreen(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(14.dp))
-                    HoldTrendChart(tests = sortedTests)
+                    // Under four tests the delta above is the content;
+                    // a two-point line would be decoration.
+                    if (sortedTests.size >= 4) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        HoldTrendChart(tests = sortedTests)
+                    }
                 }
             }
 
@@ -334,10 +347,8 @@ fun ProgressHomeScreen(
             if (calculatorResults.isNotEmpty()) {
                 val bySlug = calculatorResults.groupBy { it.slug }
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    RitualEyebrow("Check-ins")
-                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Your self-assessments",
+                        text = "Check-ins",
                         style = MaterialTheme.typography.titleLarge,
                         color = Aurora.TextPrimary,
                     )
@@ -380,15 +391,17 @@ fun ProgressHomeScreen(
                                         text = when {
                                             delta > 0 -> "+$delta"
                                             delta < 0 -> "$delta"
-                                            else -> "±0"
+                                            else -> "0"
                                         },
                                         style = MaterialTheme.typography.titleLarge,
-                                        color = Aurora.Mint,
+                                        // Direction is not good/bad for every
+                                        // check, so the delta stays neutral.
+                                        color = Aurora.TextPrimary,
                                     )
                                 }
                             }
                         }
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     MutedText(
                         "Change is versus your previous run of the same " +
                             "check — self-assessment, not diagnosis.",
@@ -396,67 +409,85 @@ fun ProgressHomeScreen(
                 }
             }
 
-            // Totals — number once, label once.
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                GlassCard(modifier = Modifier.weight(1f)) {
-                    AnimatedCount(
-                        value = ProgressLogic.totalCompletedSessions(sessions),
-                        style = MaterialTheme.typography.headlineMedium,
+            // Totals — one wide card, two figures, hairline between.
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        AnimatedCount(
+                            value = ProgressLogic.totalCompletedSessions(sessions),
+                            style = MaterialTheme.typography.headlineMedium,
+                        )
+                        MutedText("sessions completed")
+                    }
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(48.dp)
+                            .background(Aurora.Hairline),
                     )
-                    MutedText("sessions completed")
-                }
-                GlassCard(modifier = Modifier.weight(1f)) {
-                    AnimatedCount(
-                        value = ProgressLogic.totalTrainedMinutes(sessions),
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                    MutedText("minutes trained")
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        AnimatedCount(
+                            value = ProgressLogic.totalTrainedMinutes(sessions),
+                            style = MaterialTheme.typography.headlineMedium,
+                        )
+                        MutedText("minutes trained")
+                    }
                 }
             }
 
-            EntryRow(
-                title = "Streak calendar",
-                subtitle = "Trained, rest and freeze days — no red marks",
-                onClick = onOpenCalendar,
-            )
-            EntryRow(
-                title = "Badges",
-                subtitle = "$earnedCount of ${badges.size} earned, by training only",
-                onClick = onOpenBadges,
-            )
-            EntryRow(
-                title = "Challenges",
-                subtitle = if (challengeUnlock.unlocked) {
-                    "Short daily check-ins, no penalty for a missed day"
-                } else {
-                    "Unlock on day ${challengeUnlock.unlockDay} — " +
-                        "you're on day ${challengeUnlock.journeyDay}"
-                },
-                onClick = onOpenChallenges,
-            )
-            EntryRow(
-                title = "Knowledge check",
-                subtitle = "What you know about your pelvic floor · " +
-                    "pass mark ${ProgressLogic.knowledgePassMark(8)} of 8",
-                onClick = onOpenKnowledge,
-            )
-            if (onOpenCalculators != null) {
+            // Entry rows grouped in one quiet card.
+            GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = 12.dp) {
                 EntryRow(
-                    title = "Calculators",
-                    subtitle = "On-device self-assessments with your history",
-                    onClick = onOpenCalculators,
+                    title = "Streak calendar",
+                    subtitle = "Trained, rest and freeze days — no red marks",
+                    onClick = onOpenCalendar,
+                )
+                EntryDivider()
+                EntryRow(
+                    title = "Badges",
+                    subtitle = "$earnedCount of ${badges.size} earned, by training only",
+                    onClick = onOpenBadges,
+                )
+                EntryDivider()
+                EntryRow(
+                    title = "Challenges",
+                    subtitle = if (challengeUnlock.unlocked) {
+                        "Short daily check-ins, no penalty for a missed day"
+                    } else {
+                        "Opens on day ${challengeUnlock.unlockDay} — " +
+                            "you're on day ${challengeUnlock.journeyDay}"
+                    },
+                    onClick = onOpenChallenges,
+                )
+                EntryDivider()
+                EntryRow(
+                    title = "Knowledge check",
+                    subtitle = "What you know about your pelvic floor · " +
+                        "pass mark ${ProgressLogic.knowledgePassMark(8)} of 8",
+                    onClick = onOpenKnowledge,
+                )
+                if (onOpenCalculators != null) {
+                    EntryDivider()
+                    EntryRow(
+                        title = "Calculators",
+                        subtitle = "On-device self-assessments with your history",
+                        onClick = onOpenCalculators,
+                    )
+                }
+                EntryDivider()
+                EntryRow(
+                    title = "Weekly review",
+                    subtitle = "Your week, one insight, anchor check",
+                    onClick = onOpenWeeklyReview,
+                )
+                EntryDivider()
+                EntryRow(
+                    title = "Goal check-in",
+                    subtitle = "Control, confidence and urinary health, every two weeks",
+                    onClick = onOpenGoalCheckin,
                 )
             }
-            EntryRow(
-                title = "Weekly review",
-                subtitle = "Your week, one insight, anchor check",
-                onClick = onOpenWeeklyReview,
-            )
-            EntryRow(
-                title = "Goal check-in",
-                subtitle = "Control, confidence and urinary health, every two weeks",
-                onClick = onOpenGoalCheckin,
-            )
         }
     }
 
@@ -476,8 +507,13 @@ fun ProgressHomeScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showHowCalculated = false }) { Text("Got it") }
+                TextButton(onClick = { showHowCalculated = false }) {
+                    Text("Got it", color = Aurora.TextPrimary)
+                }
             },
+            containerColor = Aurora.Deep,
+            titleContentColor = Aurora.TextPrimary,
+            textContentColor = Aurora.TextMuted,
         )
     }
 }
@@ -497,29 +533,35 @@ private fun MinutesBarChart(week: List<ProgressLogic.DayMinutes>, restDays: Set<
         ) {
             val slot = size.width / week.size
             val barWidth = slot * 0.52f
+            // Muted baseline the bars sit on.
+            drawLine(
+                color = Aurora.Hairline,
+                start = Offset(0f, size.height - 0.5.dp.toPx()),
+                end = Offset(size.width, size.height - 0.5.dp.toPx()),
+                strokeWidth = 1.dp.toPx(),
+            )
             week.forEachIndexed { i, day ->
                 val x = slot * i + (slot - barWidth) / 2f
                 if (day.seconds > 0) {
                     val barHeight = ((day.seconds.toFloat() / maxSeconds) * size.height)
-                        .coerceAtLeast(10.dp.toPx())
+                        .coerceAtLeast(4.dp.toPx())
+                    // Flat bars, radius 4dp; today is the one mint bar.
                     drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            colors = if (i == week.lastIndex) {
-                                listOf(Aurora.Mint, Aurora.Teal)
-                            } else {
-                                listOf(Aurora.Teal, Aurora.Deep)
-                            },
-                            startY = size.height - barHeight,
-                            endY = size.height,
-                        ),
+                        color = if (i == week.lastIndex) Aurora.Mint else Aurora.Teal,
                         topLeft = Offset(x, size.height - barHeight),
                         size = Size(barWidth, barHeight),
-                        cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
+                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
                     )
                 } else {
-                    // Empty day: quiet baseline tick, never a failure mark.
+                    // Empty day: quiet tick, never a failure mark. A
+                    // planned rest day ticks teal; the weekday label
+                    // below stays the weekday either way.
                     drawRoundRect(
-                        color = Aurora.GlassBorder,
+                        color = if (day.epochDay in restDays) {
+                            Aurora.Teal.copy(alpha = 0.5f)
+                        } else {
+                            Aurora.GlassBorder
+                        },
                         topLeft = Offset(x, size.height - 4.dp.toPx()),
                         size = Size(barWidth, 4.dp.toPx()),
                         cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
@@ -531,11 +573,8 @@ private fun MinutesBarChart(week: List<ProgressLogic.DayMinutes>, restDays: Set<
         Row(modifier = Modifier.fillMaxWidth()) {
             week.forEach { day ->
                 val date = LocalDate.ofEpochDay(day.epochDay)
-                val label = if (day.seconds == 0 && day.epochDay in restDays) {
-                    "Rest"
-                } else {
-                    date.dayOfWeek.getDisplayName(JavaTextStyle.SHORT, Locale.getDefault())
-                }
+                val label = date.dayOfWeek
+                    .getDisplayName(JavaTextStyle.SHORT, Locale.getDefault())
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
@@ -623,7 +662,7 @@ fun StreakCalendarScreen(
                 subtitle = monthLabel,
                 onBack = onBack,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StreakPill(streak = streak.currentStreak, freezes = streak.freezesAvailable)
                 GlassChip(text = "Longest ${streak.longestStreak} days")
             }
@@ -647,7 +686,7 @@ fun StreakCalendarScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 3.dp),
+                            .padding(vertical = 4.dp),
                     ) {
                         rowCells.forEach { date ->
                             Box(
@@ -714,8 +753,8 @@ private fun CalendarCell(
 ) {
     val fill = when (state) {
         ProgressLogic.DayState.TRAINED -> Aurora.Teal
-        ProgressLogic.DayState.REST -> Aurora.Deep
-        ProgressLogic.DayState.FREEZE -> Aurora.Mint.copy(alpha = 0.35f)
+        ProgressLogic.DayState.REST -> Color.Transparent
+        ProgressLogic.DayState.FREEZE -> Color.Transparent
         ProgressLogic.DayState.MISSED -> Color.Transparent
         ProgressLogic.DayState.FUTURE -> Color.Transparent
         ProgressLogic.DayState.TODAY -> Color.Transparent
@@ -732,8 +771,11 @@ private fun CalendarCell(
         .background(fill)
     if (isToday) {
         modifier = modifier.border(2.dp, Aurora.Mint, CircleShape)
+    } else if (state == ProgressLogic.DayState.FREEZE) {
+        modifier = modifier.border(1.dp, Aurora.Mint, CircleShape)
     } else if (state == ProgressLogic.DayState.MISSED ||
-        state == ProgressLogic.DayState.FUTURE
+        state == ProgressLogic.DayState.FUTURE ||
+        state == ProgressLogic.DayState.REST
     ) {
         modifier = modifier.border(1.dp, Aurora.GlassBorder, CircleShape)
     }
@@ -757,7 +799,25 @@ private fun LegendRow(state: ProgressLogic.DayState, label: String) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(vertical = 4.dp),
     ) {
-        CalendarCell(dayOfMonth = 1, state = state, isToday = state == ProgressLogic.DayState.TODAY)
+        // 16dp dot in the cell's own treatment — not a numbered cell.
+        var dot = Modifier
+            .size(16.dp)
+            .clip(CircleShape)
+            .background(
+                when (state) {
+                    ProgressLogic.DayState.TRAINED -> Aurora.Teal
+                    else -> Color.Transparent
+                },
+            )
+        dot = when (state) {
+            ProgressLogic.DayState.TODAY ->
+                dot.border(2.dp, Aurora.Mint, CircleShape)
+            ProgressLogic.DayState.FREEZE ->
+                dot.border(1.dp, Aurora.Mint, CircleShape)
+            ProgressLogic.DayState.TRAINED -> dot
+            else -> dot.border(1.dp, Aurora.GlassBorder, CircleShape)
+        }
+        Box(modifier = dot)
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = label,
@@ -807,38 +867,70 @@ fun BadgesScreen(
 
 @Composable
 private fun BadgeCard(badge: ProgressLogic.BadgeProgress) {
-    GlassCard(modifier = Modifier.fillMaxWidth(), strong = badge.earned) {
+    GlassCard(modifier = Modifier.fillMaxWidth(), accent = badge.earned) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (badge.earned) Aurora.Teal else Aurora.GlassFill,
-                    )
-                    .border(1.dp, Aurora.GlassBorder, CircleShape),
+                modifier = Modifier.size(48.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = if (badge.earned) Icons.Filled.Check else Icons.Filled.Star,
-                    contentDescription = null,
-                    tint = if (badge.earned) Aurora.Ink else Aurora.TextMuted,
-                    modifier = Modifier.size(24.dp),
-                )
+                if (badge.earned) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(Aurora.Teal),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = Aurora.Ink,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                } else {
+                    // Unearned: the signature ring miniaturised, arc =
+                    // real progress toward this badge.
+                    Canvas(modifier = Modifier.size(48.dp)) {
+                        val stroke = 4.dp.toPx()
+                        val inset = stroke / 2f
+                        val arcSize = Size(size.width - stroke, size.height - stroke)
+                        drawArc(
+                            color = Aurora.Hairline,
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(width = stroke),
+                        )
+                        if (badge.fraction > 0f) {
+                            drawArc(
+                                color = Aurora.Teal,
+                                startAngle = -90f,
+                                sweepAngle = 360f * badge.fraction.coerceIn(0f, 1f),
+                                useCenter = false,
+                                topLeft = Offset(inset, inset),
+                                size = arcSize,
+                                style = Stroke(width = stroke),
+                            )
+                        }
+                    }
+                }
             }
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = badge.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = Aurora.TextPrimary,
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 MutedText(badge.description)
                 if (!badge.earned) {
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     ProgressBar(fraction = badge.fraction)
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     MutedText("${badge.progress} of ${badge.target}")
                 }
             }
@@ -852,14 +944,14 @@ private fun ProgressBar(fraction: Float) {
         modifier = Modifier
             .fillMaxWidth()
             .height(8.dp)
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(4.dp))
             .background(Aurora.GlassFill),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth(fraction.coerceIn(0f, 1f))
                 .height(8.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(RoundedCornerShape(4.dp))
                 .background(Aurora.Teal),
         )
     }
@@ -886,9 +978,9 @@ fun ChallengeListScreen(
                 onBack = onBack,
             )
             if (unlock != null && !unlock.unlocked) {
-                GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "Challenges unlock on day ${unlock.unlockDay}",
+                        text = "Challenges open on day ${unlock.unlockDay}",
                         style = MaterialTheme.typography.titleMedium,
                         color = Aurora.TextPrimary,
                     )
@@ -919,7 +1011,7 @@ fun ChallengeListScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 color = Aurora.TextPrimary,
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             MutedText(
                                 when {
                                     progress.completed ->
@@ -940,15 +1032,17 @@ fun ChallengeListScreen(
                                         "${challenge.days} days · done before — " +
                                             "history kept, join again anytime"
                                     unlock != null && !unlock.unlocked ->
-                                        "${challenge.days} days · unlocks day ${unlock.unlockDay}"
+                                        "${challenge.days} days · opens day ${unlock.unlockDay}"
                                     else -> "${challenge.days} days"
                                 },
                             )
                         }
-                        Text(
-                            text = "›",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = Aurora.Mint,
+                        Icon(
+                            imageVector =
+                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = Aurora.TextMuted,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                     if (progress.joined) {
@@ -1012,7 +1106,7 @@ fun ChallengeDetailScreen(
                     (0 until progress.totalDays).chunked(10).forEach { rowDays ->
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(vertical = 3.dp),
+                            modifier = Modifier.padding(vertical = 4.dp),
                         ) {
                             rowDays.forEach { offset ->
                                 val day = joinedDay + offset
@@ -1057,20 +1151,14 @@ fun ChallengeDetailScreen(
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
                         SectionTitle("Why it helps")
                         Spacer(modifier = Modifier.height(8.dp))
-                        advice.benefits.forEach { benefit ->
-                            MutedText("•  $benefit")
-                            Spacer(modifier = Modifier.height(4.dp))
-                        }
+                        advice.benefits.forEach { benefit -> BulletRow(benefit) }
                     }
                 }
                 if (advice.advice.isNotEmpty()) {
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
                         SectionTitle("How to do it")
                         Spacer(modifier = Modifier.height(8.dp))
-                        advice.advice.forEach { tip ->
-                            MutedText("•  $tip")
-                            Spacer(modifier = Modifier.height(4.dp))
-                        }
+                        advice.advice.forEach { tip -> BulletRow(tip) }
                     }
                 }
             }
@@ -1119,9 +1207,9 @@ fun ChallengeDetailScreen(
                     }
                 }
                 locked -> {
-                    GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+                    GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = "Unlocks on day ${unlock!!.unlockDay}",
+                            text = "Opens on day ${unlock!!.unlockDay}",
                             style = MaterialTheme.typography.titleMedium,
                             color = Aurora.TextPrimary,
                         )
@@ -1155,8 +1243,9 @@ fun ChallengeDetailScreen(
                                 imageVector = Icons.Filled.Check,
                                 contentDescription = null,
                                 tint = Aurora.Mint,
+                                modifier = Modifier.size(20.dp),
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = if (progress.completionThresholdMet) {
                                     "Checked in today — completion already secured " +
@@ -1229,13 +1318,38 @@ fun ChallengeDetailScreen(
                         showLeaveConfirm = false
                         onLeave()
                     },
-                ) { Text("Leave") }
+                ) { Text("Leave", color = Aurora.TextPrimary) }
             },
             dismissButton = {
                 TextButton(onClick = { showLeaveConfirm = false }) {
-                    Text("Stay")
+                    Text("Stay", color = Aurora.TextMuted)
                 }
             },
+            containerColor = Aurora.Deep,
+            titleContentColor = Aurora.TextPrimary,
+            textContentColor = Aurora.TextMuted,
+        )
+    }
+}
+
+@Composable
+private fun BulletRow(text: String) {
+    Row(
+        modifier = Modifier.padding(vertical = 4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(Aurora.Teal),
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Aurora.TextMuted,
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -1303,7 +1417,7 @@ fun KnowledgeCheckScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         TextButton(onClick = { reset() }) {
-                            Text(text = "Retake", color = Aurora.Mint)
+                            Text(text = "Retake", color = Aurora.TextMuted)
                         }
                     } else {
                         PrimaryCta(
@@ -1320,7 +1434,7 @@ fun KnowledgeCheckScreen(
                     val question = questions[index]
                     MutedText("Question ${index + 1} of ${questions.size}")
                     ProgressBar(fraction = index.toFloat() / questions.size)
-                    GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+                    GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = question.question,
                             style = MaterialTheme.typography.titleLarge,
@@ -1332,7 +1446,7 @@ fun KnowledgeCheckScreen(
                         val isCorrect = optionIndex == question.correctIndex
                         GlassCard(
                             modifier = Modifier.fillMaxWidth(),
-                            strong = isSelected,
+                            accent = isSelected,
                             onClick = if (revealed) null else ({ selected = optionIndex }),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1347,6 +1461,7 @@ fun KnowledgeCheckScreen(
                                         imageVector = Icons.Filled.Check,
                                         contentDescription = "Correct answer",
                                         tint = Aurora.Mint,
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 } else if (revealed && isSelected) {
                                     Text(
@@ -1367,7 +1482,11 @@ fun KnowledgeCheckScreen(
                                     "Not quite — and now you know."
                                 },
                                 style = MaterialTheme.typography.titleMedium,
-                                color = Aurora.Mint,
+                                color = if (selected == question.correctIndex) {
+                                    Aurora.Mint
+                                } else {
+                                    Aurora.TextPrimary
+                                },
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             MutedText(question.feedback)
@@ -1459,7 +1578,7 @@ fun WeeklyReviewScreen(
                                 },
                         )
                         if (review.previousWeekMinutes > 0) {
-                            MutedText("Last week: ${review.previousWeekMinutes} minutes")
+                            MutedText("${review.minutes} min vs ${review.previousWeekMinutes} last week")
                         }
                     }
                 }
@@ -1473,7 +1592,7 @@ fun WeeklyReviewScreen(
                     )
                     if (review.previousBestHoldSec > 0) {
                         Spacer(modifier = Modifier.height(4.dp))
-                        MutedText("Last week: ${review.previousBestHoldSec}s")
+                        MutedText("vs ${review.previousBestHoldSec}s last week")
                     }
                 }
             }
@@ -1500,8 +1619,9 @@ fun WeeklyReviewScreen(
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,
                             tint = Aurora.Mint,
+                            modifier = Modifier.size(20.dp),
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = "Anchor kept. See you next week.",
                             style = MaterialTheme.typography.bodyLarge,
@@ -1540,10 +1660,10 @@ fun ComebackScreen(
     ProgressScaffold {
         ProgressStack {
             ScreenHeader(
-                title = "Welcome back",
+                title = "Back today",
                 subtitle = "$daysAway days away — and back today is what counts",
             )
-            GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
                 SectionTitle("Your history is intact")
                 Spacer(modifier = Modifier.height(12.dp))
                 ComebackCheckRow(
@@ -1578,7 +1698,8 @@ fun ComebackScreen(
                     Icon(
                         imageVector = Icons.Filled.DateRange,
                         contentDescription = null,
-                        tint = Aurora.Mint,
+                        tint = Aurora.TextMuted,
+                        modifier = Modifier.size(20.dp),
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
@@ -1602,7 +1723,7 @@ fun ComebackScreen(
 private fun ComebackCheckRow(text: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(vertical = 5.dp),
+        modifier = Modifier.padding(vertical = 4.dp),
     ) {
         Icon(
             imageVector = Icons.Filled.Check,
@@ -1610,10 +1731,10 @@ private fun ComebackCheckRow(text: String) {
             tint = Aurora.Mint,
             modifier = Modifier.size(20.dp),
         )
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = Aurora.TextPrimary,
         )
     }
@@ -1642,14 +1763,15 @@ fun GoalCheckinScreen(
                 onBack = onBack,
             )
             if (saved) {
-                GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,
                             tint = Aurora.Mint,
+                            modifier = Modifier.size(20.dp),
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = "Saved. This becomes your own evidence over time.",
                             style = MaterialTheme.typography.bodyLarge,
@@ -1757,9 +1879,9 @@ private fun ScaleCard(
                 GlassChip(text = "Last: $previous")
             }
         }
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             (1..5).forEach { n ->
@@ -1768,12 +1890,12 @@ private fun ScaleCard(
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(if (selected) Aurora.Teal else Aurora.GlassFill)
                         .border(
                             1.dp,
                             if (selected) Aurora.Mint else Aurora.GlassBorder,
-                            RoundedCornerShape(16.dp),
+                            RoundedCornerShape(12.dp),
                         )
                         .clickable { onChange(n) }
                         .semantics {
@@ -1785,17 +1907,17 @@ private fun ScaleCard(
                     Text(
                         text = "$n",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (selected) Aurora.Ink else Aurora.TextPrimary,
                     )
                 }
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
             MutedText("1 · struggling")
             Spacer(modifier = Modifier.weight(1f))
-            MutedText("5 · great")
+            MutedText("5 · steady")
         }
     }
 }

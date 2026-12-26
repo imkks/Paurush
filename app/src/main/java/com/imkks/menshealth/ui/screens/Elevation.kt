@@ -1,8 +1,8 @@
 package com.imkks.menshealth.ui.screens
 
-import android.provider.Settings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,14 +25,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -40,9 +35,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
@@ -52,8 +45,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imkks.menshealth.ui.components.GlassCard
+import com.imkks.menshealth.ui.components.entranceFadeRise
 import com.imkks.menshealth.ui.theme.Aurora
-import kotlinx.coroutines.delay
+import com.imkks.menshealth.ui.theme.AuroraMotion
 
 /**
  * Shared elevation layer for the main screens: one rich moment per screen,
@@ -61,25 +55,18 @@ import kotlinx.coroutines.delay
  * callers pass real numbers; nothing here invents data.
  *
  * Motion respects the system "remove animations" setting
- * (ANIMATOR_DURATION_SCALE == 0): entrances and counters settle instantly.
+ * (ANIMATOR_DURATION_SCALE == 0) via ui/components/Motion.kt: entrances
+ * and counters settle instantly. One motion system, token durations.
  */
 @Composable
-fun rememberReducedMotion(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        runCatching {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            ) == 0f
-        }.getOrDefault(false)
-    }
-}
+fun rememberReducedMotion(): Boolean =
+    com.imkks.menshealth.ui.components.rememberReducedMotion()
 
 /**
- * Gentle entrance: fade + 14dp rise, staggered by [index]. Reduced motion
- * (or a re-composition after the first pass) shows content immediately.
+ * Gentle entrance, staggered by [index]. Thin wrapper over the one motion
+ * system ([entranceFadeRise]: AuroraMotion.EnterMs, StaggerMs steps, 12dp
+ * rise, Aurora easing, no-op under reduced motion) so existing call sites
+ * keep their shape without a second set of values.
  */
 @Composable
 fun Entrance(
@@ -87,35 +74,22 @@ fun Entrance(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val reduced = rememberReducedMotion()
-    var shown by remember { mutableStateOf(reduced) }
-    LaunchedEffect(Unit) {
-        if (!reduced) {
-            delay((index.coerceIn(0, 6) * 70).toLong())
-            shown = true
-        }
-    }
-    val progress by animateFloatAsState(
-        targetValue = if (shown) 1f else 0f,
-        animationSpec = tween(durationMillis = if (reduced) 0 else 520),
-        label = "entrance",
-    )
-    Box(
-        modifier = modifier
-            .alpha(progress)
-            .graphicsLayer { translationY = (1f - progress) * 14.dp.toPx() },
-    ) { content() }
+    Box(modifier = modifier.entranceFadeRise(index = index)) { content() }
 }
 
-/** Letter-spaced mint eyebrow — the quiet label above every hero. */
+/**
+ * Quiet context label above a hero: sentence case as written, Medium,
+ * muted. Names the state ("Rest day", "Done for today") — no uppercase
+ * tracked eyebrow template.
+ */
 @Composable
-fun RitualEyebrow(text: String, color: Color = Aurora.Mint) {
+fun RitualEyebrow(text: String, color: Color = Aurora.TextMuted) {
     Text(
-        text = text.uppercase(),
+        text = text,
         style = MaterialTheme.typography.labelMedium,
         color = color,
-        letterSpacing = 2.sp,
-        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.2.sp,
+        fontWeight = FontWeight.Medium,
     )
 }
 
@@ -130,7 +104,14 @@ fun AnimatedCount(
     val reduced = rememberReducedMotion()
     val animated by animateIntAsState(
         targetValue = value,
-        animationSpec = tween(durationMillis = if (reduced) 0 else 900),
+        animationSpec = if (reduced) {
+            snap()
+        } else {
+            tween(
+                durationMillis = AuroraMotion.ProgressMs,
+                easing = AuroraMotion.Easing,
+            )
+        },
         label = "animatedCount",
     )
     Text(text = "$animated$suffix", style = style, color = color)
@@ -155,7 +136,14 @@ fun RitualOrb(
     val fraction = ((score ?: 0).coerceIn(0, 100)) / 100f
     val animatedFraction by animateFloatAsState(
         targetValue = fraction,
-        animationSpec = tween(durationMillis = if (reduced) 0 else 1100),
+        animationSpec = if (reduced) {
+            snap()
+        } else {
+            tween(
+                durationMillis = AuroraMotion.ProgressMs,
+                easing = AuroraMotion.Easing,
+            )
+        },
         label = "ritualOrbFraction",
     )
     Box(
@@ -237,7 +225,7 @@ fun RitualOrb(
                 style = MaterialTheme.typography.displaySmall,
                 color = Aurora.Ink,
                 textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
             )
             if (sublabel.isNotBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
@@ -258,20 +246,20 @@ fun ProofLine(text: String, modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
-                .size(22.dp)
+                .size(28.dp)
                 .clip(CircleShape)
-                .background(Aurora.Teal.copy(alpha = 0.25f))
-                .border(1.dp, Aurora.Teal.copy(alpha = 0.6f), CircleShape),
+                .background(Aurora.GlassFill)
+                .border(1.dp, Aurora.Hairline, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
-                tint = Aurora.Mint,
-                modifier = Modifier.size(14.dp),
+                tint = Aurora.TextMuted,
+                modifier = Modifier.size(20.dp),
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
@@ -280,59 +268,27 @@ fun ProofLine(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Gradient art tile with iconography — cover art without stock imagery. */
+/**
+ * Quiet art tile: one flat raised surface + hairline + icon, the same on
+ * every card. [seed] is kept for call-site compatibility; it no longer
+ * picks a rotating gradient palette (decoration per card).
+ */
 @Composable
 fun GradientArtTile(
     icon: ImageVector,
     seed: Int,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 18.dp,
-    iconSize: Dp = 28.dp,
+    cornerRadius: Dp = 16.dp,
+    iconSize: Dp = 24.dp,
 ) {
-    val palettes = listOf(
-        Aurora.Teal to Aurora.Deep,
-        Aurora.Mint to Aurora.Teal,
-        Color(0xFF0E7490) to Aurora.Ink,
-        Aurora.Deep to Aurora.Teal,
-        Color(0xFF134E4A) to Aurora.Teal,
-    )
-    val (start, end) = palettes[(seed and Int.MAX_VALUE) % palettes.size]
     val shape = RoundedCornerShape(cornerRadius)
     Box(
         modifier = modifier
             .clip(shape)
-            .border(1.dp, Aurora.GlassBorder, shape),
+            .background(Aurora.DeepSoft)
+            .border(1.dp, Aurora.Hairline, shape),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(start.copy(alpha = 0.9f), end.copy(alpha = 0.95f)),
-                    start = Offset(0f, size.height),
-                    end = Offset(size.width, 0f),
-                ),
-            )
-            // Aurora bloom so tiles feel lit, not flat.
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Aurora.Mint.copy(alpha = 0.55f), Color.Transparent),
-                    center = Offset(size.width * 0.78f, size.height * 0.2f),
-                    radius = size.width * 0.75f,
-                ),
-                radius = size.width * 0.75f,
-                center = Offset(size.width * 0.78f, size.height * 0.2f),
-            )
-            // Horizon arc — the "terrain" line shared with the journey path.
-            drawArc(
-                color = Aurora.Mint.copy(alpha = 0.35f),
-                startAngle = 180f,
-                sweepAngle = 180f,
-                useCenter = false,
-                topLeft = Offset(-size.width * 0.25f, size.height * 0.55f),
-                size = Size(size.width * 1.5f, size.height * 0.9f),
-                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
-            )
-        }
         Icon(
             imageVector = icon,
             contentDescription = null,
@@ -361,25 +317,25 @@ fun EmptyMoment(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(Aurora.Teal.copy(alpha = 0.18f))
-                    .border(1.dp, Aurora.Teal.copy(alpha = 0.5f), CircleShape),
+                    .background(Aurora.GlassFill)
+                    .border(1.dp, Aurora.Hairline, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Aurora.Mint,
-                    modifier = Modifier.size(30.dp),
+                    tint = Aurora.TextMuted,
+                    modifier = Modifier.size(24.dp),
                 )
             }
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
                 color = Aurora.TextPrimary,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = body,
                 style = MaterialTheme.typography.bodyMedium,

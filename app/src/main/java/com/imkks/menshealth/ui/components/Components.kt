@@ -67,8 +67,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Aurora canvas: ink-navy base with static radial aurora blooms, a faint
- * diagonal sheen and an edge vignette so cards sit in depth instead of on a
+ * Aurora canvas: ink-navy base, one static top aurora bloom and an edge
+ * vignette so cards sit in depth instead of on a
  * flat fill. Static gradients are intentional — no backdrop blur / Haze. The
  * translucent glass fills below let the aurora show through, which reads as
  * glass at near-zero GPU cost, works on every API level (no API 31 blur
@@ -98,12 +98,14 @@ fun AuroraCanvas(
                     endY = size.height * 0.75f,
                 ),
             )
-            // Top aurora bloom (teal) — the light source everything sits under.
+            // One top aurora bloom (teal) — the light source everything
+            // sits under. Deliberately the only bloom: the orb/terrain
+            // moment must stay brighter than the chrome.
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Aurora.Teal.copy(alpha = 0.42f * glow),
-                        Aurora.Teal.copy(alpha = 0.12f * glow),
+                        Aurora.Teal.copy(alpha = 0.24f * glow),
+                        Aurora.Teal.copy(alpha = 0.07f * glow),
                         Color.Transparent,
                     ),
                     center = Offset(size.width * 0.85f, size.height * 0.02f),
@@ -112,48 +114,10 @@ fun AuroraCanvas(
                 radius = size.width * 0.95f,
                 center = Offset(size.width * 0.85f, size.height * 0.02f),
             )
-            // Hero bloom (mint), upper-left behind the first card.
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Aurora.Mint.copy(alpha = 0.26f * glow),
-                        Color.Transparent,
-                    ),
-                    center = Offset(size.width * 0.1f, size.height * 0.34f),
-                    radius = size.width * 0.8f,
-                ),
-                radius = size.width * 0.8f,
-                center = Offset(size.width * 0.1f, size.height * 0.34f),
-            )
-            // Faint lower bloom so lower cards are not flat dark.
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Aurora.Teal.copy(alpha = 0.15f * glow),
-                        Color.Transparent,
-                    ),
-                    center = Offset(size.width * 0.9f, size.height * 0.85f),
-                    radius = size.width * 0.75f,
-                ),
-                radius = size.width * 0.75f,
-                center = Offset(size.width * 0.9f, size.height * 0.85f),
-            )
-            // Diagonal sheen: a whisper of light raking across the canvas.
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Aurora.Mint.copy(alpha = 0.045f * glow),
-                        Color.Transparent,
-                    ),
-                    start = Offset(0f, size.height * 0.15f),
-                    end = Offset(size.width, size.height * 0.55f),
-                ),
-            )
             // Vignette: edges fall back to ink, centre keeps the light.
             drawRect(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color.Transparent, Aurora.Ink.copy(alpha = 0.55f)),
+                    colors = listOf(Color.Transparent, Aurora.Ink.copy(alpha = 0.4f)),
                     center = Offset(size.width * 0.5f, size.height * 0.42f),
                     radius = size.maxDimension * 0.85f,
                 ),
@@ -166,18 +130,20 @@ fun AuroraCanvas(
 /** Vertical top-light gradient shared by glass surfaces. */
 internal fun glassBrush(strong: Boolean): Brush = Brush.verticalGradient(
     colors = if (strong) {
-        listOf(Aurora.GlassHeroFill, Aurora.GlassStrongFill, Aurora.GlassFill)
+        // Hero/strong only: a small tone shift, not a lit gradient.
+        listOf(Aurora.GlassHeroFill, Aurora.GlassStrongFill)
     } else {
-        listOf(Aurora.GlassSheenTop, Aurora.GlassFill, Aurora.GlassSheenBottom)
+        // Plain glass is flat; depth is the hairline, not a gradient.
+        listOf(Aurora.GlassFill, Aurora.GlassFill)
     },
 )
 
 /** Hairline edge that catches light at the top and settles at the bottom. */
 internal fun glassBorderBrush(accent: Boolean = false): Brush = Brush.verticalGradient(
     colors = if (accent) {
-        listOf(Aurora.Mint.copy(alpha = 0.65f), Aurora.HairlineMint, Aurora.Hairline)
+        listOf(Aurora.Mint.copy(alpha = 0.45f), Aurora.HairlineMint, Aurora.Hairline)
     } else {
-        listOf(Color.White.copy(alpha = 0.38f), Aurora.HairlineStrong, Aurora.Hairline)
+        listOf(Aurora.HairlineStrong, Aurora.HairlineStrong, Aurora.Hairline)
     },
 )
 
@@ -194,7 +160,7 @@ internal fun BoxScope.GlassTopHighlight(horizontalInset: Dp = 28.dp) {
                 Brush.horizontalGradient(
                     colors = listOf(
                         Color.Transparent,
-                        Color.White.copy(alpha = 0.45f),
+                        Color.White.copy(alpha = 0.18f),
                         Color.Transparent,
                     ),
                 ),
@@ -220,14 +186,17 @@ fun GlassCard(
 ) {
     val shape = RoundedCornerShape(cornerRadius)
     val interactionSource = remember { MutableInteractionSource() }
-    var cardModifier = modifier
-        .shadow(
-            elevation = if (strong) AuroraElevation.Hero else AuroraElevation.Card,
+    var cardModifier = if (strong) {
+        modifier.shadow(
+            elevation = AuroraElevation.Hero,
             shape = shape,
             clip = false,
             ambientColor = Aurora.Ink,
-            spotColor = Color.Black.copy(alpha = 0.65f),
+            spotColor = Color.Black.copy(alpha = 0.4f),
         )
+    } else {
+        modifier
+    }
     if (onClick != null) cardModifier = cardModifier.pressScale(interactionSource)
     cardModifier = cardModifier
         .clip(shape)
@@ -236,13 +205,14 @@ fun GlassCard(
     if (onClick != null) {
         cardModifier = cardModifier.clickable(
             interactionSource = interactionSource,
-            indication = ripple(color = Aurora.Mint),
+            indication = ripple(color = Color.White.copy(alpha = 0.12f)),
             role = Role.Button,
             onClick = onClick,
         )
     }
     Box(modifier = cardModifier) {
-        GlassTopHighlight()
+        // Top highlight is a hero detail, not per-card chrome.
+        if (strong) GlassTopHighlight()
         Column(
             modifier = Modifier.padding(contentPadding),
             content = content,
@@ -268,18 +238,11 @@ fun GlassChip(
     Row(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .shadow(
-                elevation = if (selected) AuroraElevation.Chip else 0.dp,
-                shape = shape,
-                clip = false,
-                ambientColor = Aurora.Ink,
-                spotColor = Aurora.Teal.copy(alpha = 0.45f),
-            )
             .pressScale(interactionSource)
             .clip(shape)
             .background(
                 if (selected) {
-                    Brush.horizontalGradient(listOf(Aurora.Teal, Aurora.Mint))
+                    Brush.verticalGradient(listOf(Aurora.Teal, Aurora.Teal))
                 } else {
                     glassBrush(strong = false)
                 },
@@ -295,10 +258,10 @@ fun GlassChip(
             }
             .clickable(
                 interactionSource = interactionSource,
-                indication = ripple(color = Aurora.Mint),
+                indication = ripple(color = Color.White.copy(alpha = 0.12f)),
                 onClick = onClick,
             )
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -307,10 +270,10 @@ fun GlassChip(
             Icon(
                 imageVector = glyph,
                 contentDescription = null,
-                tint = if (selected) Aurora.Ink else Aurora.Mint,
-                modifier = Modifier.size(18.dp),
+                tint = if (selected) Aurora.Ink else Aurora.TextMuted,
+                modifier = Modifier.size(20.dp),
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(8.dp))
         }
         Text(
             text = text,
@@ -339,7 +302,7 @@ fun PrimaryCta(
         modifier = modifier
             .height(56.dp)
             .pressScale(interactionSource),
-        shape = RoundedCornerShape(AuroraRadius.Pill),
+        shape = RoundedCornerShape(AuroraRadius.Cta),
         colors = ButtonDefaults.buttonColors(
             containerColor = Aurora.Teal,
             contentColor = Aurora.Ink,
@@ -351,7 +314,7 @@ fun PrimaryCta(
             pressedElevation = 2.dp,
             disabledElevation = 0.dp,
         ),
-        border = BorderStroke(1.dp, Aurora.Mint.copy(alpha = 0.55f)),
+        border = BorderStroke(1.dp, Aurora.HairlineMint),
     ) {
         if (icon != null) {
             Icon(
@@ -386,7 +349,7 @@ fun SecondaryCta(
         modifier = modifier
             .height(56.dp)
             .pressScale(interactionSource),
-        shape = RoundedCornerShape(AuroraRadius.Pill),
+        shape = RoundedCornerShape(AuroraRadius.Cta),
         colors = ButtonDefaults.buttonColors(
             containerColor = Aurora.GlassFill,
             contentColor = Aurora.TextPrimary,
@@ -404,7 +367,7 @@ fun SecondaryCta(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Aurora.Mint,
+                tint = Aurora.TextMuted,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -427,17 +390,10 @@ fun StreakPill(streak: Int, freezes: Int, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(AuroraRadius.Pill)
     Row(
         modifier = modifier
-            .shadow(
-                elevation = AuroraElevation.Chip,
-                shape = shape,
-                clip = false,
-                ambientColor = Aurora.Ink,
-                spotColor = Color.Black.copy(alpha = 0.5f),
-            )
             .clip(shape)
-            .background(glassBrush(strong = false))
-            .border(width = 1.dp, brush = glassBorderBrush(), shape = shape)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .background(Aurora.GlassFill)
+            .border(width = 1.dp, color = Aurora.Hairline, shape = shape)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
             .clearAndSetSemantics {
                 contentDescription =
                     "$streak day streak, $freezes ${if (freezes == 1) "freeze" else "freezes"} available"
@@ -450,7 +406,7 @@ fun StreakPill(streak: Int, freezes: Int, modifier: Modifier = Modifier) {
             tint = Aurora.Amber,
             modifier = Modifier.size(20.dp),
         )
-        Spacer(modifier = Modifier.width(5.dp))
+        Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = "$streak",
             style = MaterialTheme.typography.titleMedium,
@@ -460,10 +416,10 @@ fun StreakPill(streak: Int, freezes: Int, modifier: Modifier = Modifier) {
         Icon(
             imageVector = Icons.Filled.AcUnit,
             contentDescription = null,
-            tint = Aurora.Mint,
-            modifier = Modifier.size(16.dp),
+            tint = Aurora.TextMuted,
+            modifier = Modifier.size(20.dp),
         )
-        Spacer(modifier = Modifier.width(5.dp))
+        Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = "$freezes ${if (freezes == 1) "freeze" else "freezes"}",
             style = MaterialTheme.typography.labelMedium,
@@ -511,13 +467,11 @@ fun SectionTitle(
         Box(
             modifier = Modifier
                 .width(4.dp)
-                .height(22.dp)
+                .height(20.dp)
                 .clip(RoundedCornerShape(AuroraRadius.Xs))
-                .background(
-                    Brush.verticalGradient(listOf(Aurora.Mint, Aurora.Teal)),
-                ),
+                .background(Aurora.Teal),
         )
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = text,
@@ -537,17 +491,17 @@ fun SectionTitle(
             Text(
                 text = actionLabel,
                 style = MaterialTheme.typography.labelLarge,
-                color = Aurora.Mint,
+                color = Aurora.TextPrimary,
                 modifier = Modifier
                     .pressScale(interactionSource)
-                    .clip(RoundedCornerShape(AuroraRadius.Pill))
+                    .clip(RoundedCornerShape(AuroraRadius.Sm))
                     .clickable(
                         interactionSource = interactionSource,
-                        indication = ripple(color = Aurora.Mint),
+                        indication = ripple(color = Color.White.copy(alpha = 0.12f)),
                         role = Role.Button,
                         onClick = onAction,
                     )
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
     }
@@ -770,7 +724,7 @@ fun ScreenHeader(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back",
                     tint = Aurora.TextPrimary,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -797,14 +751,14 @@ fun ScreenHeader(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(glassBrush(strong = true))
-                    .border(width = 1.dp, brush = glassBorderBrush(accent = true), shape = CircleShape),
+                    .background(glassBrush(strong = false))
+                    .border(width = 1.dp, brush = glassBorderBrush(), shape = CircleShape),
             ) {
                 Icon(
                     imageVector = Icons.Filled.AccountCircle,
                     contentDescription = "Profile",
-                    tint = Aurora.Mint,
-                    modifier = Modifier.size(32.dp),
+                    tint = Aurora.TextPrimary,
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
