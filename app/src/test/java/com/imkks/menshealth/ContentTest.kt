@@ -48,15 +48,16 @@ class ContentTest {
     }
 
     @Test
-    fun `parses the bundled placeholder shape`() {
-        // Mirrors assets/manifest.json: _comment is ignored, placeholder
-        // baseUrl is flagged, empty sha256 and zero sizes parse as-is.
+    fun `parses a placeholder-shaped manifest tolerantly`() {
+        // _comment is ignored, a reserved .invalid baseUrl is flagged as
+        // placeholder, and empty sha256 / zero sizes parse as-is (remote
+        // validation rejects such items; the parser itself stays tolerant).
         val manifest = ManifestParser.parse(
             """
             {
               "_comment": "PLACEHOLDER replace with Cloudflare base URL",
               "manifestVersion": 1,
-              "baseUrl": "https://example.invalid/mens-health/v1/",
+              "baseUrl": "https://placeholder.invalid/mens-health/v1/",
               "packs": [
                 { "id": "podcasts", "version": 1, "items": [
                   { "id": "podcast-01", "title": "Welcome to The Better Man Podcast",

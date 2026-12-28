@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate app/src/main/assets/content_seed.json + manifest.json.
+"""Generate app/src/main/assets/content_seed.json.
 
 Sources (read-only, local): the downloaded-resources folder holding
 CATALOGUE.md and api-json/{get-podcasts,get-blogs,get-plan-tab,get-daily-tip}.json.
@@ -12,8 +12,9 @@ Derived / invented content (labelled in the seed's "_meta" block):
   * One knowledge feedback line (source feedback was null).
   * Program sets/reps are NOT invented: they come from the plan payload's
     pivot repeat/duration values.
-  * Manifest sizes are approximations from CATALOGUE.md MB figures;
-    sha256 is an empty placeholder filled at publish time.
+  * manifest.json is NOT written here: it is the live Cloudflare R2
+    contract (exact sizeBytes/sha256) owned by tools/publish_cloudflare_r2.py.
+    Regenerating the seed must never clobber it with approximations.
 
 Usage: python3 tools/generate_seed.py [--resources DIR] [--out DIR]
 """
@@ -217,35 +218,14 @@ def main() -> None:
         "knowledge": knowledge, "tips": tips, "programs": programs, "guides": guides,
     }
 
-    # --- Manifest: placeholder base, approx sizes, empty sha256 ----------
-    def item(id_, title, path, size_mb=0.0):
-        return {"id": id_, "title": title, "path": path,
-                "sizeBytes": int(round(size_mb * 1_000_000)), "sha256": ""}
-
-    manifest = {
-        "_comment": "PLACEHOLDER replace with Cloudflare base URL",
-        "manifestVersion": 1,
-        "baseUrl": "https://example.invalid/mens-health/v1/",
-        "packs": [
-            {"id": "podcasts", "version": 1, "items": [
-                item(p["id"], p["title"], p["audioPath"], p["sizeMb"]) for p in podcasts]},
-            {"id": "fitness-videos", "version": 1, "items": [
-                item(f"fitness-{Path(f).stem}", title, f"fitness-videos/{f}", mb)
-                for f, (title, mb) in sorted(fitness_videos.items())]},
-            {"id": "covers", "version": 1, "items":
-                [item(f"{p['id']}-cover", p["title"], p["coverPath"]) for p in podcasts] +
-                [item(f"{a['id']}-cover", a["title"], a["coverPath"]) for a in articles]},
-        ],
-    }
-
     out.mkdir(parents=True, exist_ok=True)
-    for name, payload in [("content_seed.json", seed), ("manifest.json", manifest)]:
+    for name, payload in [("content_seed.json", seed)]:
         path = out / name
         path.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(f"{name}: {path.stat().st_size} bytes")
     print("counts:", {k: len(seed[k]) for k in
                       ("podcasts", "articles", "challenges", "knowledge", "tips", "programs", "guides")},
-          "manifest packs:", {p["id"]: len(p["items"]) for p in manifest["packs"]})
+          "(manifest.json untouched; see tools/publish_cloudflare_r2.py)")
 
 
 if __name__ == "__main__":

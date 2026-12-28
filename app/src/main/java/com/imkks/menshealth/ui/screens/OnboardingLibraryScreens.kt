@@ -21,6 +21,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.DownloadDone
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +44,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -117,7 +121,7 @@ private fun formatClock(minuteOfDay: Int): String =
     String.format(Locale.US, "%d:%02d", minuteOfDay / 60, minuteOfDay % 60)
 
 // ---------------------------------------------------------------------------
-// Onboarding — 6 honest steps, every question changes the plan, skippable.
+// Onboarding — 5 steps, every question changes the plan, skippable.
 // ---------------------------------------------------------------------------
 
 @Composable
@@ -129,7 +133,7 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
     var canIsolate by remember { mutableStateOf<Boolean?>(null) }
     var anchor by remember { mutableStateOf(Anchor.COFFEE) }
     var sessionsPerDay by remember { mutableIntStateOf(2) }
-    val totalSteps = 6
+    val totalSteps = 5
 
     // -- Notification permission (must-have #3), asked at the anchor step --
     // Rationale first, system dialog only on an explicit tap, decline is a
@@ -195,96 +199,85 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                 repeat(totalSteps) { i ->
                     Box(
                         Modifier
-                            .size(if (i == step) 12.dp else 8.dp)
-                            .clip(CircleShape)
-                            .background(if (i <= step) Aurora.Mint else Aurora.GlassBorder),
+                            .width(if (i == step) 24.dp else 8.dp)
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(
+                                if (i <= step) Aurora.Crimson else Aurora.HairlineStrong,
+                            ),
                     )
                 }
             }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onSkip) {
-                Text("Skip — just explore", color = Aurora.TextMuted)
+                Text("Skip", color = Aurora.TextMuted)
             }
         }
 
         when (step) {
             0 -> {
                 Entrance(index = 0) {
-                    Column {
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            LivingOrb(
-                                phaseProgress = 0f,
-                                intensity = 0.35f,
-                                label = PlanEngine.sessionDurationLabel(1)
-                                    .removePrefix("about "),
-                                sublabel = "a day, to start",
-                                contentDescription = "Short sessions a day, to start",
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = "PAURUSH",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Aurora.TextMuted,
+                            letterSpacing = 3.sp,
+                        )
+                        Spacer(Modifier.height(24.dp))
+                        LivingOrb(
+                            phaseProgress = 0f,
+                            intensity = 0.55f,
+                            label = "",
+                            sublabel = "",
+                            modifier = Modifier.size(240.dp),
+                            contentDescription = "Paurush orb",
+                        )
+                    }
+                }
+                Entrance(index = 1) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            "Train what\nno one sees.",
+                            style = MaterialTheme.typography.displayMedium,
+                            color = Aurora.TextPrimary,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            PlanEngine.sessionDurationLabel(1)
+                                .replaceFirstChar { it.uppercase() } +
+                                " a day. Private. Works offline.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Aurora.TextMuted,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(20.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            GlassChip(text = "Private", icon = Icons.Filled.Lock)
+                            GlassChip(text = "Offline", icon = Icons.Outlined.DownloadDone)
+                            GlassChip(
+                                text = PlanEngine.sessionDurationLabel(1)
+                                    .removePrefix("about ") + "/day",
+                                icon = Icons.Outlined.Schedule,
                             )
                         }
                     }
                 }
-                Entrance(index = 1) {
-                    Column {
-                        Text(
-                            "Train the muscle\nnobody talks about",
-                            style = MaterialTheme.typography.displaySmall,
-                            color = Aurora.TextPrimary,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Body(
-                            "Short guided pelvic-floor sessions, a plan that adapts " +
-                                "to you, and proof it is working.",
-                            muted = false,
-                        )
-                    }
-                }
-                // The orb is the moment; privacy is quiet proof under it.
-                Entrance(index = 2) {
-                    GlassCard(Modifier.fillMaxWidth()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(Aurora.Teal.copy(alpha = 0.22f))
-                                    .border(1.dp, Aurora.Teal.copy(alpha = 0.6f), CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Lock,
-                                    contentDescription = null,
-                                    tint = Aurora.Mint,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    "Private by design",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = Aurora.TextPrimary,
-                                )
-                                Text(
-                                    "No account. Nothing leaves your phone.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Aurora.TextMuted,
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        ProofLine("No login, no analytics, no paywall")
-                        Spacer(Modifier.height(8.dp))
-                        ProofLine("Your answers only shape your plan, on this device")
-                        Spacer(Modifier.height(8.dp))
-                        ProofLine("Discreet reminders — no health words on your lock screen")
-                    }
-                }
-                PrimaryCta("Continue", onClick = { step++ }, modifier = Modifier.fillMaxWidth())
+                PrimaryCta("Begin", onClick = { step++ }, modifier = Modifier.fillMaxWidth())
                 Text(
-                    "Training and education, not medical treatment. If you have pain " +
-                        "or a medical condition, talk to a clinician first.",
+                    "No account. Training, not treatment. " +
+                        "Pain or a condition? See a clinician first.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Aurora.TextMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             1 -> {
@@ -294,7 +287,7 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                     style = MaterialTheme.typography.headlineMedium,
                     color = Aurora.TextPrimary,
                 )
-                Body("One goal is enough — it tunes your plan, tips and reading path. You can change it later.")
+                Body("One goal. Change anytime.")
                 ChipRows(Goal.entries.map { it.label }, Goal.entries.indexOf(goal)) {
                     goal = Goal.entries[it]
                 }
@@ -310,34 +303,19 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                 Body("Age band")
                 val bands = listOf("18–30", "31–45", "46–60", "60+")
                 ChipRows(bands, bands.indexOf(ageBand)) { ageBand = bands[it] }
-                Body("How would you rate your pelvic-floor control today?")
+                Body("Control today, 1–5?")
                 ChipRows(listOf("1 · Just starting", "2", "3", "4", "5 · Strong"), selfRating - 1) {
                     selfRating = it + 1
                 }
-                Body("Honest is useful — this only sets your starting level. The pelvic test will measure the real thing.")
-                PrimaryCta("Continue", onClick = { step++ }, modifier = Modifier.fillMaxWidth())
-            }
-            3 -> {
-                QuietLabel("Your baseline")
-                Text(
-                    "Can you isolate the muscle?",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Aurora.TextPrimary,
-                )
-                Body("The squeeze you would use to stop urine flow mid-stream — without clenching glutes, thighs or abs, and without holding your breath.")
+                Body("Sets your start level only.")
+                Body("Can you isolate the muscle?", muted = false)
+                Body("Stop-the-flow squeeze. Glutes, thighs, abs: soft.")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassChip("Yes, I can feel it", selected = canIsolate == true) { canIsolate = true }
+                    GlassChip("Yes", selected = canIsolate == true) { canIsolate = true }
                     GlassChip("Not sure", selected = canIsolate == false) { canIsolate = false }
                 }
                 if (canIsolate == false) {
-                    GlassCard(Modifier.fillMaxWidth()) {
-                        Text("No problem — most men start here", color = Aurora.TextPrimary,
-                            style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(8.dp))
-                        Body("Before your first session, you'll do the 1-minute " +
-                            "find-the-muscle guide — then Day 1 starts. That way you " +
-                            "train the right muscle from the start.")
-                    }
+                    Body("First: 1-min find-the-muscle. Then Day 1.", muted = false)
                 }
                 PrimaryCta(
                     "Continue",
@@ -345,15 +323,14 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            4 -> {
+            3 -> {
                 QuietLabel("Your anchor")
                 Text(
                     "After what will you train?",
                     style = MaterialTheme.typography.headlineMedium,
                     color = Aurora.TextPrimary,
                 )
-                Body("Attaching training to something you already do beats willpower. " +
-                    "Your reminder will reference this moment, not just a clock time.")
+                Body("Attach it to your day.")
                 ChipRows(Anchor.entries.map { it.label }, Anchor.entries.indexOf(anchor)) {
                     anchor = Anchor.entries[it]
                 }
@@ -374,37 +351,24 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                 }
                 GlassCard(Modifier.fillMaxWidth()) {
                     Text(
-                        "A discreet nudge at your anchor",
+                        "Discreet reminder",
                         style = MaterialTheme.typography.titleMedium,
                         color = Aurora.TextPrimary,
                     )
                     Spacer(Modifier.height(8.dp))
                     Body(
-                        "One reminder ${anchor.label.lowercase()} " +
-                            "(~${formatClock(anchor.defaultMinuteOfDay)}): " +
-                            "“${anchor.label}: your session, $startDuration.” " +
-                            "One gentle " +
-                            "follow-up at most, then silence. Lock-screen text stays " +
-                            "neutral — no health words — and nothing leaves your phone.",
+                        "${anchor.label} · ~${formatClock(anchor.defaultMinuteOfDay)}. " +
+                            "1 reminder + 1 follow-up max. Neutral lock-screen text.",
                     )
                     Spacer(Modifier.height(12.dp))
                     when {
                         remindersOn -> {
-                            Body(
-                                "Reminders on. Change the time, days or turn them " +
-                                    "off anytime in Settings > Reminders.",
-                                muted = false,
-                            )
+                            Body("On. Change in Settings > Reminders.", muted = false)
                             if (!exactAlarmsOk) {
                                 Spacer(Modifier.height(8.dp))
-                                Body(
-                                    "Exact-alarm access is off, so reminders may " +
-                                        "land a little after your anchor instead of " +
-                                        "right on it. That's fine — or allow exact " +
-                                        "alarms for on-time nudges.",
-                                )
+                                Body("Reminders may run late. Allow exact alarms?")
                                 Spacer(Modifier.height(8.dp))
-                                GlassChip("Open exact-alarm settings") {
+                                GlassChip("Exact-alarm settings") {
                                     runCatching {
                                         context.startActivity(
                                             ReminderPermissions
@@ -415,18 +379,13 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                             }
                             Spacer(Modifier.height(8.dp))
                             TextButton(onClick = { remindersChoice = false }) {
-                                Text("Not now — keep reminders off", color = Aurora.TextMuted)
+                                Text("Not now", color = Aurora.TextMuted)
                             }
                         }
                         permissionDenied -> {
-                            Body(
-                                "No reminders — that's fine. Training works " +
-                                    "exactly the same, and you can turn reminders " +
-                                    "on anytime in Settings > Reminders.",
-                                muted = false,
-                            )
+                            Body("Off. Turn on in Settings.", muted = false)
                             Spacer(Modifier.height(8.dp))
-                            GlassChip("Open notification settings") {
+                            GlassChip("Notification settings") {
                                 runCatching {
                                     context.startActivity(
                                         ReminderPermissions
@@ -436,13 +395,9 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                             }
                         }
                         remindersChoice == false -> {
-                            Body(
-                                "Reminders off. You can turn them on anytime " +
-                                    "in Settings > Reminders.",
-                                muted = false,
-                            )
+                            Body("Off. Turn on in Settings.", muted = false)
                             Spacer(Modifier.height(8.dp))
-                            GlassChip("Turn on reminders") {
+                            GlassChip("Turn on") {
                                 if (ReminderPermissions.needsNotificationPermission(context)) {
                                     notificationLauncher.launch(
                                         Manifest.permission.POST_NOTIFICATIONS,
@@ -454,7 +409,7 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                         }
                         else -> {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                GlassChip("Turn on reminders") {
+                                GlassChip("Turn on") {
                                     if (ReminderPermissions
                                             .needsNotificationPermission(context)
                                     ) {
@@ -467,8 +422,6 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                                 }
                                 GlassChip("Not now") { remindersChoice = false }
                             }
-                            Spacer(Modifier.height(8.dp))
-                            Body("Either way you can continue — this never blocks your plan.")
                         }
                     }
                 }
@@ -484,7 +437,7 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        QuietLabel("Your starting plan")
+                        QuietLabel("Your plan")
                         Spacer(Modifier.height(12.dp))
                         LivingOrb(
                             phaseProgress = onboardingPlan.recommendedLevel / 5f,
@@ -499,55 +452,29 @@ fun OnboardingScreen(onDone: (Profile) -> Unit, onSkip: () -> Unit) {
                                 "${onboardingPlan.recommendedLevel}, $sessionsPerDay " +
                                 "sessions a day",
                         )
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            "Your plan, in the open",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = Aurora.TextPrimary,
-                            textAlign = TextAlign.Center,
-                        )
                     }
                 }
                 Entrance(index = 1) {
-                GlassCard(Modifier.fillMaxWidth()) {
-                    ProofLine("Goal: ${goal.label} — tips and library paths are ordered for it")
-                    Spacer(Modifier.height(12.dp))
-                    Body(onboardingPlan.summary, muted = false)
-                    onboardingPlan.reasons.forEach { reason -> Body(reason) }
-                    Spacer(Modifier.height(8.dp))
-                    ProofLine("Anchor: ${anchor.label.lowercase()} (~${formatClock(anchor.defaultMinuteOfDay)})")
-                    if (canIsolate == false) {
-                        Body(
-                            "First: the 1-minute find-the-muscle guide, then " +
-                                "your first session.",
-                            muted = false,
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        ProofLine("Goal: ${goal.label}")
+                        Spacer(Modifier.height(12.dp))
+                        ProofLine(
+                            "Anchor: ${anchor.label.lowercase()} " +
+                                "(~${formatClock(anchor.defaultMinuteOfDay)})",
                         )
+                        Spacer(Modifier.height(12.dp))
+                        ProofLine(
+                            when {
+                                canIsolate == false ->
+                                    "First: 1-min guide, then Day 1"
+                                remindersOn -> "Reminders on, discreet"
+                                else -> "Reminders off"
+                            },
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Body("Bad day? 60 seconds counts.")
                     }
-                    Body(
-                        if (remindersOn) {
-                            "Reminders: on, ${anchor.label.lowercase()} " +
-                                "(~${formatClock(anchor.defaultMinuteOfDay)}), discreet."
-                        } else {
-                            "Reminders: off — turn them on anytime in " +
-                                "Settings > Reminders."
-                        },
-                        muted = false,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    ProofLine("First pelvic test within 7 days — that is your baseline proof.")
-                    Spacer(Modifier.height(12.dp))
-                    Body("Bad day? A 60-second session always counts. Miss a day? " +
-                        "You pick up where you left off — no streak threats, no guilt.")
                 }
-                }
-                Text(
-                    "${anchor.label}, $sessionsPerDay short sessions — " +
-                        "everything else adapts.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Aurora.TextPrimary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
                 PrimaryCta(
                     "Start Day 1",
                     onClick = {

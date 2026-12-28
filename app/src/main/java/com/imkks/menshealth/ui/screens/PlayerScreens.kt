@@ -2,8 +2,8 @@ package com.imkks.menshealth.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +23,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +46,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -66,8 +75,10 @@ import com.imkks.menshealth.session.SessionController
 import com.imkks.menshealth.session.SessionStatus
 import com.imkks.menshealth.ui.components.AuroraCanvas
 import com.imkks.menshealth.ui.components.BundledVideoBox
+import com.imkks.menshealth.ui.components.rememberBundledCover
 import com.imkks.menshealth.ui.components.GlassCard
 import com.imkks.menshealth.ui.components.GlassChip
+import com.imkks.menshealth.ui.components.GlassIconButton
 import com.imkks.menshealth.ui.components.LivingOrb
 import com.imkks.menshealth.ui.components.PrimaryCta
 import com.imkks.menshealth.ui.components.SecondaryCta
@@ -312,53 +323,57 @@ fun PlayerScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = { if (steps.isEmpty()) onExit() else openEndDialog() }) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = "End session",
-                        tint = Aurora.TextPrimary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
+                GlassIconButton(
+                    icon = Icons.Filled.Close,
+                    contentDescription = "End session",
+                    onClick = { if (steps.isEmpty()) onExit() else openEndDialog() },
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    val totalSets = if (quickSeconds != null) 1 else prescription.sets
+                    val currentSet = if (state == null || prescription.reps <= 0) {
+                        1
+                    } else {
+                        (((state.rep.coerceAtLeast(1) - 1) / prescription.reps) + 1)
+                            .coerceIn(1, totalSets.coerceAtLeast(1))
+                    }
                     Text(
-                        text = state?.title ?: if (quickSeconds != null) {
-                            "${quickSeconds}s quick session"
+                        text = if (state == null) {
+                            state?.title ?: prescription.name
+                        } else if (totalSets > 1) {
+                            "${phaseLabel(phase)} · Set $currentSet of $totalSets"
                         } else {
-                            prescription.name
+                            "${phaseLabel(phase)} · Rep ${state.rep.coerceAtLeast(1)} of " +
+                                "${state.totalReps.coerceAtLeast(1)}"
                         },
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Aurora.TextPrimary,
-                    )
-                    MutedText(
-                        "Level ${state?.level ?: prescription.level} · " + when (displayCueMode) {
-                            CueMode.TONES -> "Voice cues"
-                            CueMode.VIBRATION -> "Vibration cues"
-                            CueMode.SILENT -> "Silent"
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Aurora.TextMuted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics {
+                            liveRegion = LiveRegionMode.Polite
                         },
                     )
                 }
-                IconButton(onClick = { openDisplayDialog() }) {
-                    Icon(
-                        imageVector = Icons.Filled.Tune,
-                        contentDescription = "Display: " + when (displayMode) {
-                            PlayerDisplayMode.ORB -> "Orb"
-                            PlayerDisplayMode.ANATOMY -> "Anatomy"
-                            PlayerDisplayMode.TIMER -> "Timer"
-                        },
-                        tint = Aurora.TextMuted,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
+                GlassIconButton(
+                    icon = Icons.Filled.Tune,
+                    contentDescription = "Display: " + when (displayMode) {
+                        PlayerDisplayMode.ORB -> "Orb"
+                        PlayerDisplayMode.ANATOMY -> "Anatomy"
+                        PlayerDisplayMode.TIMER -> "Timer"
+                    },
+                    onClick = { openDisplayDialog() },
+                )
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
             if (steps.isEmpty()) {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    PrimaryText("Nothing to play in this session yet.")
+                    PrimaryText("No steps in this session.")
                     Spacer(modifier = Modifier.height(8.dp))
-                    MutedText("Go back and pick a session — this one has no steps.")
+                    MutedText("Pick another session.")
                 }
                 Spacer(modifier = Modifier.height(20.dp))
                 PrimaryCta(text = "Back", onClick = onExit, modifier = Modifier.fillMaxWidth())
@@ -383,11 +398,10 @@ fun PlayerScreen(
                         when {
                             wrappingUp -> "Saving what you did."
                             startFailed ->
-                                "The session service couldn't start. Go back and try again."
+                                "Couldn't start. Go back, retry."
                             boundRunId == 0L -> "One moment."
                             else ->
-                                "It may have been stopped by the system. " +
-                                    "Nothing was saved for the partial session."
+                                "Stopped by the system. Nothing saved."
                         },
                     )
                 }
@@ -432,24 +446,14 @@ fun PlayerScreen(
                 return@Column
             }
 
-            // Phase drama: a quiet eyebrow naming the moment, then the orb.
-            RitualEyebrow(
-                when {
-                    paused -> "Held"
-                    state.isGetReady -> "Prepare"
-                    phase == Phase.SQUEEZE -> "Lift · hold"
-                    phase == Phase.FLICK -> "Quick flicks"
-                    phase == Phase.RELAX -> "Release fully"
-                    phase == Phase.REST -> "Breathe"
-                    else -> "Session"
-                },
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-
             // Get-ready: tap the display to skip straight to squeezing.
             Box(
                 modifier = Modifier
-                    .clickable(enabled = state.isGetReady && !paused) {
+                    .clickable(
+                        enabled = state.isGetReady && !paused,
+                        onClickLabel = "Skip get ready",
+                        role = Role.Button,
+                    ) {
                         SessionController.skipGetReady(context)
                     },
                 contentAlignment = Alignment.Center,
@@ -472,16 +476,15 @@ fun PlayerScreen(
                             state.isGetReady -> "Get ready"
                             else -> phaseLabel(phase)
                         },
+                        timer = formatClock(secondsLeft),
                         sublabel = when {
                             paused -> when (state.pauseReason) {
-                                PauseReason.CALL -> "Paused — call in progress"
-                                PauseReason.AUDIO_FOCUS -> "Paused — audio interrupted"
-                                else -> "Tap resume when ready"
+                                PauseReason.CALL -> "Call in progress"
+                                PauseReason.AUDIO_FOCUS -> "Audio interrupted"
+                                else -> ""
                             }
-                            state.isGetReady -> "${secondsLeft} · tap to start now"
-                            phase == Phase.SQUEEZE -> "Hold · ${secondsLeft}s"
-                            phase == Phase.FLICK -> "Flick · ${secondsLeft}s"
-                            else -> "${secondsLeft}s"
+                            state.isGetReady -> "Tap to start now"
+                            else -> ""
                         },
                     )
                     PlayerDisplayMode.ANATOMY -> {
@@ -567,31 +570,53 @@ fun PlayerScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-            // Rotating helper cue: advances per step (per countdown
-            // second during get-ready) instead of one static line.
-            Text(
-                text = HelperCues.cueFor(
-                    phase,
-                    if (state.isGetReady) secondsLeft else state.stepIndex,
-                ),
-                style = MaterialTheme.typography.titleLarge,
-                color = Aurora.TextPrimary,
-                textAlign = TextAlign.Center,
-            )
-            if (state.isGetReady && onFindMuscle != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                GlassChip(
-                    text = "Not sure where the muscle is?",
-                    onClick = {
-                        // Hold the session while they read the guide.
-                        SessionController.pause(context)
-                        onFindMuscle()
+            Spacer(modifier = Modifier.height(20.dp))
+            // Set dots: filled = done sets, glowing = current set.
+            val totalSets = if (quickSeconds != null) 1 else prescription.sets
+            if (totalSets > 1) {
+                val currentSet = if (prescription.reps <= 0) {
+                    1
+                } else {
+                    (((state.rep.coerceAtLeast(1) - 1) / prescription.reps) + 1)
+                        .coerceIn(1, totalSets)
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.semantics {
+                        contentDescription = "Set $currentSet of $totalSets"
                     },
-                )
+                ) {
+                    repeat(totalSets) { index ->
+                        val isCurrent = index + 1 == currentSet
+                        Box(
+                            modifier = Modifier
+                                .size(if (isCurrent) 10.dp else 8.dp)
+                                .then(
+                                    if (isCurrent) {
+                                        Modifier.shadow(
+                                            elevation = 8.dp,
+                                            shape = CircleShape,
+                                            clip = false,
+                                            ambientColor = Aurora.Glow,
+                                            spotColor = Aurora.Glow,
+                                        )
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        index + 1 < currentSet -> Aurora.Crimson
+                                        isCurrent -> Aurora.Signal
+                                        else -> Aurora.HairlineStrong
+                                    },
+                                ),
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
             }
-            Spacer(modifier = Modifier.height(16.dp))
-
             Text(
                 text = "Rep ${state.rep.coerceAtLeast(1)} of " +
                     "${state.totalReps.coerceAtLeast(1)} · " +
@@ -599,42 +624,51 @@ fun PlayerScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = Aurora.TextMuted,
             )
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // One primary, and only when paused: Resume. Pause while
-                // running is chrome at secondary weight.
-                if (paused) {
-                    PrimaryCta(
-                        text = "Resume",
-                        onClick = { SessionController.resume(context) },
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    SecondaryCta(
-                        text = "Pause",
-                        onClick = { SessionController.pause(context) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                GlassChip(text = "End session", onClick = { openEndDialog() })
+            Spacer(modifier = Modifier.height(24.dp))
+            // Centred pause/resume glass pill; cue sits below it.
+            if (paused) {
+                PrimaryCta(
+                    text = "Resume",
+                    icon = Icons.Filled.PlayArrow,
+                    onClick = { SessionController.resume(context) },
+                    modifier = Modifier.width(200.dp),
+                )
+            } else {
+                SecondaryCta(
+                    text = "Pause",
+                    icon = Icons.Filled.Pause,
+                    onClick = { SessionController.pause(context) },
+                    modifier = Modifier.width(200.dp),
+                )
             }
-            if (paused && onFindMuscle != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = HelperCues.cueFor(
+                    phase,
+                    if (state.isGetReady) secondsLeft else state.stepIndex,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Aurora.TextMuted,
+                textAlign = TextAlign.Center,
+            )
+            if ((state.isGetReady || paused) && onFindMuscle != null) {
                 Spacer(modifier = Modifier.height(12.dp))
-                GlassChip(text = "Find your muscle", onClick = onFindMuscle)
+                GlassChip(
+                    text = "Find your muscle",
+                    onClick = {
+                        if (!paused) SessionController.pause(context)
+                        onFindMuscle()
+                    },
+                )
             }
+            Spacer(modifier = Modifier.height(12.dp))
+            GlassChip(text = "End session", onClick = { openEndDialog() })
             Spacer(modifier = Modifier.height(12.dp))
             MutedText(
                 when (state.pauseReason) {
                     PauseReason.CALL, PauseReason.AUDIO_FOCUS ->
-                        "It resumes on its own when the interruption ends."
-                    else -> "Pause anytime — no penalty. " +
-                        "You can lock your phone; cues keep going."
+                        "Resumes when the interruption ends."
+                    else -> "Pause anytime. Lock screen OK."
                 },
                 center = true,
             )
@@ -648,8 +682,7 @@ fun PlayerScreen(
             text = {
                 Column {
                     Text(
-                        "What you've done still counts. Tell us why, " +
-                            "so tomorrow's plan can adjust.",
+                        "Why stop? Tunes tomorrow.",
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     listOf(
@@ -679,7 +712,7 @@ fun PlayerScreen(
                                 if (reason == "Didn't understand" &&
                                     onFindMuscle != null
                                 ) {
-                                    "Didn't understand — show me the guide"
+                                    "Didn't understand — guide"
                                 } else {
                                     reason
                                 },
@@ -721,12 +754,12 @@ fun PlayerScreen(
             title = { Text("Display") },
             text = {
                 Column {
-                    Text("The session is paused while you choose.")
+                    Text("Paused while you choose.")
                     Spacer(modifier = Modifier.height(12.dp))
                     listOf(
-                        PlayerDisplayMode.ORB to "Orb — follow the breathing light",
-                        PlayerDisplayMode.ANATOMY to "Anatomy — guided pelvic-floor animation",
-                        PlayerDisplayMode.TIMER to "Timer — big countdown, minimal",
+                        PlayerDisplayMode.ORB to "Orb",
+                        PlayerDisplayMode.ANATOMY to "Anatomy",
+                        PlayerDisplayMode.TIMER to "Timer",
                     ).forEach { (mode, label) ->
                         TextButton(
                             onClick = {
@@ -893,8 +926,7 @@ fun CompleteScreen(
             if (streak.currentStreak > 0) {
                 Spacer(modifier = Modifier.height(16.dp))
                 ProofLine(
-                    text = "${streak.currentStreak}-day streak — " +
-                        "protected by showing up today.",
+                    text = "${streak.currentStreak}-day streak",
                 )
             }
             Spacer(modifier = Modifier.height(24.dp))
@@ -906,7 +938,7 @@ fun CompleteScreen(
                     color = Aurora.TextPrimary,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                MutedText("One tap. It tunes tomorrow's holds — nothing else.")
+                MutedText("Tunes tomorrow.")
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     listOf(
@@ -946,7 +978,7 @@ fun CompleteScreen(
                 }
                 if (anchorLabel.isNotBlank()) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    MutedText("$anchorLabel tomorrow — same cue, same time.")
+                    MutedText("$anchorLabel tomorrow.")
                 }
             }
 
@@ -1011,7 +1043,7 @@ fun PelvicTestScreen(
         ) {
             ScreenHeader(
                 title = "Your Sunday test",
-                subtitle = "One honest max hold, once a week",
+                subtitle = "Weekly max hold",
                 onBack = onBack,
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -1030,15 +1062,14 @@ fun PelvicTestScreen(
                 MutedText(
                     when {
                         trend.isEmpty() ->
-                            "This one sets your baseline. Whatever it is, it's a start."
+                            "Sets your baseline."
                         trend.size == 1 -> "Trend: ${trend.first()}s so far."
                         else -> {
                             val delta = trend.last() - trend.first()
                             val deltaText = when {
-                                delta > 0 -> "+${delta}s since your first test"
-                                delta < 0 -> "${delta}s since your first test — " +
-                                    "one test is weather, not climate"
-                                else -> "holding steady since your first test"
+                                delta > 0 -> "+${delta}s vs first"
+                                delta < 0 -> "${delta}s vs first"
+                                else -> "steady vs first"
                             }
                             "Trend: " + trend.joinToString(" → ") { "${it}s" } +
                                 " · $deltaText"
@@ -1059,7 +1090,7 @@ fun PelvicTestScreen(
                                     .weight(1f)
                                     .height((12 + 44 * value / maxTrend).dp)
                                     .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                    .background(Aurora.Teal),
+                                    .background(Aurora.Crimson),
                             )
                         }
                     }
@@ -1091,8 +1122,7 @@ fun PelvicTestScreen(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     PrimaryText(
-                        "Lift like you're stopping the flow, hold as long as " +
-                            "you cleanly can, and tap the moment you release.",
+                        "Lift. Hold. Tap when you release.",
                         center = true,
                     )
                     Spacer(modifier = Modifier.height(24.dp))
@@ -1111,14 +1141,14 @@ fun PelvicTestScreen(
                         modifier = Modifier.size(220.dp),
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    MutedText("Breathe out, settle, then lift on zero.", center = true)
+                    MutedText("Breathe out. Lift on zero.", center = true)
                 }
                 PelvicTestStage.HOLDING -> {
                     LivingOrb(
                         phaseProgress = (holdSeconds.toFloat() / 30f).coerceIn(0f, 1f),
                         intensity = (0.45f + holdSeconds / 40f).coerceIn(0f, 1f),
                         label = "${holdSeconds}s",
-                        sublabel = "Hold… keep breathing",
+                        sublabel = "Hold · breathe",
                         modifier = Modifier.size(220.dp),
                     )
                     Spacer(modifier = Modifier.height(24.dp))
@@ -1140,11 +1170,10 @@ fun PelvicTestScreen(
                     PrimaryText(
                         when {
                             holdSeconds == 0 ->
-                                "That released straight away — no problem. " +
-                                    "Try the find-your-muscle guide, then retest."
+                                "Released instantly. Guide first, then retest."
                             lastHoldSec != null && holdSeconds > lastHoldSec ->
                                 "New best: ${holdSeconds}s, up from ${lastHoldSec}s."
-                            else -> "${holdSeconds}s. Logged proof beats a feeling."
+                            else -> "${holdSeconds}s. Logged."
                         },
                         center = true,
                     )
@@ -1166,10 +1195,10 @@ fun PelvicTestScreen(
                             Icon(
                                 imageVector = Icons.Filled.Check,
                                 contentDescription = null,
-                                tint = Aurora.Mint,
+                                tint = Aurora.Signal,
                                 modifier = Modifier.size(20.dp),
                             )
-                            PrimaryText("Saved. See you next Sunday.")
+                            PrimaryText("Saved.")
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
@@ -1180,18 +1209,12 @@ fun PelvicTestScreen(
             Spacer(modifier = Modifier.height(24.dp))
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Safety first",
+                    text = "Pain? Stop. Don't bear down. Breathe.",
                     style = MaterialTheme.typography.titleSmall,
                     color = Aurora.TextPrimary,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                MutedText(
-                    "Stop if anything hurts. Don't bear down or hold your " +
-                        "breath, and let your stomach, buttocks and thighs stay " +
-                        "soft. This is a training check, not a medical diagnosis — " +
-                        "pain, leaking or worries belong with a clinician or " +
-                        "pelvic-floor physio.",
-                )
+                MutedText("Self-check, not diagnosis. Persistent symptoms → doctor.")
             }
             Spacer(modifier = Modifier.height(12.dp))
         }
@@ -1213,36 +1236,28 @@ private data class MuscleStep(
 private val muscleSteps = listOf(
     MuscleStep(
         title = "Find it",
-        body = "Next time you pee, notice the muscle that would stop the " +
-            "flow mid-stream. That's the one. Identification only — don't " +
-            "train by stopping your flow; it can irritate your bladder.",
+        body = "Notice the stop-the-flow muscle. Don't train that way.",
         orbLabel = "Find it",
         orbSublabel = "Identification only",
         intensity = 0.4f,
     ),
     MuscleStep(
         title = "Lift, don't push",
-        body = "Imagine lifting that muscle up and in, like picking " +
-            "something up with it. No pushing down, no bearing down. " +
-            "Stomach, buttocks and thighs stay soft, and keep breathing.",
+        body = "Lift up and in. Nothing else moves. Breathe.",
         orbLabel = "Lift",
         orbSublabel = "Don't push",
         intensity = 0.95f,
     ),
     MuscleStep(
         title = "Feel the release",
-        body = "Let go fully and feel the drop. The release is half the " +
-            "training — a muscle that can't relax can't squeeze well either.",
+        body = "Release fully. Release is half of it.",
         orbLabel = "Release",
         orbSublabel = "Let it drop",
         intensity = 0.2f,
     ),
     MuscleStep(
         title = "Check yourself",
-        body = "Lift gently for 3 seconds, then release for 3. If you felt " +
-            "a lift and a drop with everything else staying soft, you've " +
-            "got it. Still unsure? Run through this again, or ask a " +
-            "pelvic-floor physio — it's common and very fixable.",
+        body = "Lift 3s. Release 3s. Felt both? You've got it.",
         orbLabel = "Lift · release",
         orbSublabel = "3s on, 3s off",
         intensity = 0.7f,
@@ -1282,13 +1297,26 @@ fun FindMuscleScreen(
                             .height(8.dp)
                             .clip(RoundedCornerShape(50))
                             .background(
-                                if (index <= step) Aurora.Teal else Aurora.HairlineStrong,
+                                if (index <= step) Aurora.Crimson else Aurora.HairlineStrong,
                             ),
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
+            // Where it is: mannequin x-ray (generated, non-explicit).
+            // Original story clips below stay as the step visuals.
+            val anatomy by rememberBundledCover(BundledMedia.ANATOMY_XRAY)
+            anatomy?.let { bitmap ->
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = "Pelvic floor location inside the body",
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().height(190.dp)
+                        .clip(RoundedCornerShape(16.dp)),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             val stepVideo = BundledMedia.PM_STORY_VIDEOS
                 .getOrElse(step) { BundledMedia.FIND_MUSCLE_VIDEO }
@@ -1307,8 +1335,7 @@ fun FindMuscleScreen(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 MutedText(
-                    "Watch the lift — up and in, then a full release. " +
-                        "Stomach, buttocks and thighs stay soft.",
+                    "Up and in. Full release. Everything else soft.",
                     center = true,
                 )
             } else {
@@ -1353,14 +1380,13 @@ fun FindMuscleScreen(
                     GlassChip(text = "I can feel it", onClick = onDone)
                 }
                 GlassChip(
-                    text = "Not yet — show me again",
+                    text = "Again",
                     onClick = { step = 0 },
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
             MutedText(
-                "Stop if anything hurts. Pain is information for a clinician, " +
-                    "not something to push through.",
+                "Pain? Stop. Don't bear down. Breathe.",
                 center = true,
             )
             Spacer(modifier = Modifier.height(12.dp))

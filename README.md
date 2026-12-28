@@ -101,7 +101,7 @@ quiet hours), and the full Stitch Batch 3 + 4 translation:
   speed, sleep timer, next, resume position), `PlaybackService`
   (MediaSessionService) registered, download manager against the manifest
   contract (per-item/pack, pause/resume/cancel/delete, Range resume,
-  sha256 verify when present, Wi-Fi-only gate, real storage meter).
+  exact size + sha256 verify, Wi-Fi-only gate, real storage meter).
   Background playback runs through MediaController + PlaybackService
   (leaving the player keeps audio, lock-screen controls, sleep timer and
   resume owned by the service). Downloads run in-process (no WorkManager):
@@ -120,13 +120,11 @@ quiet hours), and the full Stitch Batch 3 + 4 translation:
   Light/system theme restyles Material components only — screens still
   paint the dark Aurora palette, so dark is the finished theme.
 
-Placeholder: downloadable media only (podcast audio, fitness videos).
-`assets/manifest.json` follows the plan §6 contract with placeholder
-`baseUrl https://example.invalid/mens-health/v1/` and empty sha256.
-While placeholder, download/stream attempts fail honestly in UI
-("library server not configured") — nothing is locked, nothing faked.
-Covers, voice cues, gongs and the find-muscle video are real and
-bundled (enrichment pass above).
+Downloadable media: podcast audio only, from Cloudflare R2 (below).
+Covers, voice cues, gongs, curated fitness/pelvic videos, article bodies
+and Inter fonts are real and bundled (enrichment pass above), so daily
+training is fully offline; only podcast streaming/downloads need network,
+and downloaded episodes then play offline.
 
 ## Cloudflare R2 podcasts (`paurush-media`)
 
@@ -135,8 +133,39 @@ with a clean podcasts-only pack (23 episodes, exact `sizeBytes` and
 `sha256` per item, transcoded to 64k mono MP3 = 127.68 MB via
 `tools/publish_cloudflare_r2.py`). All 23 episodes and `manifest.json`
 are uploaded and live on `paurush-media` (HTTP/2 + `206 Partial Content`
-Range streaming + immutable CDN cache headers). For future updates,
-re-run `tools/publish_cloudflare_r2.py` and `./tools/upload_r2.sh`.
+Range streaming + immutable CDN cache headers; re-verified 2026-12-27:
+23/23 HEAD size-match, 23/23 Range 206, full-download sha256 spot checks
+match, remote `manifest.json` identical to bundled).
+
+Remote manifest auto-update: on launch (at most every 6 h, ETag-conditional)
+the app fetches `<baseUrl>manifest.json` and accepts it only if it validates
+against the current manifest — same pinned origin, version not downgraded,
+same-version content identical, existing packs/items not removed, exact
+size + sha256 per item (`content/ManifestUpdateLogic.kt`). Accepted
+manifests are cached atomically with a sha256 sidecar
+(`downloads/ManifestStore.kt`); any failure falls back to cached/bundled,
+so offline use never depends on the fetch. Downloads verify exact size +
+sha256 before rename, resume via Range (wrong-offset 206 rejected), and run
+at most 2 at a time; streaming resolves the same manifest item path that
+downloads verify.
+
+For future updates: upload media objects first, then `manifest.json` last
+with a bumped `manifestVersion` (re-run `tools/publish_cloudflare_r2.py
+--manifest-version N` and `./tools/upload_r2.sh`). The remaining 22
+non-bundled fitness videos are staged (transcoded, with a proposed v2
+manifest) outside the repo in `~/workspace/your_files/paurush-r2-upload/`
+— not uploaded and not wired into a player yet; see its README.
+
+## Visual-first / copy pass (2026-12-27)
+
+Every button/card audited for purpose/value/flow (Today 8→3 cards,
+Train 7→4, Library intro/calculators cards removed, Progress streak
+said once + 3 rows + More checks, onboarding 6→5 steps). User-visible
+copy 6,233 → 3,795 words (−39%, chrome −44%); warnings/disclaimers/
+methodology consolidated into `docs/privacy.html` (host at
+`https://evertraillabs.in/paurush/privacy.html`, linked from Settings
+only; fill developer/email/date TODOs before publishing). Minimal
+safety lines stay in-app (pain, calculator, overtraining).
 
 ## Must-have pass (2026-12-23)
 
@@ -202,9 +231,9 @@ re-run `tools/publish_cloudflare_r2.py` and `./tools/upload_r2.sh`.
   state. DB is version 3 (destructive fallback still on, pre-release).
 
 Real vs placeholder after this batch: everything above is real and
-on-device. Still placeholder then: downloadable media only (manifest
-baseUrl/sha256, exercise/podcast video+audio); covers/cues/gongs/video
-have since been bundled (enrichment pass above). Breathing
+on-device. Downloadable media has since gone live on Cloudflare R2
+(podcast audio, exact sha256 manifest) and covers/cues/gongs/video
+have been bundled (enrichment pass above). Breathing
 alternate-nostril timing (4s/4s) is our labelled choice where the
 original was server-owned; calculator tier wording is the seed's
 verbatim, shown as self-assessment.

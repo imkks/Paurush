@@ -86,18 +86,18 @@ import kotlin.math.roundToInt
  * handed to onSave. History must NOT include the run being shown; the trend
  * compares against the most recent earlier run of the same calculator.
  *
- * Framing: self-assessment, not diagnosis — the bundle disclaimer is shown
- * on the list, the detail intro, and every result. No score is presented as
- * a clinical finding; tier wording comes from the seed verbatim.
+ * Framing: one canonical disclaimer line, identical on the list, the
+ * detail intro, and every result. No score is presented as a clinical
+ * finding; tier wording comes from the seed verbatim.
  */
 
 // Semantic tones from the shared tokens (no local colour duplicates):
-// good = aurora mint, warn = amber, alert = danger.
+// good = aurora signal, warn = amber, alert = danger.
 private fun toneColor(tone: CalculatorTone): Color = when (tone) {
-    CalculatorTone.GOOD -> Aurora.Mint
+    CalculatorTone.GOOD -> Aurora.Rose
     CalculatorTone.NEUTRAL -> Aurora.TextMuted
     CalculatorTone.WARN -> Aurora.Amber
-    CalculatorTone.ALERT -> Aurora.Danger
+    CalculatorTone.ALERT -> Aurora.Error
 }
 
 /** One quiet glyph per check, so rows differ by meaning, not by gradient. */
@@ -134,10 +134,11 @@ private fun CalculatorStack(content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { content() }
 }
 
+/** Canonical disclaimer — same words on every calculator surface. */
 @Composable
-private fun DisclaimerText(disclaimer: String) {
+private fun DisclaimerText() {
     Text(
-        text = disclaimer,
+        text = "Self-check, not diagnosis. Persistent symptoms → doctor.",
         style = MaterialTheme.typography.bodySmall,
         color = Aurora.TextMuted,
     )
@@ -202,12 +203,13 @@ fun CalculatorListScreen(
     onOpen: (Calculator) -> Unit,
     onBack: (() -> Unit)? = null,
 ) {
+    val visible = bundle.visibleCalculators
     CalculatorScaffold {
         CalculatorStack {
             ScreenHeader(
                 title = "Calculators",
-                subtitle = "Self-assessments for your pelvic floor health. " +
-                    "Each takes about 2 minutes and runs entirely on your device.",
+                subtitle = "${visible.size} self-checks · " +
+                    "~2 min · on-device",
                 onBack = onBack,
             )
             Entrance(index = 0) {
@@ -224,40 +226,32 @@ fun CalculatorListScreen(
                             val doneCount = history.map { it.slug }.toSet().size
                             Text(
                                 text = if (doneCount == 0) {
-                                    "Start with one honest baseline"
+                                    "Baseline first"
                                 } else {
-                                    "$doneCount of ${bundle.calculators.size} checks done"
+                                    "$doneCount/${visible.size} done"
                                 },
                                 style = MaterialTheme.typography.titleLarge,
                                 color = Aurora.TextPrimary,
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = if (doneCount == 0) {
-                                    "Pick any check below. Repeating it monthly " +
-                                        "turns a feeling into a trend."
-                                } else {
-                                    "Repeat a check monthly — the change since " +
-                                        "last time is the useful part."
-                                },
+                                text = "Repeat monthly. Trend is the point.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Aurora.TextMuted,
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    ProofLine("Results are stored only on this phone")
                 }
             }
-            DisclaimerText(bundle.disclaimer)
-            if (bundle.calculators.isEmpty()) {
+            DisclaimerText()
+            if (visible.isEmpty()) {
                 EmptyState(
                     icon = Icons.Filled.MonitorHeart,
                     title = "No checks available",
-                    body = "The check catalogue is not included in this build",
+                    body = "Not in this build.",
                 )
             }
-            bundle.calculators.forEach { calculator ->
+            visible.forEach { calculator ->
                 val last = history
                     .filter { it.slug == calculator.slug }
                     .maxByOrNull { it.epochDay }
@@ -329,7 +323,7 @@ private fun lastResultLabel(record: CalculatorResultRecord): String {
 @Composable
 fun CalculatorDetailScreen(
     calculator: Calculator,
-    disclaimer: String,
+    @Suppress("UNUSED_PARAMETER") disclaimer: String,
     history: List<CalculatorResultRecord> = emptyList(),
     todayEpochDay: Long = LocalDate.now().toEpochDay(),
     onSave: (CalculatorResultRecord) -> Unit = {},
@@ -371,7 +365,6 @@ fun CalculatorDetailScreen(
                 CalculatorResultCard(
                     calculator = calculator,
                     result = shown,
-                    disclaimer = disclaimer,
                     history = history,
                     todayEpochDay = todayEpochDay,
                     onRetake = {
@@ -389,7 +382,7 @@ fun CalculatorDetailScreen(
                         color = Aurora.TextMuted,
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    DisclaimerText(disclaimer)
+                    DisclaimerText()
                 }
 
                 val answered = spec.inputs.count { answers[it.id]?.isFinite() == true }
@@ -430,7 +423,7 @@ fun CalculatorDetailScreen(
                 )
                 if (!complete) {
                     Text(
-                        text = "Answer every question to see your result",
+                        text = "Answer all ${spec.inputs.size}.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Aurora.TextMuted,
                         textAlign = TextAlign.Center,
@@ -516,11 +509,10 @@ private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .clip(shape)
-            .background(if (selected) Aurora.Teal.copy(alpha = 0.22f) else Aurora.GlassFill)
-            .border(
-                width = 1.dp,
-                color = if (selected) Aurora.Mint else Aurora.GlassBorder,
-                shape = shape,
+            .background(if (selected) Aurora.Crimson else Aurora.GlassFill)
+            .then(
+                if (selected) Modifier
+                else Modifier.border(1.dp, Aurora.GlassBorder, shape),
             )
             .semantics {
                 role = Role.RadioButton
@@ -532,7 +524,7 @@ private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            color = Aurora.TextPrimary,
+            color = if (selected) Aurora.OnAccent else Aurora.TextPrimary,
             modifier = Modifier.weight(1f),
         )
         if (selected) {
@@ -540,7 +532,7 @@ private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
             Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
-                tint = Aurora.Mint,
+                tint = Aurora.OnAccent,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -595,8 +587,8 @@ private fun SliderInput(
         valueRange = input.min.toFloat()..input.max.toFloat(),
         steps = steps,
         colors = SliderDefaults.colors(
-            thumbColor = Aurora.Mint,
-            activeTrackColor = Aurora.Teal,
+            thumbColor = Aurora.Signal,
+            activeTrackColor = Aurora.Crimson,
             inactiveTrackColor = Aurora.GlassFill,
         ),
         modifier = Modifier.semantics { contentDescription = input.label },
@@ -662,11 +654,13 @@ private fun Scale5Input(answer: Double?, onAnswer: (Double) -> Unit) {
                     .weight(1f)
                     .heightIn(min = 52.dp)
                     .clip(RoundedCornerShape(AuroraRadius.Md))
-                    .background(if (selected) Aurora.Teal else Aurora.GlassFill)
-                    .border(
-                        width = 1.dp,
-                        color = if (selected) Aurora.Mint else Aurora.GlassBorder,
-                        shape = RoundedCornerShape(AuroraRadius.Md),
+                    .background(if (selected) Aurora.Crimson else Aurora.GlassFill)
+                    .then(
+                        if (selected) Modifier
+                        else Modifier.border(
+                            1.dp, Aurora.GlassBorder,
+                            RoundedCornerShape(AuroraRadius.Md),
+                        ),
                     )
                     .semantics {
                         role = Role.RadioButton
@@ -679,7 +673,7 @@ private fun Scale5Input(answer: Double?, onAnswer: (Double) -> Unit) {
                     text = value.toString(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (selected) Aurora.Ink else Aurora.TextPrimary,
+                    color = if (selected) Aurora.OnAccent else Aurora.TextPrimary,
                 )
             }
         }
@@ -706,7 +700,6 @@ private fun Scale5Input(answer: Double?, onAnswer: (Double) -> Unit) {
 private fun CalculatorResultCard(
     calculator: Calculator,
     result: CalculatorResult,
-    disclaimer: String,
     history: List<CalculatorResultRecord>,
     todayEpochDay: Long,
     onRetake: () -> Unit,
@@ -729,8 +722,8 @@ private fun CalculatorResultCard(
                 Row(verticalAlignment = Alignment.Bottom) {
                     AnimatedCount(
                         value = result.score,
-                        style = MaterialTheme.typography.displaySmall,
-                        color = toneColor(result.tone),
+                        style = MaterialTheme.typography.displayMedium,
+                        color = Aurora.TextPrimary,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -746,7 +739,7 @@ private fun CalculatorResultCard(
             result.bracketLabel?.let { bracket ->
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Age bracket: $bracket",
+                    text = "Age: $bracket",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Aurora.TextMuted,
                 )
@@ -763,13 +756,13 @@ private fun CalculatorResultCard(
                 val deltaText = when {
                     trend.delta > 0 -> "+${trend.delta}"
                     trend.delta < 0 -> trend.delta.toString()
-                    else -> "no change"
+                    else -> "±0"
                 }
                 // Neutral wording: higher is better on some calculators,
                 // lower on others (e.g. IPSS), so no good/bad colouring.
                 Text(
-                    text = "Previous: ${trend.previousScore} (${trend.previousTierName}), " +
-                        "${daysAgoLabel(daysAgo)} · $deltaText",
+                    text = "Previous ${trend.previousScore} · " +
+                        "${trend.previousTierName} · ${daysAgoLabel(daysAgo)} · $deltaText",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Aurora.TextMuted,
                 )
@@ -779,7 +772,7 @@ private fun CalculatorResultCard(
 
         if (result.recommendations.isNotEmpty()) {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
-                SectionTitle("What to do next")
+                SectionTitle("Next")
                 Spacer(modifier = Modifier.height(12.dp))
                 result.recommendations.forEach { recommendation ->
                     Row {
@@ -802,7 +795,7 @@ private fun CalculatorResultCard(
             }
         }
 
-        DisclaimerText(disclaimer)
+        DisclaimerText()
         if (onDone != null) {
             PrimaryCta(
                 text = "Done",
@@ -810,13 +803,13 @@ private fun CalculatorResultCard(
                 onClick = onDone,
             )
             SecondaryCta(
-                text = "Retake the test",
+                text = "Retake",
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onRetake,
             )
         } else {
             PrimaryCta(
-                text = "Retake the test",
+                text = "Retake",
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onRetake,
             )

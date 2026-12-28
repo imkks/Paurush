@@ -351,8 +351,8 @@ class PlanEngineTest {
     fun strength_noData_onlyLevelBaseline() {
         val score = PlanEngine.strengthScore(Profile(level = 1), emptyList(), emptyList())
         assertEquals(5, score.score) // level 1 of 5 -> 5 of 25 level points
-        assertTrue(score.explanation.contains("Level 1 of 5"))
-        assertTrue(score.explanation.contains("0 trained days"))
+        assertTrue(score.explanation.contains("Level 5/25"))
+        assertTrue(score.explanation.contains("Days 0/30"))
     }
 
     @Test
@@ -375,7 +375,7 @@ class PlanEngineTest {
         assertEquals(a, b)
         val more = PlanEngine.strengthScore(profile, sessions + trainedOn(3, 4, 5, 6), emptyList())
         assertTrue(more.score > a.score)
-        assertTrue(a.explanation.contains("pts"))
+        assertTrue(a.explanation.contains("/25"))
     }
 
     // ---- Completion sentence --------------------------------------------------
@@ -401,7 +401,7 @@ class PlanEngineTest {
         val sentence = PlanEngine.completionSentence(
             record, prior, StreakState(currentStreak = 3),
         )
-        assertEquals("Day 3 — 12 squeezes. That's 3 completed sessions.", sentence)
+        assertEquals("Day 3 — 12 squeezes · 3 sessions total", sentence)
     }
 
     @Test
@@ -410,7 +410,7 @@ class PlanEngineTest {
         val sentence = PlanEngine.completionSentence(
             record, emptyList(), StreakState(currentStreak = 2),
         )
-        assertEquals("Day 2 — Session ended early — 5 squeezes still count.", sentence)
+        assertEquals("Day 2 — 5 squeezes. Partial counts.", sentence)
     }
 
     // ---- Week done --------------------------------------------------------------
@@ -511,9 +511,8 @@ class PlanEngineTest {
         val fresh = PlanEngine.freezeSummary(
             PlanEngine.streakState(emptyList(), emptySet(), monday),
         )
-        assertTrue(fresh.contains("Mon–Sun"))
-        assertTrue(fresh.contains("from day one"))
-        assertTrue(fresh.contains("still available"))
+        assertTrue(fresh.contains("1 free/week"))
+        assertTrue(fresh.contains("this week: available"))
     }
 
     // ---- Adaptation: prior-day basis, reachable +2, gentled onboarding -------

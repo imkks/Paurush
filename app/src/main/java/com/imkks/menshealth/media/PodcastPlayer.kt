@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -47,7 +49,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -449,8 +450,8 @@ private fun PodcastPlayerContent(
                     },
                     valueRange = 0f..1f,
                     colors = SliderDefaults.colors(
-                        thumbColor = Aurora.Mint,
-                        activeTrackColor = Aurora.Teal,
+                        thumbColor = Aurora.Signal,
+                        activeTrackColor = Aurora.Crimson,
                         inactiveTrackColor = Aurora.GlassBorder,
                     ),
                     modifier = Modifier
@@ -472,8 +473,8 @@ private fun PodcastPlayerContent(
                 }
             }
 
-            // Transport: -15s · play/pause · +15s. Text labels, not icons:
-            // material-icons-core has PlayArrow but no Pause/Replay glyphs.
+            // Transport: -15s · play/pause · +15s. Skip amounts stay text
+            // (exact, no glyph guessing); play/pause are real icons.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
@@ -490,8 +491,8 @@ private fun PodcastPlayerContent(
                     modifier = Modifier
                         .size(76.dp)
                         .clip(CircleShape)
-                        .background(Aurora.Teal)
-                        .clickable {
+                        .background(Aurora.Crimson)
+                        .clickable(role = Role.Button) {
                             val c = controller ?: return@clickable
                             if (c.isPlaying) c.pause() else c.play()
                         }
@@ -501,17 +502,17 @@ private fun PodcastPlayerContent(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (isPlaying) {
-                        Text(
-                            text = "Pause",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Aurora.Ink,
-                            fontWeight = FontWeight.Bold,
+                        Icon(
+                            imageVector = Icons.Filled.Pause,
+                            contentDescription = null,
+                            tint = Aurora.OnAccent,
+                            modifier = Modifier.size(38.dp),
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Filled.PlayArrow,
                             contentDescription = null,
-                            tint = Aurora.Ink,
+                            tint = Aurora.OnAccent,
                             modifier = Modifier.size(38.dp),
                         )
                     }
@@ -573,7 +574,7 @@ private fun PodcastPlayerContent(
                     Text(
                         text = "Up next",
                         style = MaterialTheme.typography.labelLarge,
-                        color = Aurora.Mint,
+                        color = Aurora.Signal,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
@@ -669,7 +670,7 @@ private fun CoverTile(podcast: PodcastItem) {
             .fillMaxWidth()
             .height(260.dp)
             .clip(shape)
-            .background(Aurora.Deep)
+            .background(Aurora.EmberDeep)
             .border(1.dp, Aurora.GlassBorder, shape),
         contentAlignment = Alignment.BottomStart,
     ) {
@@ -686,7 +687,7 @@ private fun CoverTile(podcast: PodcastItem) {
                     .matchParentSize()
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, Aurora.Ink.copy(alpha = 0.82f)),
+                            listOf(Color.Transparent, Aurora.Obsidian.copy(alpha = 0.82f)),
                             startY = 110f,
                         ),
                     ),
@@ -696,7 +697,7 @@ private fun CoverTile(podcast: PodcastItem) {
             Text(
                 text = podcast.category.uppercase(Locale.US),
                 style = MaterialTheme.typography.labelMedium,
-                color = Aurora.Mint,
+                color = Aurora.Signal,
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -730,7 +731,7 @@ private fun TransportTextButton(
             .clip(CircleShape)
             .background(Aurora.GlassFill)
             .border(1.dp, Aurora.GlassBorder, CircleShape)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {

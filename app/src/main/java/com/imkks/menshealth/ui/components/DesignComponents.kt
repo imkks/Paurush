@@ -72,7 +72,7 @@ import com.imkks.menshealth.ui.theme.AuroraSpacing
 
 /**
  * The one rich moment on a screen: hero glass with its own aurora bloom
- * clipped inside, mint edge, deeper shadow. Use once per screen at most.
+ * clipped inside, signal edge, deeper shadow. Use once per screen at most.
  */
 @Composable
 fun HeroCard(
@@ -87,14 +87,14 @@ fun HeroCard(
         elevation = AuroraElevation.Hero,
         shape = shape,
         clip = false,
-        ambientColor = Aurora.Ink,
-        spotColor = Color.Black.copy(alpha = 0.4f),
+        ambientColor = Color.Black.copy(alpha = 0.55f),
+        spotColor = Color.Black.copy(alpha = 0.55f),
     )
     if (onClick != null) heroModifier = heroModifier.pressScale(interactionSource)
     heroModifier = heroModifier
         .clip(shape)
         .background(glassBrush(strong = true))
-        .border(width = 1.dp, brush = glassBorderBrush(accent = true), shape = shape)
+        .border(width = 1.dp, brush = glassBorderBrush(), shape = shape)
     if (onClick != null) {
         heroModifier = heroModifier.clickable(
             interactionSource = interactionSource,
@@ -109,15 +109,15 @@ fun HeroCard(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Aurora.Mint.copy(alpha = 0.24f),
-                        Aurora.Teal.copy(alpha = 0.10f),
+                        Aurora.Glow.copy(alpha = 0.36f),
+                        Aurora.Crimson.copy(alpha = 0.14f),
                         Color.Transparent,
                     ),
-                    center = Offset(size.width * 0.88f, size.height * 0.05f),
+                    center = Offset(size.width * 0.5f, size.height * 0.42f),
                     radius = size.width * 0.75f,
                 ),
                 radius = size.width * 0.75f,
-                center = Offset(size.width * 0.88f, size.height * 0.05f),
+                center = Offset(size.width * 0.5f, size.height * 0.42f),
             )
         }
         GlassTopHighlight(horizontalInset = 36.dp)
@@ -129,7 +129,7 @@ fun HeroCard(
 }
 
 /**
- * Progress ring: hairline track, teal-to-mint sweep with rounded caps and a
+ * Progress ring: hairline track, crimson-to-signal sweep with rounded caps and a
  * animated on the Aurora curve (snaps under reduced
  * motion). [label]/[sublabel] centre inside; pass real values only.
  */
@@ -179,7 +179,7 @@ fun ProgressRing(
             if (animated > 0f) {
                 drawArc(
                     brush = Brush.sweepGradient(
-                        colors = listOf(Aurora.Teal, Aurora.Mint, Aurora.MintSoft, Aurora.Teal),
+                        colors = listOf(Aurora.Crimson, Aurora.Signal, Aurora.Ember, Aurora.Crimson),
                         center = center,
                     ),
                     startAngle = -90f,
@@ -214,12 +214,12 @@ fun ProgressRing(
     }
 }
 
-/** Linear aurora progress: hairline track, teal-to-mint fill, rounded caps. */
+/** Linear aurora progress: hairline track, crimson-to-signal fill, rounded caps. */
 @Composable
 fun AuroraProgressBar(
     progress: Float,
     modifier: Modifier = Modifier,
-    height: Dp = 8.dp,
+    height: Dp = 6.dp,
     contentDescription: String? = null,
 ) {
     val fraction = progress.coerceIn(0f, 1f)
@@ -245,8 +245,12 @@ fun AuroraProgressBar(
                 modifier = Modifier
                     .fillMaxWidth(animated)
                     .height(height)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Aurora.Teal),
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Aurora.Crimson, Aurora.Ember),
+                        ),
+                    ),
             )
         }
     }
@@ -305,7 +309,7 @@ fun GlassIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = Aurora.TextPrimary,
+    tint: Color = Aurora.TextMuted,
     selected: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -316,7 +320,7 @@ fun GlassIconButton(
             .clip(CircleShape)
             .background(
                 if (selected) {
-                    Brush.verticalGradient(listOf(Aurora.Teal, Aurora.Teal))
+                    Brush.verticalGradient(listOf(Aurora.Crimson, Aurora.Crimson))
                 } else {
                     glassBrush(strong = false)
                 },
@@ -341,7 +345,7 @@ fun GlassIconButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (selected) Aurora.Ink else tint,
+            tint = if (selected) Aurora.OnAccent else tint,
             modifier = Modifier.size(24.dp),
         )
     }
@@ -368,7 +372,7 @@ fun TagPill(
                 imageVector = icon,
                 contentDescription = null,
                 tint = tint,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(16.dp),
             )
             Spacer(modifier = Modifier.width(4.dp))
         }
@@ -438,8 +442,8 @@ fun StatTile(
     GlassCard(
         modifier = modifier,
         onClick = onClick,
-        contentPadding = AuroraSpacing.Md,
-        cornerRadius = AuroraRadius.Lg,
+        contentPadding = AuroraSpacing.Lg,
+        cornerRadius = AuroraRadius.Xl,
         accent = accent,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -498,7 +502,7 @@ fun GlassListRow(
         cornerRadius = AuroraRadius.Lg,
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 44.dp),
+            modifier = Modifier.heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
@@ -546,7 +550,7 @@ fun GlassListRow(
 }
 
 /**
- * Segmented control in a glass trough: selected segment is the teal pill,
+ * Segmented control in a glass trough: selected segment is the crimson pill,
  * colour animates on the Aurora curve. For 2-4 short options.
  */
 @Composable
@@ -556,16 +560,15 @@ fun SegmentedControl(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Nested radius: inner = outer (16) - trough padding (4) = 12.
-    val shape = RoundedCornerShape(AuroraRadius.Md)
-    val innerShape = RoundedCornerShape(AuroraRadius.Sm)
+    val shape = RoundedCornerShape(AuroraRadius.Pill)
+    val innerShape = RoundedCornerShape(AuroraRadius.Pill)
     val reducedMotion = rememberReducedMotion()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Aurora.GlassFillFaint)
-            .border(width = 1.dp, color = Aurora.Hairline, shape = shape)
+            .background(Aurora.NavSurface.copy(alpha = 0.80f))
+            .border(width = 1.dp, brush = glassBorderBrush(), shape = shape)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -580,19 +583,19 @@ fun SegmentedControl(
                 )
             }
             val container by animateColorAsState(
-                targetValue = if (selected) Aurora.Teal else Color.Transparent,
+                targetValue = if (selected) Aurora.Crimson else Color.Transparent,
                 animationSpec = colorSpec,
                 label = "segmentContainer",
             )
             val content by animateColorAsState(
-                targetValue = if (selected) Aurora.Ink else Aurora.TextMuted,
+                targetValue = if (selected) Aurora.OnAccent else Aurora.TextMuted,
                 animationSpec = colorSpec,
                 label = "segmentContent",
             )
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 48.dp)
                     .clip(innerShape)
                     .background(container)
                     .semantics {

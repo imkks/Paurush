@@ -79,8 +79,8 @@ class ProgressionLogicTest {
         assertEquals(5, result.testHoldThresholdSec)
         assertTrue(result.overrideAllowed)
         assertEquals(PlanEngine.LevelUpNextAction.TRAIN_MORE, result.nextAction)
-        assertTrue(result.reasons.any { it.contains("8 of 10") })
-        assertTrue(result.summary.contains("8 so far"))
+        assertTrue(result.reasons.any { it.contains("8/10 sessions") })
+        assertTrue(result.summary.contains("8/10 sessions"))
     }
 
     @Test
@@ -298,7 +298,7 @@ class ProgressionLogicTest {
         assertEquals(3, result.distinctDaysRemaining)
         assertFalse(result.eligible)
         assertEquals(PlanEngine.LevelUpNextAction.TRAIN_MORE, result.nextAction)
-        assertTrue(result.reasons.any { it.contains("2 of 5 distinct") })
+        assertTrue(result.reasons.any { it.contains("2/5 days") })
         // Spreading the same work over 5 distinct days opens it.
         val spread = (0 until 10).map { session(epochDay = today - (it % 5)) }
         val spreadResult = PlanEngine.levelUpEligibility(

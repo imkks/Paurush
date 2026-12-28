@@ -33,9 +33,9 @@ data class ExerciseDose(
     val holdAtSec: Int? = null,
     /** Hold length per side, if any. */
     val holdDurationSec: Int? = null,
-    /** Bundled video asset path (e.g. "media/video/fitness/id1-2.mp4"), empty if none. */
-    val videoPath: String = "",
-    /** Bundled exercise thumbnail coverPath (e.g. "exercises/id1.webp"), empty if none. */
+    /** Bundled exercise animation frame dir (e.g. "media/exercise-frames/childs-pose"), empty if none. */
+    val animationPath: String = "",
+    /** Bundled exercise thumbnail coverPath (e.g. "media/exercise-frames/cat-cow/8.webp", the animation max-stretch frame), empty if none. */
     val thumbPath: String = "",
 ) {
     val sides: Int get() = if (bilateral) 2 else 1
@@ -214,6 +214,10 @@ data class BreathPatternSpec(
     val name: String,
     val detail: String,
     val phases: List<BreathPhaseSpec>,
+    /** Rollout stage: 1 launch, 2/3 later, 0 disabled (kept, hidden). */
+    val stage: Int = 3,
+    /** Bundled cover asset, when generated art exists. */
+    val coverPath: String = "",
 ) {
     val cycleSec: Int get() = phases.sumOf { it.seconds }
 }
@@ -236,6 +240,7 @@ val breathPatternSpecs: List<BreathPatternSpec> = listOf(
             BreathPhaseSpec("Hold", 7, 0.7f),
             BreathPhaseSpec("Breathe out", 8, 0.25f),
         ),
+        stage = 2,
     ),
     BreathPatternSpec(
         id = "box",
@@ -247,6 +252,7 @@ val breathPatternSpecs: List<BreathPatternSpec> = listOf(
             BreathPhaseSpec("Breathe out", 4, 0.25f),
             BreathPhaseSpec("Hold", 4, 0.4f),
         ),
+        stage = 3,
     ),
     BreathPatternSpec(
         id = "kegel-4-8",
@@ -257,6 +263,8 @@ val breathPatternSpecs: List<BreathPatternSpec> = listOf(
             BreathPhaseSpec("Breathe in · squeeze", 4, 1f),
             BreathPhaseSpec("Release · breathe out", 8, 0.25f),
         ),
+        stage = 1,
+        coverPath = "media/stage/breathing-kegel-4-8.webp",
     ),
     BreathPatternSpec(
         id = "alternate-nostril",
@@ -270,6 +278,7 @@ val breathPatternSpecs: List<BreathPatternSpec> = listOf(
             BreathPhaseSpec("In · right nostril", 4, 1f),
             BreathPhaseSpec("Out · left nostril", 4, 0.25f),
         ),
+        stage = 3,
     ),
     BreathPatternSpec(
         id = "pursed-lips",
@@ -279,6 +288,7 @@ val breathPatternSpecs: List<BreathPatternSpec> = listOf(
             BreathPhaseSpec("Breathe in", 2, 1f),
             BreathPhaseSpec("Breathe out slowly", 4, 0.25f),
         ),
+        stage = 3,
     ),
     BreathPatternSpec(
         id = "diaphragm",
@@ -288,11 +298,21 @@ val breathPatternSpecs: List<BreathPatternSpec> = listOf(
             BreathPhaseSpec("Breathe in", 4, 1f),
             BreathPhaseSpec("Breathe out", 6, 0.25f),
         ),
+        stage = 1,
+        coverPath = "media/stage/breathing-diaphragm.webp",
     ),
 )
 
+/** Stage-visible patterns for pickers; full list stays routable. */
+val visibleBreathPatterns: List<BreathPatternSpec>
+    get() = breathPatternSpecs.filter {
+        com.imkks.menshealth.content.ContentStage.isVisible(it.stage)
+    }
+
 fun breathPatternById(id: String?): BreathPatternSpec =
-    breathPatternSpecs.firstOrNull { it.id == id } ?: breathPatternSpecs.first()
+    breathPatternSpecs.firstOrNull { it.id == id }
+        ?: visibleBreathPatterns.firstOrNull()
+        ?: breathPatternSpecs.first()
 
 /** Breathing is dosed by time (~2 minutes), not a fixed cycle count. */
 const val BREATHING_TARGET_SEC = 120

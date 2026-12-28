@@ -22,65 +22,75 @@ import com.imkks.menshealth.R
 import com.imkks.menshealth.domain.ThemeMode
 
 /**
- * Aurora design tokens (adopted direction: Today V2 Aurora + Living Orb V2).
+ * Aurora design tokens — black + red liquid glass (Stitch project
+ * "Paurush — Black Red Liquid Glass", projects/5267662886826511256).
  *
- * Direction in one line: a quiet ink-navy instrument panel at night, lit by
- * one teal aurora — chrome stays near-neutral and hairlined, richness lives
- * in exactly two moments (the Living Orb and the hero card), amber exists
- * only as the streak flame.
+ * Direction in one line: an obsidian instrument panel at night, lit by one
+ * crimson aurora — chrome stays near-neutral warm glass, richness lives in
+ * exactly two moments (the Living Orb and the hero card), amber exists only
+ * as the streak flame.
  *
- * Layering model (dark): Ink canvas -> Deep wash -> glass fills (faint /
- * standard / strong / hero) -> hairline edge -> top-light sheen. Depth comes
- * from surface steps + hairlines + one soft neutral shadow, never from
- * coloured glows spread over the chrome.
+ * Two reds on purpose: [Crimson] is a fill under white text (dark enough
+ * for AA), [Signal] is bright red ink/icons/progress on black. Error is
+ * orange-shifted ([Error]) so destructive never reads as the brand action,
+ * and missed/failed states stay neutral glass + words, never red.
+ *
+ * Layering model (dark): Obsidian canvas -> EmberDeep wash -> glass fills
+ * (faint / standard / strong / hero) -> hairline edge -> top-light sheen.
+ * Fake glass by design: layered white alpha + specular top edge + crimson
+ * bloom behind the hero only; no backdrop blur/Haze, API 26+ safe.
  */
 object Aurora {
-    // ---- Ink-navy ramp (tinted neutrals, darkest to raised) ----
-    val Ink = Color(0xFF050B14)          // canvas base
-    val InkRaised = Color(0xFF081426)    // canvas step above Ink (sheets, nav)
-    val Deep = Color(0xFF0A1B2E)         // deep navy-teal, gradient partner
-    val DeepSoft = Color(0xFF0E2438)     // raised navy surface
-    val DeepHigh = Color(0xFF14304A)     // highest navy surface step
+    // ---- Obsidian ramp (warm-tinted neutrals, darkest to raised) ----
+    val Obsidian = Color(0xFF050506)       // canvas base (canvas only — never text on accent)
+    val ObsidianRaised = Color(0xFF0D0D0F) // canvas step above Obsidian (sheets, nav)
+    val EmberDeep = Color(0xFF140B0E)      // barely-warm black wash, dialog container
+    val EmberSoft = Color(0xFF1C1114)      // raised warm surface, art tile
+    val EmberHigh = Color(0xFF2A171C)      // highest warm surface step
 
-    // ---- Aurora signal (the one accent family) ----
-    val Teal = Color(0xFF14B8A6)         // primary signal / CTA
-    val TealDeep = Color(0xFF0F766E)     // teal darkened for light surfaces
-    val Mint = Color(0xFF6EE7C8)         // aurora highlight / progress
-    val MintSoft = Color(0xFFA7F3D0)     // palest mint, large fills / orb core
+    // ---- Crimson signal family (the one accent) ----
+    val Crimson = Color(0xFFE1062C)        // primary fill / CTA / selected; white label
+    val Ruby = Color(0xFF9E0B25)           // gradient end, pressed, light-mode primary
+    val Signal = Color(0xFFFF3B4E)         // bright red ink: icons, progress, today
+    val Glow = Color(0xFFFF2E4D)           // aurora bloom behind hero/orb only
+    val Ember = Color(0xFFFF5A3C)          // tiny highlights, ring/bar gradient tip
+    val Rose = Color(0xFFFF8FA3)           // orb mid-core, accent text on strong glass
+    val PaleRose = Color(0xFFFFC2CB)       // orb core centre (obsidian label sits on this)
+    /** Text/icons on a Crimson fill. White on Crimson is 4.93:1 (AA);
+     *  obsidian on Crimson is 4.14:1 and warm-white 4.39:1 — both fail body. */
+    val OnAccent = Color(0xFFFFFFFF)
 
     // ---- Reserved semantic colours ----
-    val Amber = Color(0xFFF5B544)        // streak flame only
-    val AmberSoft = Color(0xFFFCD9A0)    // flame halo / freeze-adjacent warmth
-    val Danger = Color(0xFFF87171)       // destructive / error, toned to palette
-    val Success = Mint                   // completion reads as aurora, not green
+    val Amber = Color(0xFFF5B544)          // streak flame + calculator WARN only
+    val AmberSoft = Color(0xFFFCD9A0)      // flame halo warmth
+    val Error = Color(0xFFFF7A45)          // destructive/error: orange, outlined/text, never solid crimson
+    val Success = Rose                     // completion = pale rose + check + words, never hue alone
 
     // ---- Text roles (three, no more) ----
-    val TextPrimary = Color(0xFFF2F7F5)
-    // Contrast (WCAG relative luminance, computed): 0xFFC2D6D6 is ~8.0:1 on
-    // GlassFill composited over Deep and ~4.9:1 on glass over the brightest
-    // mint aurora bloom. The previous 0xFF9FB4B5 was 5.6:1 / 3.4:1 — fine on
-    // Deep alone, below 4.5:1 where a bloom sits behind a card.
-    val TextMuted = Color(0xFFC2D6D6)
-    // Decorative / large-text only (>=18sp or non-essential meta): ~4.9:1 on
-    // Deep but drops under a bright bloom, so never body copy.
-    val TextFaint = Color(0xFF8FA8A8)
+    val TextPrimary = Color(0xFFF5F1EE)    // warm off-white, 18.1:1 on Obsidian
+    val TextMuted = Color(0xFFE7BCBA)      // rose muted (Stitch); 11.9:1 on Obsidian, 10.1:1 on #1C1B1D
+    // Decorative / large-text only (>=18sp or non-essential meta): 7.8:1 on
+    // Obsidian but drops over bloom/glass, so never body copy.
+    val TextFaint = Color(0xFFC9A3A1)      // faint rose, large/meta only
 
-    // ---- Glass depth layers (white alpha over the aurora canvas) ----
-    val GlassFillFaint = Color(0x0FFFFFFF)   // 6%  — inset wells, tracks
-    val GlassFill = Color(0x14FFFFFF)        // 8%  — standard card, flat
-    val GlassStrongFill = Color(0x24FFFFFF)  // 14% — selected / raised card
-    val GlassHeroFill = Color(0x2EFFFFFF)    // 18% — hero moment only
-    /** Top-light sheen stops, hero surfaces only (light falls from above). */
-    val GlassSheenTop = Color(0x1AFFFFFF)    // 10%
-    val GlassSheenBottom = Color(0x05FFFFFF) // 2%
+    // ---- Glass depth layers (white alpha over the obsidian canvas) ----
+    val GlassFillFaint = Color(0x0AFFFFFF)   // 4%  — inset wells, tracks
+    val GlassFill = Color(0x0FFFFFFF)        // 6%  — standard card (Stitch flat glass)
+    val GlassStrongFill = Color(0x12FFFFFF)  // 7%  — selected / raised card
+    val GlassHeroFill = Color(0x14FFFFFF)    // 8%  — hero moment only
+    /** Top-light sheen stops wired into glassBrush (light falls from above). */
+    val GlassSheenTop = Color(0x12FFFFFF)    // 7%
+    val GlassSheenBottom = Color(0x08FFFFFF) // 3%
 
     // ---- Hairlines (quiet: 8% divider, 12% card edge) ----
-    val Hairline = Color(0x14FFFFFF)         // 8%  — quiet divider / track
-    val HairlineStrong = Color(0x1FFFFFFF)   // 12% — card edge (was GlassBorder)
+    val Hairline = Color(0x0FFFFFFF)         // 6%  — quiet divider / track
+    val HairlineStrong = Color(0x1FFFFFFF)   // 12% — standalone edge; glass brush fades .20/.06/.03
     val GlassBorder = HairlineStrong         // legacy name, kept source-compatible
-    val HairlineMint = Color(0x526EE7C8)     // mint at 32% — selected / hero edge
+    val HairlineAccent = Color(0x66FF3B4E)   // Signal at 40% — selected / hero edge
 
-    val Scrim = Color(0x8C02060C)            // modal dim over aurora
+    val Scrim = Color(0x99000000)            // modal dim, black 60%
+    val NavSurface = Color(0xFF201F21)       // floating pill nav (used at 80% alpha)
+    val OrbDeep = Color(0xFF4A0412)          // deep-red orb core edge
 }
 
 /** Corner radii. Nested rule: inner = outer - padding between them. */
@@ -88,10 +98,10 @@ object AuroraRadius {
     val Xs: Dp = 8.dp      // small controls, ticks
     val Sm: Dp = 12.dp     // inset wells, icon badges (squircle-ish)
     val Md: Dp = 16.dp     // list rows, stat tiles' inner elements
-    val Lg: Dp = 20.dp     // stat tiles, compact cards
-    val Xl: Dp = 20.dp     // standard glass card
-    val Hero: Dp = 24.dp   // hero moment
-    val Cta: Dp = 16.dp    // primary/secondary actions (not pills)
+    val Lg: Dp = 24.dp     // compact cards / rows
+    val Xl: Dp = 32.dp     // standard glass card (Stitch)
+    val Hero: Dp = 32.dp   // hero moment (Stitch)
+    val Cta: Dp = 999.dp   // primary/secondary actions are pills (Stitch)
     val Pill: Dp = 999.dp  // chips only
 }
 
@@ -107,19 +117,19 @@ object AuroraSpacing {
     val Huge: Dp = 40.dp
 
     val ScreenPadding: Dp = 20.dp   // page edge
-    val CardPadding: Dp = 20.dp     // standard glass card
+    val CardPadding: Dp = 24.dp     // standard glass card
     val HeroPadding: Dp = 24.dp
-    val SectionGap: Dp = 28.dp      // between sections on a screen
-    val RowGap: Dp = 12.dp          // between sibling cards/rows
+    val SectionGap: Dp = 24.dp      // between sections on a screen
+    val RowGap: Dp = 8.dp           // between sibling rows
     val TitleToBody: Dp = 8.dp      // section header -> its content
 }
 
 /** Soft neutral shadows; depth on dark is mostly surface steps + hairlines. */
 object AuroraElevation {
     // Dark depth is surface step + hairline; shadow only on hero + CTA.
-    val Card: Dp = 0.dp
-    val Hero: Dp = 8.dp
-    val Cta: Dp = 4.dp
+    val Card: Dp = 6.dp     // soft grounding shadow on every glass card
+    val Hero: Dp = 14.dp
+    val Cta: Dp = 12.dp    // crimson glow shadow under primary CTA
     val Chip: Dp = 0.dp
 }
 
@@ -144,53 +154,59 @@ object AuroraMotion {
     val Easing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 }
 
-private val AuroraDarkScheme = darkColorScheme(
-    primary = Aurora.Teal,
-    onPrimary = Aurora.Ink,
-    primaryContainer = Aurora.DeepSoft,
-    onPrimaryContainer = Aurora.Mint,
-    secondary = Aurora.Mint,
-    onSecondary = Aurora.Ink,
-    secondaryContainer = Aurora.DeepSoft,
-    onSecondaryContainer = Aurora.MintSoft,
+private val ObsidianDarkScheme = darkColorScheme(
+    primary = Aurora.Crimson,
+    onPrimary = Aurora.OnAccent,
+    primaryContainer = Aurora.EmberSoft,
+    onPrimaryContainer = Aurora.Rose,
+    secondary = Aurora.Signal,
+    onSecondary = Aurora.Obsidian,
+    secondaryContainer = Aurora.EmberSoft,
+    onSecondaryContainer = Aurora.PaleRose,
     tertiary = Aurora.Amber,
-    onTertiary = Aurora.Ink,
-    tertiaryContainer = Aurora.DeepSoft,
+    onTertiary = Aurora.Obsidian,
+    tertiaryContainer = Aurora.EmberSoft,
     onTertiaryContainer = Aurora.AmberSoft,
-    background = Aurora.Ink,
+    background = Aurora.Obsidian,
     onBackground = Aurora.TextPrimary,
-    surface = Aurora.Deep,
+    surface = Aurora.EmberDeep,
     onSurface = Aurora.TextPrimary,
-    surfaceVariant = Aurora.DeepSoft,
+    surfaceVariant = Aurora.EmberSoft,
     onSurfaceVariant = Aurora.TextMuted,
-    surfaceTint = Aurora.Teal,
-    surfaceBright = Aurora.DeepHigh,
-    surfaceDim = Aurora.Ink,
-    surfaceContainerLowest = Aurora.Ink,
-    surfaceContainerLow = Aurora.InkRaised,
-    surfaceContainer = Aurora.Deep,
-    surfaceContainerHigh = Aurora.DeepSoft,
-    surfaceContainerHighest = Aurora.DeepHigh,
+    surfaceTint = Aurora.Crimson,
+    surfaceBright = Aurora.EmberHigh,
+    surfaceDim = Aurora.Obsidian,
+    surfaceContainerLowest = Aurora.Obsidian,
+    surfaceContainerLow = Aurora.ObsidianRaised,
+    surfaceContainer = Aurora.EmberDeep,
+    surfaceContainerHigh = Aurora.EmberSoft,
+    surfaceContainerHighest = Aurora.EmberHigh,
     inverseSurface = Aurora.TextPrimary,
-    inverseOnSurface = Aurora.Ink,
-    inversePrimary = Aurora.TealDeep,
-    error = Aurora.Danger,
-    onError = Aurora.Ink,
-    errorContainer = Color(0xFF3A1620),
-    onErrorContainer = Color(0xFFFECDD3),
+    inverseOnSurface = Aurora.Obsidian,
+    inversePrimary = Aurora.Ruby,
+    error = Aurora.Error,
+    onError = Aurora.Obsidian,
+    errorContainer = Color(0xFF33140B),
+    onErrorContainer = Color(0xFFFFD9C7),
     outline = Aurora.HairlineStrong,
     outlineVariant = Aurora.Hairline,
     scrim = Aurora.Scrim,
 )
 
-// Inter typeface (SIL OFL 1.1 — see docs/licenses/INTER-OFL-1.1.txt),
-// matching the Stitch Aurora Glass design system. Tabular figures ("tnum")
-// on numeric-facing styles keep counts, timers and streaks rock-steady.
-private val InterFontFamily = FontFamily(
-    Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_medium, FontWeight.Medium),
-    Font(R.font.inter_semibold, FontWeight.SemiBold),
-    Font(R.font.inter_bold, FontWeight.Bold),
+// Space Grotesk (display/headlines) + Manrope (body/labels), both SIL
+// OFL 1.1 — see docs/licenses/SPACE-GROTESK-OFL-1.1.txt and
+// MANROPE-OFL-1.1.txt. Tabular figures ("tnum") on numeric-facing styles
+// keep counts, timers and streaks rock-steady.
+private val SpaceGroteskFamily = FontFamily(
+    Font(R.font.space_grotesk_medium, FontWeight.Medium),
+    Font(R.font.space_grotesk_semibold, FontWeight.SemiBold),
+    Font(R.font.space_grotesk_bold, FontWeight.Bold),
+)
+private val ManropeFamily = FontFamily(
+    Font(R.font.manrope_regular, FontWeight.Normal),
+    Font(R.font.manrope_medium, FontWeight.Medium),
+    Font(R.font.manrope_semibold, FontWeight.SemiBold),
+    Font(R.font.manrope_bold, FontWeight.Bold),
 )
 
 private fun auroraStyle(
@@ -199,8 +215,9 @@ private fun auroraStyle(
     lineHeight: Int,
     tracking: Double = 0.0,
     tabular: Boolean = false,
+    display: Boolean = false,
 ) = TextStyle(
-    fontFamily = InterFontFamily,
+    fontFamily = if (display) SpaceGroteskFamily else ManropeFamily,
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = lineHeight.sp,
@@ -209,21 +226,21 @@ private fun auroraStyle(
 )
 
 private val AuroraTypography = Typography(
-    displayLarge = auroraStyle(FontWeight.SemiBold, 52, 58, tracking = -1.0, tabular = true),
-    displayMedium = auroraStyle(FontWeight.SemiBold, 44, 50, tracking = -0.8, tabular = true),
-    displaySmall = auroraStyle(FontWeight.SemiBold, 36, 42, tracking = -0.5, tabular = true),
-    headlineLarge = auroraStyle(FontWeight.SemiBold, 32, 38, tracking = -0.4, tabular = true),
-    headlineMedium = auroraStyle(FontWeight.SemiBold, 28, 34, tracking = -0.3, tabular = true),
-    headlineSmall = auroraStyle(FontWeight.Medium, 22, 28, tabular = true),
-    titleLarge = auroraStyle(FontWeight.Medium, 20, 26),
-    titleMedium = auroraStyle(FontWeight.Medium, 16, 22, tabular = true),
-    titleSmall = auroraStyle(FontWeight.Medium, 14, 20, tabular = true),
+    displayLarge = auroraStyle(FontWeight.Bold, 52, 56, tracking = -1.5, tabular = true, display = true),
+    displayMedium = auroraStyle(FontWeight.Bold, 44, 48, tracking = -1.3, tabular = true, display = true),
+    displaySmall = auroraStyle(FontWeight.Bold, 36, 40, tracking = -0.8, tabular = true, display = true),
+    headlineLarge = auroraStyle(FontWeight.SemiBold, 32, 38, tracking = -0.5, tabular = true, display = true),
+    headlineMedium = auroraStyle(FontWeight.SemiBold, 28, 34, tracking = -0.4, tabular = true, display = true),
+    headlineSmall = auroraStyle(FontWeight.SemiBold, 24, 30, tracking = -0.3, tabular = true, display = true),
+    titleLarge = auroraStyle(FontWeight.SemiBold, 20, 26, display = true),
+    titleMedium = auroraStyle(FontWeight.SemiBold, 16, 22, tabular = true),
+    titleSmall = auroraStyle(FontWeight.SemiBold, 14, 20, tabular = true),
     bodyLarge = auroraStyle(FontWeight.Normal, 16, 24, tabular = true),
     bodyMedium = auroraStyle(FontWeight.Normal, 14, 21, tabular = true),
     bodySmall = auroraStyle(FontWeight.Normal, 12, 18, tabular = true),
-    labelLarge = auroraStyle(FontWeight.Medium, 14, 20, tabular = true),
+    labelLarge = auroraStyle(FontWeight.SemiBold, 14, 18, tabular = true),
     labelMedium = auroraStyle(FontWeight.Medium, 12, 16, tracking = 0.2, tabular = true),
-    labelSmall = auroraStyle(FontWeight.Medium, 12, 16, tracking = 0.2, tabular = true),
+    labelSmall = auroraStyle(FontWeight.Medium, 12, 16, tracking = 0.4, tabular = true),
 )
 
 private val AuroraShapes = Shapes(
@@ -235,37 +252,37 @@ private val AuroraShapes = Shapes(
 )
 
 /**
- * Pearl-mist light scheme. NOTE (honest scope): most screens read [Aurora]
- * colours directly and AuroraCanvas always paints the dark aurora, so LIGHT /
- * SYSTEM currently only restyle Material components that use colorScheme
- * (dialogs, switches, text fields, buttons without explicit colours). A true
- * light theme needs the screens/canvas migrated off Aurora constants — do
- * not present LIGHT as finished until that migration happens.
+ * Pale-rose light scheme. NOTE (honest scope): most screens read [Aurora]
+ * colours directly and AuroraCanvas always paints the dark obsidian, so
+ * LIGHT / SYSTEM currently only restyle Material components that use
+ * colorScheme (dialogs, switches, text fields, buttons without explicit
+ * colours). A true light theme needs the screens/canvas migrated off
+ * Aurora constants — do not present LIGHT as finished until that happens.
  */
-private val PearlLightScheme = lightColorScheme(
-    primary = Aurora.TealDeep,            // deep teal, readable on pearl
+private val RoseLightScheme = lightColorScheme(
+    primary = Aurora.Ruby,                // deep ruby, readable on pale rose
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFCCEBE4),
-    onPrimaryContainer = Color(0xFF063F39),
-    secondary = Color(0xFF0E7490),
+    primaryContainer = Color(0xFFF9E3E6),
+    onPrimaryContainer = Color(0xFF5C0716),
+    secondary = Color(0xFFA30D28),
     onSecondary = Color(0xFFFFFFFF),
     tertiary = Color(0xFFB45309),         // amber, darkened for light bg
     onTertiary = Color(0xFFFFFFFF),
-    background = Color(0xFFF2F6F4),       // pearl mist
-    onBackground = Color(0xFF10201D),
+    background = Color(0xFFF7F2F2),       // pale rose mist
+    onBackground = Color(0xFF201416),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF10201D),
-    surfaceVariant = Color(0xFFE3EEEA),
-    onSurfaceVariant = Color(0xFF3D5450),
+    onSurface = Color(0xFF201416),
+    surfaceVariant = Color(0xFFF3E4E6),
+    onSurfaceVariant = Color(0xFF5A4548),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF7FAF8),
-    surfaceContainer = Color(0xFFEFF5F2),
-    surfaceContainerHigh = Color(0xFFE7F0EC),
-    surfaceContainerHighest = Color(0xFFDCE9E4),
-    error = Color(0xFFB3261E),
+    surfaceContainerLow = Color(0xFFFBF6F6),
+    surfaceContainer = Color(0xFFF7F2F2),
+    surfaceContainerHigh = Color(0xFFF3E9EA),
+    surfaceContainerHighest = Color(0xFFEFE0E2),
+    error = Color(0xFFB3401E),
     onError = Color(0xFFFFFFFF),
-    outline = Color(0xFF8AA8A2),
-    outlineVariant = Color(0xFFC9DAD5),
+    outline = Color(0xFFA88A8E),
+    outlineVariant = Color(0xFFDEC9CC),
 )
 
 @Composable
@@ -279,7 +296,7 @@ fun MensHealthTheme(
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
     MaterialTheme(
-        colorScheme = if (dark) AuroraDarkScheme else PearlLightScheme,
+        colorScheme = if (dark) ObsidianDarkScheme else RoseLightScheme,
         typography = AuroraTypography,
         shapes = AuroraShapes,
         content = content,

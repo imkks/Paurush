@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy — Paurush</title>
+<meta name="description" content="Privacy and health note for Paurush: on-device training data, no account, media downloads via Cloudflare.">
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+         line-height: 1.6; margin: 0; padding: 2rem 1.25rem 4rem; }
+  main { max-width: 42rem; margin: 0 auto; }
+  h1 { font-size: 1.9rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
+  p, li { margin: .4rem 0; }
+  .meta { opacity: .75; margin-bottom: 1.5rem; }
+  .todo { background: #b45309; color: #fff; padding: .05rem .4rem;
+          border-radius: .3rem; font-weight: 600; white-space: nowrap; }
+  table { border-collapse: collapse; width: 100%; margin: .75rem 0; }
+  th, td { text-align: left; padding: .45rem .6rem;
+           border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+           vertical-align: top; }
+  code { font-size: .92em; }
+</style>
+</head>
+<body>
+<main>
+<h1>Privacy</h1>
+<p class="meta">
+  Last updated: <span class="todo">TODO: date</span> ·
+  Developer: <span class="todo">TODO: developer name</span> ·
+  Contact: <span class="todo">TODO: support email</span>
+</p>
+
+<h2>The short version</h2>
+<p>No account. No ads. No analytics. Your training, tests, check-ins and
+settings live on your phone. The only network use is downloading or
+streaming library media you choose.</p>
+
+<h2>What stays on your device</h2>
+<p>Sessions, streaks, pelvic-test results, calculator answers and results,
+check-ins, reminders, settings and downloaded media are stored in the
+app's private storage on your phone. We cannot see them; there is no
+server copy and nothing to log in to.</p>
+<p><span class="todo">TODO: decide before release</span> Android backup is
+currently enabled for the app (<code>allowBackup="true"</code>), so your
+phone's Android/Google backup may copy app data to your own Google
+account under Google's terms. Either keep this disclosure as written, or
+disable backup / add data-extraction rules and update this section to
+say so.</p>
+
+<h2>What leaves your device: media downloads</h2>
+<p>Only when you download or stream library media (podcasts, articles,
+guides, program covers and videos). Your device then requests files from
+<code>paurush-media.evertraillabs.in</code>, served via Cloudflare.
+Like any web request, Cloudflare sees your IP address, device/browser
+user-agent, the file requested and the time, and keeps standard server
+logs under its own policy
+(<a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy
+policy</a>). No training or health data is sent, and nothing is uploaded.
+Downloaded media stays on your phone until you delete it in
+Settings → Downloads &amp; storage. A Wi-Fi-only downloads setting is
+available in Settings.</p>
+
+<h2>Permissions</h2>
+<table>
+  <tr><th>Permission</th><th>Why</th></tr>
+  <tr><td>Internet, network state</td>
+      <td>Downloading/streaming library media you choose; checking
+          whether you are on Wi-Fi for the Wi-Fi-only setting.</td></tr>
+  <tr><td>Notifications, exact alarms</td>
+      <td>Your training reminders at your chosen anchor time.</td></tr>
+  <tr><td>Vibrate</td><td>Session cues during guided training.</td></tr>
+  <tr><td>Foreground service, wake lock</td>
+      <td>Guided sessions keep running with the screen off; the wake
+          lock is held only while a session runs.</td></tr>
+  <tr><td>Boot completed</td>
+      <td>Restoring your reminders after the phone restarts.</td></tr>
+</table>
+
+<h2>Notifications</h2>
+<p>Reminders are scheduled on your phone; no server sends them. At most
+one anchor reminder plus one follow-up, plus any extras you turn on
+(daily tip, weekly retest) — never more than three notifications a day,
+and never inside your quiet hours. With discreet notifications on (the
+default), lock-screen text is neutral and contains no health words.
+Turn reminders off any time in Settings → Reminders, or block them in
+system Settings; training works the same without them.</p>
+
+<h2>Backup files</h2>
+<p>Settings → Backup &amp; export writes your data to a file you choose
+and keep. The file is not uploaded anywhere by the app, and it is the
+only copy — keep it somewhere safe, and treat it as private: it contains
+your training history. Downloaded media is not included; it
+re-downloads from the library. Importing replaces current data only
+after the file passes validation; a bad file changes nothing. Deleting
+exported backup files is up to you, wherever you saved them.</p>
+
+<h2>Health note</h2>
+<p>Paurush is training and education, not medical treatment or
+diagnosis. Calculators are self-assessments; results are estimates for
+tracking your own trend. Stop if anything hurts — do not bear down, and
+keep breathing. Pain, leaking, persistent symptoms or a medical
+condition: talk to a clinician or pelvic-floor physio before training.
+<span class="todo">TODO: minimum-age statement</span> State the minimum
+age / whether the app is directed at children, as applicable.</p>
+
+<h2>How your plan and score are counted</h2>
+<p>Your plan is built on-device from your answers and logged sessions.
+Levels rise only after the required sessions, days and pelvic-test hold
+shown in the app (Settings → Why this plan?); previewing a level never
+sets it, and stepping down is always your call. Hard or unfinished
+sessions shorten holds; easy sessions lengthen them; time away means a
+gentler re-entry. The strength score weights level 25, training days 30,
+longest hold 25 and sessions 20 — logged work only, nothing estimated
+from other people. One rest/freeze day a week covers a missed day
+without breaking your streak.</p>
+
+<h2 id="deleting-your-data">Deleting your data</h2>
+<p>In the app: Settings → Reset progress deletes sessions, streaks,
+tests, settings and downloaded files, and cancels reminders. There is
+no account and no cloud copy, so this cannot be undone — export a
+backup first if you might want the history back. Downloads alone:
+Settings → Downloads &amp; storage → delete. Uninstalling the app
+removes all app data from your phone. Backup files you exported stay
+wherever you saved them until you delete them. Because there is no
+account and no server copy, there is nothing for us to delete on our
+side; questions: <span class="todo">TODO: support email</span>.</p>
+
+<h2>Changes</h2>
+<p><span class="todo">TODO: how updates are announced</span> When this
+page changes, the date at the top changes with it.</p>
+</main>
+</body>
+</html>

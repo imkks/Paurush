@@ -131,18 +131,19 @@ class MensHealthWidget(private val discreetVariant: Boolean) : GlanceAppWidget()
 // Aurora palette mirrored as plain colors: Glance has no Compose theme
 // here by design (glance-material3 theming is avoided to keep the widget
 // surface predictable), so these hexes must be kept in sync with
-// ui/theme/Theme.kt by hand. Ink canvas, current TextMuted (#C2D6D6 —
-// the old #9FB4B5 failed contrast over bright blooms), hairline track.
-private val WidgetInk = Color(0xFF050B14)
-private val WidgetTeal = Color(0xFF14B8A6)
-private val WidgetMint = Color(0xFF6EE7C8)
-private val WidgetText = Color(0xFFF2F7F5)
-private val WidgetMuted = Color(0xFFC2D6D6)
+// ui/theme/Theme.kt by hand. Obsidian canvas, Crimson Start fill with
+// white label, Signal ring arc, hairline track.
+private val WidgetObsidian = Color(0xFF050506)
+private val WidgetCrimson = Color(0xFFE1062C)
+private val WidgetSignal = Color(0xFFFF3B4E)
+private val WidgetOnAccent = Color(0xFFFFFFFF)
+private val WidgetText = Color(0xFFF5F1EE)
+private val WidgetMuted = Color(0xFFD2CACA)
 private val WidgetTrack = Color(0x14FFFFFF)
 
 /**
  * The signature breathing ring, miniaturised for the home screen: arc is
- * exactly weekDone/weekTotal (the figure beside it says the same), mint
+ * exactly weekDone/weekTotal (the figure beside it says the same), signal
  * on a hairline track. Glance has no Canvas, so the ring is drawn to a
  * bitmap once per update.
  */
@@ -161,7 +162,7 @@ private fun weekRingBitmap(weekDone: Int, weekTotal: Int): Bitmap {
     paint.color = WidgetTrack.toArgb()
     canvas.drawArc(bounds, -90f, 360f, false, paint)
     if (weekDone > 0) {
-        paint.color = WidgetMint.toArgb()
+        paint.color = WidgetSignal.toArgb()
         canvas.drawArc(
             bounds, -90f,
             360f * weekDone.coerceIn(0, weekTotal) / weekTotal,
@@ -181,7 +182,7 @@ private fun WidgetContent(
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(ColorProvider(WidgetInk))
+            .background(ColorProvider(WidgetObsidian))
             .cornerRadius(20.dp)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -214,11 +215,11 @@ private fun WidgetContent(
                     ),
                 )
             }
-            // Start button: whole surface is the deep link. Teal fill
-            // is the one bright element; the ring carries mint.
+            // Start button: whole surface is the deep link. Crimson fill
+            // is the one bright element; the ring carries signal.
             Box(
                 modifier = GlanceModifier
-                    .background(ColorProvider(WidgetTeal))
+                    .background(ColorProvider(WidgetCrimson))
                     .cornerRadius(16.dp)
                     .clickable(actionRunCallback<StartSessionAction>())
                     .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -227,7 +228,7 @@ private fun WidgetContent(
                 Text(
                     text = "Start",
                     style = TextStyle(
-                        color = ColorProvider(WidgetInk),
+                        color = ColorProvider(WidgetOnAccent),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                     ),

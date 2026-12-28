@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -60,9 +61,8 @@ import com.imkks.menshealth.ui.theme.Aurora
  * Honesty rules: the storage hero sums real bytes from [downloads] records
  * only (finished files + partials, via DownloadLogic); pack sizes come
  * from the manifest and are labelled as download sizes, never as stored
- * bytes. While the manifest is the placeholder, a banner says downloads
- * arrive after the Cloudflare publish and no "library up to date" chip or
- * download CTA pretends otherwise.
+ * bytes. A placeholder manifest gets one short offline line and no
+ * download CTA.
  *
  * Callbacks carry the manifest item + pack id so the coordinator can hand
  * them straight to ContentDownloader (pause/resume need the item's path).
@@ -118,33 +118,23 @@ fun DownloadsStorageScreen(
         ) {
             ScreenHeader(
                 title = "Downloads & storage",
-                subtitle = "Offline library, under your control",
+                subtitle = "${doneRecords.size} downloaded · " +
+                    DownloadLogic.formatBytes(totalStored),
                 onBack = onBack,
             )
 
             if (placeholder) {
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "Library server not configured yet",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Aurora.TextPrimary,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Downloads will be available after the library is " +
-                            "published to Cloudflare. Sizes below are the real " +
-                            "episode sizes from the catalogue; nothing can " +
-                            "download until then, and no storage is being used.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Aurora.TextMuted,
-                    )
-                }
+                Text(
+                    text = "Not downloaded. No connection.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Aurora.TextMuted,
+                )
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = null,
-                        tint = Aurora.Mint,
+                        tint = Aurora.Signal,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(8.dp))
@@ -159,7 +149,7 @@ fun DownloadsStorageScreen(
             // Storage hero: real bytes only.
             Entrance(index = 0) {
             GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
-                QuietLabel("On this phone · offline library")
+                RitualEyebrow("On this phone")
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = DownloadLogic.formatBytes(totalStored),
@@ -169,34 +159,32 @@ fun DownloadsStorageScreen(
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = if (totalStored == 0L) {
-                        "Nothing downloaded yet. Downloaded episodes and videos " +
-                            "play offline, including in airplane mode."
+                        "Nothing downloaded yet."
                     } else {
                         val parts = manifest.packs.mapNotNull { pack ->
                             storedByPack[pack.id]?.let {
                                 "${packLabel(pack.id)} ${DownloadLogic.formatBytes(it)}"
                             }
                         }
-                        parts.joinToString(" · ").ifBlank { "Downloaded library" }
+                        parts.joinToString(" · ")
+                            .ifBlank { "${doneRecords.size} items · offline" }
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = Aurora.TextMuted,
-                )
-                Spacer(Modifier.height(16.dp))
-                ProofLine(
-                    if (totalStored == 0L) {
-                        "Streaming works now; downloads add airplane-mode play"
-                    } else {
-                        "${doneRecords.size} ${if (doneRecords.size == 1) "item" else "items"} " +
-                            "ready offline, including in airplane mode"
-                    },
                 )
             }
             }
 
             // Wi-Fi-only toggle (profile flag, plan §6.3).
             GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.toggleable(
+                        value = wifiOnly,
+                        role = Role.Switch,
+                        onValueChange = onWifiOnlyChange,
+                    ),
+                ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Wi-Fi only",
@@ -205,8 +193,7 @@ fun DownloadsStorageScreen(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Never download media on mobile data. " +
-                                "Paused downloads resume on Wi-Fi.",
+                            text = "No mobile-data downloads.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Aurora.TextMuted,
                         )
@@ -214,10 +201,10 @@ fun DownloadsStorageScreen(
                     Spacer(Modifier.width(12.dp))
                     Switch(
                         checked = wifiOnly,
-                        onCheckedChange = onWifiOnlyChange,
+                        onCheckedChange = null,
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = Aurora.Ink,
-                            checkedTrackColor = Aurora.Teal,
+                            checkedThumbColor = Aurora.OnAccent,
+                            checkedTrackColor = Aurora.Crimson,
                             uncheckedThumbColor = Aurora.TextMuted,
                             uncheckedTrackColor = Aurora.GlassFill,
                             uncheckedBorderColor = Aurora.GlassBorder,
@@ -231,7 +218,6 @@ fun DownloadsStorageScreen(
             for (pack in manifest.packs) {
                 PackRow(
                     pack = pack,
-                    manifest = manifest,
                     downloads = downloads,
                     storedBytes = storedByPack[pack.id] ?: 0L,
                     placeholder = placeholder,
@@ -295,12 +281,6 @@ fun DownloadsStorageScreen(
                 }
             }
 
-            Text(
-                text = "Deleting a download frees its storage immediately " +
-                    "and never deletes your progress.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Aurora.TextMuted,
-            )
         }
     }
 
@@ -310,10 +290,7 @@ fun DownloadsStorageScreen(
             onDismissRequest = { pendingDeleteId = null },
             title = { Text("Delete this download?") },
             text = {
-                Text(
-                    "The file is removed from this phone. Your progress " +
-                        "is kept, and you can download it again later.",
-                )
+                Text("Frees space. Progress kept.")
             },
             confirmButton = {
                 TextButton(
@@ -321,7 +298,7 @@ fun DownloadsStorageScreen(
                         pendingDeleteId = null
                         onDeleteItem(deleteId)
                     },
-                ) { Text("Delete", color = Aurora.Danger) }
+                ) { Text("Delete", color = Aurora.Error) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeleteId = null }) { Text("Keep") }
@@ -333,7 +310,6 @@ fun DownloadsStorageScreen(
 @Composable
 private fun PackRow(
     pack: ManifestPack,
-    manifest: ContentManifest,
     downloads: Map<String, DownloadRecord>,
     storedBytes: Long,
     placeholder: Boolean,
@@ -372,7 +348,7 @@ private fun PackRow(
                         if (manifestBytes > 0) {
                             append(" · ${DownloadLogic.formatBytes(manifestBytes)} to download")
                         } else {
-                            append(" · size known after publish")
+                            append(" · size unknown")
                         }
                         if (storedBytes > 0) {
                             append(" · ${DownloadLogic.formatBytes(storedBytes)} on phone")
@@ -394,14 +370,14 @@ private fun PackRow(
         Spacer(Modifier.height(12.dp))
         when {
             placeholder -> Text(
-                text = "Available after the library publish",
+                text = "Unavailable",
                 style = MaterialTheme.typography.bodySmall,
                 color = Aurora.TextMuted,
             )
             allDone -> Text(
-                text = "All downloaded · plays offline",
+                text = "All downloaded",
                 style = MaterialTheme.typography.bodySmall,
-                color = Aurora.Mint,
+                color = Aurora.Signal,
             )
             isPrimary -> PrimaryCta(
                 text = buildString {
@@ -428,15 +404,6 @@ private fun PackRow(
                 },
                 onClick = onDownloadPack,
                 modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        // Keep the manifest reference meaningful for future version display.
-        if (!placeholder && manifest.manifestVersion > 0) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Pack v${pack.version} · library v${manifest.manifestVersion}",
-                style = MaterialTheme.typography.bodySmall,
-                color = Aurora.TextMuted,
             )
         }
     }
@@ -504,12 +471,12 @@ private fun stateLabel(record: DownloadRecord): String {
     return when (record.state) {
         DownloadState.QUEUED -> "Queued"
         DownloadState.DOWNLOADING -> "Downloading · $downloaded$total"
-        DownloadState.PAUSED -> "Paused · $downloaded$total on phone"
+        DownloadState.PAUSED -> "Paused · $downloaded$total"
         DownloadState.FAILED ->
             if (record.bytesDownloaded > 0) {
-                "Failed · $downloaded$total kept for resume"
+                "Failed · $downloaded$total kept"
             } else {
-                "Failed · tap Retry when the library is available"
+                "Failed · tap Retry"
             }
         DownloadState.CANCELLED -> "Cancelled"
         DownloadState.DONE -> "Downloaded · $downloaded"
@@ -521,16 +488,6 @@ private fun packLabel(packId: String): String = when (packId) {
     "fitness-videos" -> "Fitness videos"
     "covers" -> "Cover art"
     else -> packId.replace('-', ' ').replaceFirstChar { it.uppercase() }
-}
-
-/** Sentence-case quiet label (shared eyebrow replacement for this lane). */
-@Composable
-private fun QuietLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = Aurora.TextMuted,
-    )
 }
 
 /**
@@ -550,7 +507,7 @@ private fun DangerTextAction(text: String, onClick: () -> Unit) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = Aurora.Danger,
+            color = Aurora.Error,
         )
     }
 }

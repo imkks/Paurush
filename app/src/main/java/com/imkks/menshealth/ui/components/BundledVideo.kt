@@ -108,7 +108,7 @@ fun BundledVideoBox(
         Box(
             modifier = modifier
                 .clip(shape)
-                .background(Aurora.Deep)
+                .background(Aurora.EmberDeep)
                 .border(1.dp, Aurora.GlassBorder, shape)
                 .semantics { this.contentDescription = contentDescription },
         ) {
