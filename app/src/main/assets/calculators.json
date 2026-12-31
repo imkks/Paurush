@@ -322,7 +322,8 @@
           }
         ],
         "result_heading": "Your screen"
-      }
+      },
+      "stage": 0
     },
     {
       "slug": "testosterone-level-estimator",
@@ -610,7 +611,8 @@
           }
         ],
         "result_heading": "Your screen"
-      }
+      },
+      "stage": 0
     },
     {
       "slug": "erectile-function-score",
@@ -854,7 +856,8 @@
             ]
           }
         ]
-      }
+      },
+      "stage": 1
     },
     {
       "slug": "pelvic-floor-symptom-severity",
@@ -1128,7 +1131,8 @@
             ]
           }
         ]
-      }
+      },
+      "stage": 3
     },
     {
       "slug": "pelvic-floor-training-readiness",
@@ -1319,7 +1323,8 @@
             ]
           }
         ]
-      }
+      },
+      "stage": 1
     },
     {
       "slug": "premature-ejaculation-screen",
@@ -1521,7 +1526,8 @@
             ]
           }
         ]
-      }
+      },
+      "stage": 2
     },
     {
       "slug": "bph-symptom-score",
@@ -1822,7 +1828,8 @@
             ]
           }
         ]
-      }
+      },
+      "stage": 3
     },
     {
       "slug": "kegel-hold-time",
@@ -2092,7 +2099,8 @@
             ]
           }
         }
-      }
+      },
+      "stage": 1
     },
     {
       "slug": "pelvic-floor-strength-test",
@@ -2319,7 +2327,8 @@
             ]
           }
         ]
-      }
+      },
+      "stage": 1
     }
   ]
 }

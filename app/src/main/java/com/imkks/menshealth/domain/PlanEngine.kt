@@ -219,29 +219,23 @@ object PlanEngine {
         val duration = sessionDurationLabel(prescription)
         val note = when {
             isRestDay ->
-                "Planned rest day — recovery is part of the plan. Your streak is safe."
+                "Rest day. Streak safe."
             adaptation == Adaptation.RE_ENTRY ->
-                "Welcome back. Today's session is gentler (${prescription.sets} × " +
-                    "${prescription.reps} reps, ${prescription.holdSec}s holds, $duration) " +
-                    "while you rebuild the rhythm."
+                "Welcome back. Gentler today."
             adaptation == Adaptation.ONBOARDING_GENTLE ->
-                "Gentle start while the habit forms (${prescription.sets} × " +
-                    "${prescription.reps} reps, ${prescription.holdSec}s holds, $duration). " +
-                    "Level ${prescription.level} · ${prescription.name}."
+                "Gentle start · ${prescription.sets}×${prescription.reps} · " +
+                    "${prescription.holdSec}s holds · $duration"
             adaptation == Adaptation.EASY_STEP_UP -> {
                 val bonus = prescription.holdSec -
                     prescriptions[prescription.level - 1].holdSec
-                "Your recent sessions felt easy, so holds are ${bonus}s longer today " +
-                    "(${prescription.holdSec}s, $duration). " +
-                    "Level ${prescription.level} · ${prescription.name}."
+                "Felt easy. Holds +${bonus}s today."
             }
             adaptation == Adaptation.HARD_STEP_DOWN ->
-                "Stepping back 1s today (${prescription.holdSec}s holds, $duration) — " +
-                    "form first, then load. Level ${prescription.level} · ${prescription.name}."
+                "Stepping back 1s. Form first."
             else ->
-                "Level ${prescription.level} · ${prescription.name} — " +
-                    "${prescription.sets} × ${prescription.reps} reps, " +
-                    "${prescription.holdSec}s holds, $duration."
+                "Level ${prescription.level} · ${prescription.name} · " +
+                    "${prescription.sets}×${prescription.reps} · " +
+                    "${prescription.holdSec}s holds · $duration"
         }
         return DailyPlan(
             epochDay = todayEpochDay,
@@ -450,44 +444,32 @@ object PlanEngine {
 
         val reasons = mutableListOf<String>()
         if (next == null) {
-            reasons += "Level $current · ${prescriptions[current - 1].name} is the top " +
-                "level — the work now is maintaining it."
+            reasons += "Top level · ${prescriptions[current - 1].name}. Maintain it."
         } else {
-            reasons += "$sessionsAtLevel of ${requirement.sessionsRequired} completed " +
-                "sessions at Level $current."
-            reasons += "$distinctDaysAtLevel of ${requirement.distinctDaysRequired} " +
-                "distinct trained days at Level $current" +
-                if (distinctDaysMet) "."
-                else " — spread across days, so the level is lived in, not binged."
+            reasons += "$sessionsAtLevel/${requirement.sessionsRequired} sessions · " +
+                "Level $current"
+            reasons += "$distinctDaysAtLevel/${requirement.distinctDaysRequired} days"
             reasons += when {
                 latest == null ->
-                    "No pelvic test yet — a test hold of ${threshold}s (the Level $next " +
-                        "hold), or a ${TEST_IMPROVEMENT_SEC}s improvement over your first " +
-                        "test, completes the gate."
+                    "Test: none · need ${threshold}s"
                 testByThreshold ->
-                    "Latest pelvic test hold ${latest.longestHoldSec}s meets the " +
-                        "${threshold}s Level $next threshold."
+                    "Test ${latest.longestHoldSec}s · need ${threshold}s"
                 testByImprovement ->
-                    "Latest pelvic test hold ${latest.longestHoldSec}s is up " +
-                        "${latest.longestHoldSec - (baseline?.longestHoldSec ?: 0)}s from " +
-                        "your first test (${baseline?.longestHoldSec}s) — improvement " +
-                        "opens the gate too."
+                    "Test ${latest.longestHoldSec}s · " +
+                        "+${latest.longestHoldSec - (baseline?.longestHoldSec ?: 0)}s " +
+                        "from first"
                 else ->
-                    "Latest pelvic test hold ${latest.longestHoldSec}s — aim for " +
-                        "${threshold}s, or ${TEST_IMPROVEMENT_SEC}s above your first " +
-                        "test (${baseline?.longestHoldSec}s)."
+                    "Test ${latest.longestHoldSec}s · need ${threshold}s " +
+                        "or +${TEST_IMPROVEMENT_SEC}s"
             }
         }
 
         val summary = when {
-            next == null -> "Top level reached — Level $current · " +
-                "${prescriptions[current - 1].name}."
-            eligible -> "Ready for Level $next · ${prescriptions[next - 1].name}."
-            else -> "Level $next unlocks at ${requirement.sessionsRequired} sessions " +
-                "at Level $current ($sessionsAtLevel so far) over at least " +
-                "${requirement.distinctDaysRequired} distinct days " +
-                "($distinctDaysAtLevel so far), plus a pelvic test hold " +
-                "of ${threshold}s or a ${TEST_IMPROVEMENT_SEC}s improvement."
+            next == null -> "Top level · Level $current ${prescriptions[current - 1].name}"
+            eligible -> "Ready · Level $next ${prescriptions[next - 1].name}"
+            else -> "Level $next: $sessionsAtLevel/${requirement.sessionsRequired} " +
+                "sessions · $distinctDaysAtLevel/${requirement.distinctDaysRequired} " +
+                "days · test ${threshold}s"
         }
 
         return LevelUpEligibility(
@@ -547,38 +529,33 @@ object PlanEngine {
             requested == current -> LevelChangeDecision(
                 requested, current, changed = false, allowed = true,
                 viaOverride = false,
-                reason = "Already on Level $current · ${prescriptions[current - 1].name}.",
+                reason = "Already Level $current · ${prescriptions[current - 1].name}",
             )
             requested < current -> LevelChangeDecision(
                 requested, requested, changed = true, allowed = true,
                 viaOverride = false,
-                reason = "Stepping down to Level $requested is always your call — " +
-                    "your history and progress are kept.",
+                reason = "Level $requested. Your call.",
             )
             requested == current + 1 && gateMet -> LevelChangeDecision(
                 requested, requested, changed = true, allowed = true,
                 viaOverride = false,
-                reason = "Gate met — welcome to Level $requested · " +
-                    "${prescriptions[requested - 1].name}.",
+                reason = "Gate met · Level $requested " +
+                    prescriptions[requested - 1].name,
             )
             overrideConfirmed -> LevelChangeDecision(
                 requested, requested, changed = true, allowed = true,
                 viaOverride = true,
-                reason = "You chose Level $requested ahead of the gate. " +
-                    "Step back down any time — nothing is lost.",
+                reason = "Now Level $requested. Switch back anytime.",
             )
             requested > current + 1 -> LevelChangeDecision(
                 requested, current, changed = false, allowed = false,
                 viaOverride = false,
-                reason = "Levels unlock one at a time. Preview Level $requested " +
-                    "freely, or explicitly override to move there now.",
+                reason = "One level at a time. Preview or override.",
             )
             else -> LevelChangeDecision(
                 requested, current, changed = false, allowed = false,
                 viaOverride = false,
-                reason = "Level $requested unlocks when the gate is met " +
-                    "(${eligibility.summary}) Preview it freely, or explicitly " +
-                    "override to move there now.",
+                reason = "Gate not met. Preview or override.",
             )
         }
     }
@@ -680,31 +657,23 @@ object PlanEngine {
         val prescription = if (gentled) gentled(base) else base
 
         val reasons = mutableListOf<String>()
-        reasons += "Self-rating $rating of 5 suggests starting at Level $ratingLevel."
+        reasons += "Rating $rating/5 → Level $ratingLevel"
         if (testLevel != null) {
-            reasons += "Pelvic test hold ${latestTestHoldSec}s supports up to " +
-                "Level $testLevel; the lower of the two wins."
+            reasons += "Test ${latestTestHoldSec}s → up to Level $testLevel"
         }
         if (guideFirst) {
-            reasons += if (canIsolate == false) {
-                "Not sure you can isolate the muscle yet — find-the-muscle guide " +
-                    "first, then Level 1, so you train the right muscle from day one."
-            } else {
-                "Isolation not confirmed — find-the-muscle guide first, then Level 1."
-            }
+            reasons += "Guide first, then Level 1."
         }
         if (ageGentled) {
-            reasons += "Age band 60+ — first sessions start gentler; " +
-                "the level itself is unchanged."
+            reasons += "60+ · gentler start"
         }
         if (gentled) {
-            reasons += "First $GENTLED_ONBOARDING_SESSIONS sessions are gentled " +
-                "(${prescription.reps} reps, ${prescription.holdSec}s holds) " +
-                "while the habit forms — this dose is what the player runs."
+            reasons += "First $GENTLED_ONBOARDING_SESSIONS: gentler dose · " +
+                "${prescription.reps} reps · ${prescription.holdSec}s holds"
         }
 
-        val summary = "Start at Level $level · ${base.name}" +
-            if (guideFirst) ", after the find-the-muscle guide." else "."
+        val summary = "Start Level $level · ${base.name}" +
+            if (guideFirst) " · guide first" else ""
         return OnboardingPlan(
             recommendedLevel = level,
             prescription = prescription,
@@ -825,32 +794,26 @@ object PlanEngine {
         val anotherAdvised = !discomfort && !atCap
 
         val reasons = mutableListOf(
-            "$sessionsToday of up to ${cap.maxSessions} suggested sessions today " +
-                "at Level ${cap.level}.",
-            "$minutesToday of up to ${cap.maxMinutes} suggested minutes today.",
+            "$sessionsToday/${cap.maxSessions} sessions · Level ${cap.level}",
+            "$minutesToday/${cap.maxMinutes} min today",
         )
         if (discomfort) {
-            reasons += "Discomfort was reported today — that overrides the counts."
+            reasons += "Discomfort reported. Rest."
         }
 
         val suggestion = when (status) {
             DailyLoadStatus.OK ->
-                "Within today's suggested load. Train as planned."
+                "Within load. Train as planned."
             DailyLoadStatus.NEAR_CAP ->
                 if (atCap) {
-                    "You've reached today's suggested load for Level ${cap.level}. " +
-                        "Consider resting until tomorrow — recovery is part of training."
+                    "Done for today. Rest builds it."
                 } else {
-                    "Close to today's suggested load for Level ${cap.level}. " +
-                        "One more short session at most, then rest."
+                    "One short session max, then rest."
                 }
             DailyLoadStatus.OVER_CAP ->
-                "Above today's suggested load for Level ${cap.level} " +
-                    "(${cap.maxSessions} sessions / ${cap.maxMinutes} minutes). " +
-                    "Consider resting until tomorrow — more is not always better here."
+                "Above today's load. Rest till tomorrow."
             DailyLoadStatus.REST_SUGGESTED ->
-                "Rest for today. If discomfort keeps happening, consider talking " +
-                    "to a clinician before training again."
+                "Rest today. Discomfort persists? See a clinician."
         }
 
         return DailyLoadAssessment(
@@ -1036,19 +999,16 @@ object PlanEngine {
      */
     fun freezeSummary(streak: StreakState): String {
         val weekly = if (streak.weeklyFreezeAvailable) {
-            "This week's free freeze is still available"
+            "this week: available"
         } else {
-            "This week's free freeze is used — a new one arrives Monday"
+            "this week: used"
         }
         val banked = when (streak.bankedFreezes) {
-            0 -> "no banked freezes yet (earn one per 7 adherent days, hold up to 2)"
-            1 -> "1 banked freeze held"
-            else -> "${streak.bankedFreezes} banked freezes held"
+            0 -> "0 banked · earn 1 per 7 days"
+            1 -> "1 banked"
+            else -> "${streak.bankedFreezes} banked"
         }
-        return "One free freeze every Mon–Sun week from day one, plus " +
-            "banked freezes you earn. A freeze auto-covers a single " +
-            "missed day so the streak survives; it never covers two in " +
-            "a row. $weekly; $banked."
+        return "1 free/week. Covers 1 missed day. $weekly · $banked."
     }
 
     /**
@@ -1081,11 +1041,9 @@ object PlanEngine {
 
         val score = min(100, levelPoints + consistencyPoints + holdPoints + volumePoints)
         val explanation =
-            "Level $level of ${prescriptions.size} ($levelPoints pts) · " +
-                "$trainedDays trained ${plural(trainedDays, "day")} ($consistencyPoints pts) · " +
-                "best hold ${bestHoldSec}s ($holdPoints pts) · " +
-                "${completed.size} completed ${plural(completed.size, "session")} ($volumePoints pts). " +
-                "Based only on your logged training."
+            "Level $levelPoints/25 · Days $consistencyPoints/30 · " +
+                "Hold $holdPoints/25 · Sessions $volumePoints/20. " +
+                "Logged work only."
         return StrengthScore(score = score, explanation = explanation)
     }
 
@@ -1114,8 +1072,8 @@ object PlanEngine {
 
     /** "+1 strength score" copy, or null when the score did not move. */
     fun scoreDeltaSentence(delta: Int): String? = when {
-        delta > 0 -> "+$delta strength score — earned by this session."
-        delta < 0 -> "$delta strength score."
+        delta > 0 -> "+$delta strength score"
+        delta < 0 -> "$delta strength score"
         else -> null
     }
 
@@ -1142,15 +1100,14 @@ object PlanEngine {
             }
             val minutes = max(1, (record.durationSec + 59) / 60)
             return if (record.completed) {
-                "$dayPart$what done — $minutes ${plural(minutes, "minute")} " +
-                    "that count toward today."
+                "$dayPart$what done · $minutes min"
             } else {
-                "${dayPart}$what ended early — the minutes you did still count."
+                "${dayPart}$what ended early · minutes count"
             }
         }
 
         if (!record.completed) {
-            return "${dayPart}Session ended early — $squeezePart still count."
+            return "${dayPart}$squeezePart. Partial counts."
         }
 
         val priorSessions = sessions.filter { it.id != record.id || it.epochDay != record.epochDay }
@@ -1164,8 +1121,7 @@ object PlanEngine {
         } else {
             val totalCompleted = sessions.count { it.completed } +
                 if (sessions.any { it.id == record.id && it.epochDay == record.epochDay }) 0 else 1
-            "$dayPart$squeezePart. That's $totalCompleted completed " +
-                "${plural(totalCompleted, "session")}."
+            "$dayPart$squeezePart · $totalCompleted sessions total"
         }
     }
 

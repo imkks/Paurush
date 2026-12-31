@@ -117,6 +117,8 @@ data class Calculator(
     val longDescription: String,
     val sources: List<CalculatorSource>,
     val spec: CalculatorSpec,
+    /** Rollout stage: 1 launch, 2/3 later, 0 disabled (kept, hidden). */
+    val stage: Int = 1,
 ) {
     /** Display max for sum calculators (e.g. "/32"); null for matrix. */
     val maxScore: Int? get() = (spec as? CalculatorSpec.Sum)?.clampMax
@@ -128,6 +130,12 @@ data class CalculatorBundle(
     val calculators: List<Calculator>,
 ) {
     fun bySlug(slug: String): Calculator? = calculators.firstOrNull { it.slug == slug }
+
+    /** Stage-visible calculators, launch set first. Detail/history
+     *  lookups keep using the full list so saved results never break. */
+    val visibleCalculators: List<Calculator>
+        get() = calculators
+            .filter { com.imkks.menshealth.content.ContentStage.isVisible(it.stage) }
 }
 
 data class CalculatorResult(
@@ -318,6 +326,7 @@ object CalculatorSeed {
             CalculatorSource(title = s.str("title"), author = s.str("author"))
         },
         spec = parseSpec(o["spec"].obj()),
+        stage = if (o.containsKey("stage")) o.int("stage") else 1,
     )
 
     private fun parseSpec(o: Map<*, *>): CalculatorSpec = when (val model = o.str("model")) {

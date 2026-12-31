@@ -8,6 +8,12 @@ daily training.
 
 Usage:
   python3 tools/publish_cloudflare_r2.py [--bitrate 64k] [--base-url https://...]
+                                         [--manifest-version N]
+
+Publish order matters: upload media objects first, manifest.json last
+(short cache TTL). Bump --manifest-version whenever any item path/size/
+sha256 changes; the app's remote-manifest update rejects downgrades and
+same-version mutations and falls back to the cached/bundled manifest.
 """
 import argparse
 import concurrent.futures
@@ -73,10 +79,16 @@ def main():
     ap.add_argument("--bitrate", default="64k", help="Mono MP3 bitrate (default 64k)")
     ap.add_argument(
         "--base-url",
-        default="https://example.invalid/mens-health/v1/",
+        default="https://paurush-media.evertraillabs.in/",
         help="Public Cloudflare R2 base URL (trailing slash added if missing)",
     )
     ap.add_argument("--workers", type=int, default=max(2, (os.cpu_count() or 4) // 2))
+    ap.add_argument(
+        "--manifest-version", type=int, default=None,
+        help="manifestVersion to write (default: keep the bundled manifest's "
+             "version; bump it whenever item hashes/paths change — the app "
+             "rejects same-version mutations and downgrades)",
+    )
     args = ap.parse_args()
 
     seed = json.loads(SEED_PATH.read_text(encoding="utf-8"))
@@ -100,15 +112,32 @@ def main():
         for r in results
     ]
 
+    # Preserve version + any non-podcast packs from the bundled manifest so
+    # re-running this script cannot silently downgrade the manifest or drop
+    # a pack (e.g. fitness-videos) that a later publish added.
+    existing = {}
+    if MANIFEST_PATH.exists():
+        try:
+            existing = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            existing = {}
+    existing_packs = existing.get("packs", [])
+    podcasts_version = next(
+        (p.get("version", 1) for p in existing_packs if p.get("id") == "podcasts"), 1
+    )
+    other_packs = [p for p in existing_packs if p.get("id") != "podcasts"]
     manifest = {
-        "manifestVersion": 1,
+        "manifestVersion": args.manifest_version
+        if args.manifest_version is not None
+        else existing.get("manifestVersion", 1),
         "baseUrl": base_url,
         "packs": [
             {
                 "id": "podcasts",
-                "version": 1,
+                "version": podcasts_version,
                 "items": manifest_items,
-            }
+            },
+            *other_packs,
         ],
     }
 

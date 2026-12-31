@@ -147,12 +147,129 @@ object DownloadLogic {
     // -----------------------------------------------------------------------
 
     /**
-     * The bundled manifest points at example.invalid until the Cloudflare
-     * publish (plan §6.4). Downloads against it must fail honestly and
-     * immediately — never spin, never fake progress.
+     * A baseUrl is unusable when it is blank, not https, has no host, or
+     * points at a reserved placeholder host (`.invalid`, RFC 2606).
+     * Downloads/streaming against it must fail honestly and immediately —
+     * never spin, never fake progress. The bundled manifest points at the
+     * live Cloudflare R2 origin, so this is now a guard against a bad
+     * remote manifest, not the normal state.
      */
-    fun isPlaceholderBaseUrl(baseUrl: String): Boolean =
-        baseUrl.isBlank() || baseUrl.contains("example.invalid")
+    fun isPlaceholderBaseUrl(baseUrl: String): Boolean {
+        val trimmed = baseUrl.trim()
+        if (trimmed.isBlank()) return true
+        val uri = try {
+            java.net.URI(trimmed)
+        } catch (e: Exception) {
+            return true
+        }
+        if (uri.scheme?.lowercase() != "https") return true
+        val host = uri.host?.lowercase() ?: return true
+        return host == "invalid" || host.endsWith(".invalid")
+    }
+
+    /**
+     * A manifest-relative path is safe to join under filesDir/downloads
+     * and under the baseUrl only when it cannot escape either: no leading
+     * slash, scheme, backslash, empty/dot/dot-dot segment, query or
+     * fragment. Remote manifests are validated with this before any item
+     * is downloaded or streamed.
+     */
+    fun isSafeRelativePath(path: String): Boolean {
+        if (path.isBlank() || path != path.trim()) return false
+        if (path.startsWith("/") || path.contains('\\')) return false
+        if (path.contains('?') || path.contains('#') || path.contains(':')) return false
+        return path.split('/').all { it.isNotEmpty() && it != "." && it != ".." }
+    }
+
+    /** True for a 64-char hex sha256 (either case). */
+    fun isValidSha256(sha256: String): Boolean =
+        sha256.trim().let { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F' } }
+
+    // -----------------------------------------------------------------------
+    // Range-resume decision (pure; the HTTP shell is ContentDownloader)
+    // -----------------------------------------------------------------------
+
+    enum class ResumeAction {
+        /** 206 starting exactly at the partial size: append the body. */
+        APPEND,
+
+        /** 200 (Range ignored): discard the partial, write from zero. */
+        RESTART,
+
+        /** 416 with a partial already at the manifest size: verify it. */
+        COMPLETE,
+
+        /** Anything else: fail, keep the partial for a later resume. */
+        FAIL,
+    }
+
+    /**
+     * Decide what a transfer response means for a `.part` of
+     * [existingBytes] against a manifest size of [totalBytes].
+     * [contentRange] is the raw `Content-Range` header, if any. A 206
+     * whose range does not start exactly at [existingBytes] (or whose
+     * total disagrees with the manifest) must never be appended — that
+     * would silently corrupt the file and only fail at sha256 time.
+     */
+    fun resumeAction(
+        existingBytes: Long,
+        totalBytes: Long,
+        httpCode: Int,
+        contentRange: String?,
+    ): ResumeAction = when (httpCode) {
+        200 -> ResumeAction.RESTART
+        206 -> {
+            val range = parseContentRange(contentRange)
+            when {
+                range == null -> ResumeAction.FAIL
+                range.first != existingBytes -> ResumeAction.FAIL
+                totalBytes > 0 && range.second != null && range.second != totalBytes ->
+                    ResumeAction.FAIL
+                else -> ResumeAction.APPEND
+            }
+        }
+        416 ->
+            if (totalBytes > 0 && existingBytes == totalBytes) ResumeAction.COMPLETE
+            else ResumeAction.FAIL
+        else -> ResumeAction.FAIL
+    }
+
+    /**
+     * Parse a Content-Range header ("bytes start-end/total", total may
+     * be a star) into (start, total-or-null); null when malformed. The
+     * 416 star-range form parses to (-1, total).
+     */
+    fun parseContentRange(header: String?): Pair<Long, Long?>? {
+        val value = header?.trim() ?: return null
+        // 416 form: "bytes */<total>" (no dash, no start).
+        Regex("""bytes \*/(\d+)""").matchEntire(value)?.let { star ->
+            return -1L to (star.groupValues[1].toLongOrNull() ?: return null)
+        }
+        val match = Regex("""bytes (\d+)-(\d+)/(\d+|\*)""").matchEntire(value)
+            ?: return null
+        val start = match.groupValues[1].toLongOrNull() ?: return null
+        val total = if (match.groupValues[3] == "*") null
+            else match.groupValues[3].toLongOrNull() ?: return null
+        return start to total
+    }
+
+    /**
+     * Strict finished-download check: exact manifest size AND a valid,
+     * matching sha256. Unlike [verifyFile] (blank hash = legacy skip),
+     * a blank/invalid expected hash fails here — every item in the live
+     * manifest carries both, and remote manifests are rejected without
+     * them, so a finished file must prove both before it is renamed
+     * into place and offered for offline playback.
+     */
+    fun verifyDownloaded(
+        actualBytes: Long,
+        expectedBytes: Long,
+        expectedSha256: String,
+        actualSha256: String,
+    ): Boolean =
+        expectedBytes > 0 && actualBytes == expectedBytes &&
+            isValidSha256(expectedSha256) &&
+            expectedSha256.trim().equals(actualSha256.trim(), ignoreCase = true)
 
     // -----------------------------------------------------------------------
     // Formatting

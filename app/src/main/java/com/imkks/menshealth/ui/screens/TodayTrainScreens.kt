@@ -26,15 +26,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.ShowChart
-import androidx.compose.material.icons.filled.DirectionsRun
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +57,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -61,6 +70,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.imkks.menshealth.content.ProgramItem
 import com.imkks.menshealth.domain.CueMode
 import com.imkks.menshealth.domain.DailyPlan
@@ -74,7 +84,8 @@ import com.imkks.menshealth.domain.StreakState
 import com.imkks.menshealth.domain.SuggestionInputs
 import com.imkks.menshealth.domain.SuggestionKind
 import com.imkks.menshealth.domain.breathPatternById
-import com.imkks.menshealth.domain.breathPatternSpecs
+import com.imkks.menshealth.content.BundledMedia
+import com.imkks.menshealth.domain.visibleBreathPatterns
 import com.imkks.menshealth.domain.breathingCompleted
 import com.imkks.menshealth.domain.breathingCycles
 import com.imkks.menshealth.domain.breathingDoseSec
@@ -88,9 +99,13 @@ import com.imkks.menshealth.session.BreathingGong
 import com.imkks.menshealth.session.SessionCues
 import com.imkks.menshealth.ui.components.AuroraCanvas
 import com.imkks.menshealth.ui.components.AuroraProgressBar
-import com.imkks.menshealth.ui.components.BundledVideoBox
+import com.imkks.menshealth.ui.components.ExerciseAnimationBox
 import com.imkks.menshealth.ui.components.GlassCard
 import com.imkks.menshealth.ui.components.GlassChip
+import com.imkks.menshealth.ui.components.GlassIconButton
+import com.imkks.menshealth.ui.components.HeroCard
+import com.imkks.menshealth.ui.components.IconBadge
+import com.imkks.menshealth.ui.components.SegmentedControl
 import com.imkks.menshealth.ui.components.LivingOrb
 import com.imkks.menshealth.ui.components.PrimaryCta
 import com.imkks.menshealth.ui.components.SecondaryCta
@@ -99,6 +114,7 @@ import com.imkks.menshealth.ui.components.SectionTitle
 import com.imkks.menshealth.ui.components.StreakPill
 import com.imkks.menshealth.ui.components.rememberBundledCover
 import com.imkks.menshealth.ui.theme.Aurora
+import com.imkks.menshealth.ui.theme.AuroraRadius
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -143,40 +159,36 @@ data class TodaySuggestionUi(
 )
 
 /**
- * One eligibility-aware suggestion per day (audit §3): breathing, a body
- * program, knowledge, and the pelvic test rotate by date among whatever
- * is actually eligible — the test only when ≥7 days since the last one
- * (or the level gate is waiting on it, never the day after a test), and
- * nothing already done today. Null when everything is done: Today then
- * shows no suggestion card and the hero stays the one primary CTA.
- * Pure rules live in domain/FitnessBreathingLogic.kt.
+ * Eligibility-aware suggestion mapping (pure rules in
+ * domain/FitnessBreathingLogic.kt). Today no longer shows the rotating
+ * card — each kind lives on Train/Progress; only the level-gate test
+ * line stays in the hero. Kept as the typed mapping for callers/tests.
  */
 fun todaySuggestionUi(inputs: SuggestionInputs): TodaySuggestionUi? =
     when (todaySuggestion(inputs)) {
         SuggestionKind.BREATHING -> TodaySuggestionUi(
             TodaySuggestionKind.BREATHING,
-            "Two minutes of breathing",
-            "Counts toward today, just like a session.",
+            "Breathing · 2 min",
+            "Counts today.",
         )
         SuggestionKind.FITNESS -> TodaySuggestionUi(
             TodaySuggestionKind.FITNESS,
-            "A body program",
-            "Abdomen, legs, full body or stretching — counts toward today.",
+            "Body program",
+            "Counts today.",
         )
         SuggestionKind.TEST -> TodaySuggestionUi(
             TodaySuggestionKind.TEST,
-            "Check your longest hold",
+            "Pelvic test",
             if (inputs.levelGateNeedsTest) {
-                "Your sessions are done — a quick pelvic test is the " +
-                    "last step to the next level."
+                "Last step to the next level."
             } else {
-                "A quick pelvic test turns effort into proof."
+                "Your longest hold, measured."
             },
         )
         SuggestionKind.KNOWLEDGE -> TodaySuggestionUi(
             TodaySuggestionKind.KNOWLEDGE,
-            "One-minute knowledge check",
-            "See what you actually know — no score shaming.",
+            "Knowledge check · 1 min",
+            "See what stuck.",
         )
         null -> null
     }
@@ -213,18 +225,13 @@ fun OvertrainingWarningDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("That's already a full day") },
+        title = { Text("Done for today. Rest builds it.") },
         text = {
             Text(
                 if (plannedToday <= 0) {
-                    "Today is a planned rest day and you've already trained. " +
-                        "Extra squeezes don't speed progress — recovery is " +
-                        "where the muscle adapts. Resting keeps your streak safe."
+                    "Rest day. Recovery builds it."
                 } else {
-                    "You've done $completedToday of $plannedToday planned " +
-                        "sessions today. Extra squeezes don't speed progress " +
-                        "— recovery is where the muscle adapts. Resting for " +
-                        "the rest of today keeps your streak safe."
+                    "$completedToday/$plannedToday done. Rest builds it."
                 },
             )
         },
@@ -243,7 +250,7 @@ fun OvertrainingWarningDialog(
                 }
             }
         },
-        containerColor = Aurora.Deep,
+        containerColor = Aurora.EmberDeep,
         titleContentColor = Aurora.TextPrimary,
         textContentColor = Aurora.TextMuted,
     )
@@ -284,14 +291,9 @@ fun LevelUpCelebrationDialog(
         text = {
             Text(
                 if (earned) {
-                    "You earned this — your sessions now follow Level $level " +
-                        "· $levelName. Same anchor, " +
-                        "${PlanEngine.sessionDurationLabel(level)}, a " +
-                        "little more challenge."
+                    "Earned. ${PlanEngine.sessionDurationLabel(level)} sessions now."
                 } else {
-                    "Your sessions now follow Level $level · $levelName. " +
-                        "You can switch back anytime from the level path — " +
-                        "no penalty, no lost progress."
+                    "Now Level $level. Switch back anytime."
                 },
             )
         },
@@ -300,7 +302,7 @@ fun LevelUpCelebrationDialog(
                 Text("Done", color = Aurora.TextPrimary)
             }
         },
-        containerColor = Aurora.Deep,
+        containerColor = Aurora.EmberDeep,
         titleContentColor = Aurora.TextPrimary,
         textContentColor = Aurora.TextMuted,
     )
@@ -322,7 +324,6 @@ fun TodayScreen(
     onQuick60: () -> Unit,
     onOpenTip: () -> Unit,
     onAvatar: () -> Unit,
-    // Must-have #7 composition; all optional and hidden when absent.
     activeChallenge: TodayChallengeUi? = null,
     onChallengeCheckin: () -> Unit = {},
     onOpenChallenge: (String) -> Unit = {},
@@ -333,8 +334,9 @@ fun TodayScreen(
     onSuggestion: (TodaySuggestionKind) -> Unit = {},
     onRestToday: () -> Unit = {},
     loadRestSuggested: Boolean = false,
-    // Suggestion eligibility (audit §3). Defaults keep the card sensible
-    // before AppNav passes real history; see todaySuggestionUi.
+    // Retained for caller compatibility; the rotating suggestion card is
+    // gone (each kind lives on Train/Progress). Only the level-gate test
+    // line below still uses [levelGateNeedsTest].
     lastTestEpochDay: Long? = null,
     levelGateNeedsTest: Boolean = false,
     breathingDoneToday: Boolean = false,
@@ -343,20 +345,23 @@ fun TodayScreen(
     /** Today's tip already opened (TipReadStore); shows a quiet "Read". */
     tipRead: Boolean = false,
     /**
-     * Real strength score (PlanEngine.strengthScore) driving the ritual
-     * orb's size/brightness. Null = not wired; orb shows a dim seed.
+     * Retained for caller compatibility. Strength score lives on
+     * Progress now; the hero orb ring shows today's dose progress.
      */
     strengthScore: Int? = null,
+    /** Real journey day (ProgressLogic.journeyDay); 1 before first session. */
+    journeyDay: Int = 1,
+    /** Real logged total minutes for the stat pill. */
+    totalMinutes: Int = 0,
+    onOpenReminder: () -> Unit = {},
 ) {
     val today = remember(plan.epochDay) { LocalDate.ofEpochDay(plan.epochDay) }
-    val dateLabel = remember(today) {
-        today.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()))
-    }
-    val doneToday = plan.sessionsDone >= plan.sessionsPlanned.coerceAtLeast(1)
-    val trainedToday = plan.epochDay in streak.trainedDays
+    val planned = plan.sessionsPlanned.coerceAtLeast(1)
+    val doneToday = plan.sessionsDone >= planned
+    var tipExpanded by rememberSaveable(tipTitle) { mutableStateOf(false) }
 
-    // Must-have #4-UI: every Today start path funnels through the
-    // overtraining gate; the pending action runs only on "Proceed anyway".
+    // Every Today start path funnels through the overtraining gate; the
+    // pending action runs only on "Proceed anyway".
     var pendingStart by remember { mutableStateOf<(() -> Unit)?>(null) }
     fun gatedStart(action: () -> Unit) {
         if (shouldWarnOvertraining(
@@ -379,72 +384,89 @@ fun TodayScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
-                ScreenHeader(
-                    title = "Today",
-                    subtitle = dateLabel,
-                    onAvatar = onAvatar,
-                )
-            }
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    StreakPill(
-                        streak = streak.currentStreak,
-                        freezes = streak.freezesAvailable,
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.FitnessCenter,
+                            contentDescription = null,
+                            tint = Aurora.Signal,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "PAURUSH",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Aurora.TextPrimary,
+                            letterSpacing = 2.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        GlassIconButton(
+                            icon = Icons.Outlined.AccountCircle,
+                            contentDescription = "Profile",
+                            onClick = onAvatar,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(20.dp))
                     Text(
-                        text = "Anchor · " + profile.anchor.label.lowercase(),
+                        text = "DAY ${journeyDay.coerceAtLeast(1)} · LEVEL ${plan.prescription.level}",
                         style = MaterialTheme.typography.labelMedium,
                         color = Aurora.TextMuted,
+                        letterSpacing = 1.2.sp,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Stronger.\nEvery day.",
+                        style = MaterialTheme.typography.displayMedium,
+                        color = Aurora.TextPrimary,
                     )
                 }
             }
             item {
-                // The ritual hero: orb sized/lit by the real strength
-                // score, one Start, one proof line. Everything else on
-                // Today is quiet chrome below this.
+                val hero by rememberBundledCover(BundledMedia.TODAY_HERO)
+                hero?.let { bitmap ->
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(168.dp)
+                            .clip(RoundedCornerShape(AuroraRadius.Md)),
+                    )
+                }
+            }
+            // Card 1 of 3: the dose. Orb = level, ring = today's progress,
+            // Start is the only loud thing; week dots + 60s chip live here.
+            item {
                 Entrance(index = 0) {
-                GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+                HeroCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        RitualEyebrow(
-                            when {
-                                plan.isRestDay -> "Today · rest"
-                                doneToday -> "Today · complete"
-                                plan.isReEntry -> "Back after a break"
-                                else -> "Today's session"
-                            },
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
                         RitualOrb(
-                            score = strengthScore,
-                            label = strengthScore?.toString() ?: "—",
-                            sublabel = if (strengthScore != null) {
-                                "strength score"
-                            } else {
-                                "your score grows here"
+                            score = when {
+                                plan.isRestDay || doneToday -> 100
+                                else -> plan.sessionsDone * 100 / planned
                             },
-                            size = 208.dp,
+                            label = "${ceil(plan.prescription.durationSec / 60.0).toInt()} min",
+                            sublabel = "",
+                            size = 192.dp,
+                            contentDescription = "Level ${plan.prescription.level}, " +
+                                "${plan.prescription.name}. " +
+                                "${plan.sessionsDone} of $planned sessions done today",
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         when {
                             plan.isRestDay -> {
                                 Text(
-                                    text = "Recovery counts too",
+                                    text = "Rest day. Recovery builds it.",
                                     style = MaterialTheme.typography.headlineMedium,
                                     color = Aurora.TextPrimary,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = plan.note.ifBlank {
-                                        "No session planned today. " +
-                                            "Tomorrow: Level ${plan.prescription.level} " +
-                                            "${plan.prescription.name}, " +
-                                            "${durationLabel(plan.prescription.durationSec)}."
-                                    },
+                                    text = "Tomorrow · Level ${plan.prescription.level} · " +
+                                        durationLabel(plan.prescription.durationSec),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Aurora.TextMuted,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -461,11 +483,9 @@ fun TodayScreen(
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "${plan.sessionsDone} of ${plan.sessionsPlanned} " +
-                                        "sessions complete. Tomorrow: Level " +
-                                        "${plan.prescription.level} ${plan.prescription.name}, " +
-                                        "${durationLabel(plan.prescription.durationSec)}, " +
-                                        "${plan.prescription.totalSqueezes} squeezes.",
+                                    text = "${plan.sessionsDone}/$planned today · " +
+                                        "Tomorrow Level ${plan.prescription.level} · " +
+                                        durationLabel(plan.prescription.durationSec),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Aurora.TextMuted,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -475,248 +495,190 @@ fun TodayScreen(
                             }
                             else -> {
                                 Text(
-                                    text = "Level ${plan.prescription.level} · " +
-                                        plan.prescription.name,
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = Aurora.TextPrimary,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "${durationLabel(plan.prescription.durationSec)} · " +
-                                        "${plan.prescription.totalSqueezes} squeezes · " +
-                                        "${plan.prescription.holdSec}s holds",
+                                    text = "Today's ritual · ${plan.prescription.name} · " +
+                                        "${plan.prescription.totalSqueezes} squeezes" +
+                                        if (planned > 1) {
+                                            " · ${plan.sessionsDone + 1}/$planned"
+                                        } else {
+                                            ""
+                                        },
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = Aurora.TextMuted,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 )
-                                if (plan.sessionsPlanned > 1) {
+                                if (plan.note.isNotBlank() &&
+                                    (plan.isReEntry || plan.note.startsWith("Gentle") ||
+                                        plan.note.startsWith("Felt") ||
+                                        plan.note.startsWith("Stepping"))
+                                ) {
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "Session ${plan.sessionsDone + 1} of " +
-                                            "${plan.sessionsPlanned} today",
+                                        text = plan.note,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Aurora.TextMuted,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(16.dp))
                                 PrimaryCta(
-                                    text = "Start session",
+                                    text = "Start",
+                                    icon = Icons.Filled.PlayArrow,
                                     onClick = { gatedStart(onStart) },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(16.dp))
-                        ProofLine(
-                            text = when {
-                                trainedToday -> "Banked today"
-                                streak.currentStreak > 0 ->
-                                    "${streak.currentStreak}-day streak · anchor: " +
-                                        profile.anchor.label.lowercase()
-                                else ->
-                                    "Private by design — this stays on your phone"
-                            },
-                        )
+                        if (levelGateNeedsTest && profile.level < 5) {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(role = Role.Button) {
+                                        onSuggestion(TodaySuggestionKind.TEST)
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.MonitorHeart,
+                                    contentDescription = null,
+                                    tint = Aurora.Signal,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Pelvic test due · unlocks Level " +
+                                        "${profile.level + 1}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Aurora.TextPrimary,
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector =
+                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = Aurora.TextFaint,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
                     }
                 }
                 }
             }
             item {
-                Entrance(index = 1) {
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "This week",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Aurora.TextPrimary,
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TodayStatPill(
+                        icon = Icons.Outlined.LocalFireDepartment,
+                        text = "${streak.currentStreak} day streak",
+                        modifier = Modifier.weight(1f),
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = when {
-                            weekDone >= 7 -> "A full week — nicely done"
-                            trainedToday ->
-                                "You're at ${weekDone.coerceIn(0, 7)} of 7 this week"
-                            plan.isRestDay ->
-                                "Rest is part of the plan. You're at " +
-                                    "${weekDone.coerceIn(0, 7)} of 7"
-                            else ->
-                                "Today puts you at " +
-                                    "${(weekDone + 1).coerceAtMost(7)} of 7"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Aurora.TextMuted,
+                    TodayStatPill(
+                        icon = Icons.Outlined.Schedule,
+                        text = "$totalMinutes min total",
+                        modifier = Modifier.weight(1f),
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    WeekDots(today = today, streak = streak)
-                }
+                    TodayStatPill(
+                        icon = Icons.Outlined.TrendingUp,
+                        text = "Level ${plan.prescription.level}",
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
-            if (!doneToday && !plan.isRestDay) {
+            if (profile.remindersEnabled) {
                 item {
+                    val hour24 = profile.anchorMinuteOfDay / 60
+                    val minute = profile.anchorMinuteOfDay % 60
+                    val hour12 = if (hour24 % 12 == 0) 12 else hour24 % 12
+                    val amPm = if (hour24 < 12) "AM" else "PM"
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = { gatedStart(onQuick60) },
+                        onClick = onOpenReminder,
+                        contentPadding = 16.dp,
+                        cornerRadius = AuroraRadius.Pill,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Only have 60 seconds?",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = Aurora.TextPrimary,
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "A short session counts fully. " +
-                                        "Bad days included",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Aurora.TextMuted,
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Outlined.NotificationsNone,
+                                contentDescription = null,
+                                tint = Aurora.TextMuted,
+                                modifier = Modifier.size(20.dp),
+                            )
                             Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = "${profile.anchor.label} · " +
+                                    "$hour12:${minute.toString().padStart(2, '0')} $amPm",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Aurora.TextPrimary,
+                                modifier = Modifier.weight(1f),
+                            )
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = null,
-                                tint = Aurora.TextFaint,
+                                tint = Aurora.TextMuted,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
                     }
                 }
             }
-            // Must-have #7: active challenge (only when joined), real resume
-            // cards (hidden when none), one rotating suggestion. The hero
-            // above stays the single primary CTA; these are quiet rows.
-            if (activeChallenge != null) {
-                item {
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { onOpenChallenge(activeChallenge.id) },
-                    ) {
+            item {
+                GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = 20.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "Challenge",
+                            text = "Week · ${weekDone.coerceIn(0, 7)}/7",
                             style = MaterialTheme.typography.labelLarge,
                             color = Aurora.TextMuted,
+                            modifier = Modifier.weight(1f),
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = activeChallenge.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Aurora.TextPrimary,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Day ${activeChallenge.dayNumber} of " +
-                                "${activeChallenge.totalDays} · " +
-                                "${activeChallenge.checkinsDone} check-ins",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Aurora.TextMuted,
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        AuroraProgressBar(
-                            progress = if (activeChallenge.totalDays > 0) {
-                                activeChallenge.checkinsDone.toFloat() /
-                                    activeChallenge.totalDays.toFloat()
-                            } else {
-                                0f
-                            },
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        if (activeChallenge.checkedInToday) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Filled.Check,
-                                    contentDescription = null,
-                                    tint = Aurora.Mint,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "Checked in today",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = Aurora.TextPrimary,
-                                )
-                            }
+                        if (!plan.isRestDay && !doneToday) {
+                            GlassChip(text = "Bad day? 60s") { gatedStart(onQuick60) }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    WeekDots(today = today, streak = streak)
+                }
+            }
+            // Card 2 of 3: one continue row. Listening leads; reading stays
+            // reachable as the quiet second line inside the same card.
+            val primaryResume = continueListening ?: continueReading
+            if (primaryResume != null) {
+                item {
+                    ResumeCard(
+                        label = if (continueListening != null) {
+                            "Continue listening"
                         } else {
-                            GlassChip(
-                                text = "Check in for today",
-                                onClick = onChallengeCheckin,
-                            )
-                        }
-                    }
-                }
-            }
-            if (continueListening != null) {
-                item {
-                    ResumeCard(
-                        label = "Continue listening",
-                        resume = continueListening,
-                        isAudio = true,
-                        onClick = { onContinueListening(continueListening.id) },
+                            "Continue reading"
+                        },
+                        resume = primaryResume,
+                        isAudio = continueListening != null,
+                        onClick = {
+                            if (continueListening != null) {
+                                onContinueListening(primaryResume.id)
+                            } else {
+                                onContinueReading(primaryResume.id)
+                            }
+                        },
+                        secondary = continueReading.takeIf {
+                            continueListening != null
+                        },
+                        onSecondaryClick = {
+                            continueReading?.let { onContinueReading(it.id) }
+                        },
                     )
                 }
             }
-            if (continueReading != null) {
-                item {
-                    ResumeCard(
-                        label = "Continue reading",
-                        resume = continueReading,
-                        isAudio = false,
-                        onClick = { onContinueReading(continueReading.id) },
-                    )
-                }
-            }
-            val suggestion = todaySuggestionUi(
-                SuggestionInputs(
-                    epochDay = plan.epochDay,
-                    lastTestEpochDay = lastTestEpochDay,
-                    levelGateNeedsTest = levelGateNeedsTest,
-                    breathingDoneToday = breathingDoneToday,
-                    fitnessDoneToday = fitnessDoneToday,
-                    knowledgeDoneToday = knowledgeDoneToday,
-                ),
-            )
-            if (suggestion != null) {
+            // Card 3 of 3: the tip itself. Tap expands it here; Library
+            // stays one quiet tap away inside the expanded state.
             item {
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    onClick = { onSuggestion(suggestion.kind) },
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Optional",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Aurora.TextMuted,
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = suggestion.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Aurora.TextPrimary,
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = suggestion.body,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Aurora.TextMuted,
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = Aurora.TextFaint,
-                        modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-            }
-            }
-            item {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    // No tip today: informational only, not a dead tap target.
-                    onClick = onOpenTip.takeIf { tipTitle.isNotBlank() },
+                    onClick = if (tipTitle.isNotBlank()) {
+                        { tipExpanded = !tipExpanded }
+                    } else {
+                        null
+                    },
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -724,12 +686,29 @@ fun TodayScreen(
                             style = MaterialTheme.typography.labelLarge,
                             color = Aurora.TextMuted,
                         )
+                        Spacer(modifier = Modifier.weight(1f))
                         if (tipRead) {
-                            Spacer(modifier = Modifier.weight(1f))
                             Text(
                                 text = "Read",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = Aurora.TextFaint,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        if (tipTitle.isNotBlank()) {
+                            Icon(
+                                imageVector = if (tipExpanded) {
+                                    Icons.Filled.KeyboardArrowUp
+                                } else {
+                                    Icons.Filled.KeyboardArrowDown
+                                },
+                                contentDescription = if (tipExpanded) {
+                                    "Collapse tip"
+                                } else {
+                                    "Expand tip"
+                                },
+                                tint = Aurora.TextFaint,
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
@@ -739,21 +718,66 @@ fun TodayScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = Aurora.TextPrimary,
                     )
-                    if (tipTitle.isBlank() && tipBody.isBlank()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "A new tip lands tomorrow. Your session " +
-                                "above is the main thing today.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Aurora.TextMuted,
-                        )
-                    }
-                    if (tipBody.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                    if (tipExpanded && tipBody.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = tipBody,
                             style = MaterialTheme.typography.bodyMedium,
                             color = Aurora.TextMuted,
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        GlassChip(text = "Open in Library", onClick = onOpenTip)
+                    }
+                }
+            }
+            // Conditional side quest, below the tip: one compact row,
+            // check-in stays 1 tap in place.
+            if (activeChallenge != null) {
+                item {
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onOpenChallenge(activeChallenge.id) },
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = activeChallenge.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = Aurora.TextPrimary,
+                                    maxLines = 1,
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Day ${activeChallenge.dayNumber}/" +
+                                        "${activeChallenge.totalDays} · " +
+                                        "${activeChallenge.checkinsDone} check-ins",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Aurora.TextMuted,
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            if (activeChallenge.checkedInToday) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = "Checked in today",
+                                    tint = Aurora.Signal,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            } else {
+                                GlassChip(
+                                    text = "Check in",
+                                    onClick = onChallengeCheckin,
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        AuroraProgressBar(
+                            progress = if (activeChallenge.totalDays > 0) {
+                                activeChallenge.checkinsDone.toFloat() /
+                                    activeChallenge.totalDays.toFloat()
+                            } else {
+                                0f
+                            },
                         )
                     }
                 }
@@ -778,33 +802,68 @@ fun TodayScreen(
     }
 }
 
-/** Quiet resume row for Today (real data only; caller hides when none). */
+@Composable
+private fun TodayStatPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    GlassCard(
+        modifier = modifier,
+        contentPadding = 12.dp,
+        cornerRadius = AuroraRadius.Pill,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Aurora.TextMuted,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                color = Aurora.TextMuted,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** One continue card for Today (real data only; caller hides when none). */
 @Composable
 private fun ResumeCard(
     label: String,
     resume: TodayResumeUi,
     isAudio: Boolean,
     onClick: () -> Unit,
+    secondary: TodayResumeUi? = null,
+    onSecondaryClick: () -> Unit = {},
 ) {
     val cover by rememberBundledCover(resume.coverPath)
     GlassCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val bitmap = cover
             if (bitmap != null) {
-                val shape = RoundedCornerShape(14.dp)
+                val shape = RoundedCornerShape(12.dp)
                 Image(
                     bitmap = bitmap,
                     contentDescription = "${resume.title} cover",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(52.dp)
+                        .size(48.dp)
                         .clip(shape)
                         .border(1.dp, Aurora.GlassBorder, shape),
                 )
             } else {
-                AuroraTile(modifier = Modifier.size(52.dp))
+                AuroraTile(modifier = Modifier.size(48.dp))
             }
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = label,
@@ -818,12 +877,15 @@ private fun ResumeCard(
                     color = Aurora.TextPrimary,
                     maxLines = 2,
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = resume.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Aurora.TextMuted,
-                )
+                if (resume.subtitle.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = resume.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Aurora.TextMuted,
+                        maxLines = 1,
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(12.dp))
             Icon(
@@ -834,11 +896,37 @@ private fun ResumeCard(
                 },
                 contentDescription = null,
                 tint = Aurora.TextFaint,
-            modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
         Spacer(modifier = Modifier.height(12.dp))
         AuroraProgressBar(progress = resume.progress)
+        if (secondary != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button, onClick = onSecondaryClick)
+                    .padding(vertical = 8.dp),
+            ) {
+                Text(
+                    text = "Also reading · ${secondary.title}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Aurora.TextMuted,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = Aurora.TextFaint,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
     }
 }
 
@@ -869,25 +957,25 @@ private fun WeekDots(today: LocalDate, streak: StreakState) {
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.semantics {
+                modifier = Modifier.clearAndSetSemantics {
                     contentDescription = "${day.dayOfWeek.name.lowercase()} $stateLabel"
                 },
             ) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(28.dp)
                         .clip(CircleShape)
                         .background(
                             when {
-                                trained -> Aurora.Teal
-                                frozen -> Aurora.Mint.copy(alpha = 0.35f)
+                                trained -> Aurora.Crimson
+                                frozen -> Aurora.Signal.copy(alpha = 0.35f)
                                 rested -> Aurora.GlassStrongFill
                                 else -> Aurora.GlassFill
                             },
                         )
                         .border(
                             width = if (isToday) 2.dp else 1.dp,
-                            color = if (isToday) Aurora.Mint else Aurora.GlassBorder,
+                            color = if (isToday) Aurora.Signal else Aurora.GlassBorder,
                             shape = CircleShape,
                         ),
                     contentAlignment = Alignment.Center,
@@ -896,7 +984,7 @@ private fun WeekDots(today: LocalDate, streak: StreakState) {
                         trained -> Icon(
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,
-                            tint = Aurora.Ink,
+                            tint = Aurora.OnAccent,
                             modifier = Modifier.size(20.dp),
                         )
                         frozen -> Text(
@@ -945,7 +1033,7 @@ private val BodyPrograms = listOf(
         exercises = 5,
         difficulty = 1,
         doseSec = 296,
-        coverPath = "programs/pelvic-release.webp",
+        coverPath = "media/exercise-frames/childs-pose/8.webp",
     ),
     BodyProgram(
         id = "pelvic_core",
@@ -953,7 +1041,7 @@ private val BodyPrograms = listOf(
         exercises = 6,
         difficulty = 2,
         doseSec = 290,
-        coverPath = "programs/pelvic-core.webp",
+        coverPath = "media/exercise-frames/glute-bridge/8.webp",
     ),
 )
 
@@ -967,7 +1055,7 @@ fun TrainScreen(
     onQuick: (Int) -> Unit,
     onBreathing: () -> Unit,
     onProgram: (String) -> Unit,
-    // Pattern chips preselect the routed pattern (audit §6 chip bug).
+    // Pattern chips preselect the routed pattern.
     // AppNav routes this to breathing/{pattern}.
     onBreathingPattern: (String) -> Unit = { onBreathing() },
     onTest: () -> Unit,
@@ -975,10 +1063,13 @@ fun TrainScreen(
     onLevelPath: () -> Unit,
     onRestToday: () -> Unit = {},
     loadRestSuggested: Boolean = false,
+    // Settings avatar, parity with the other tabs. Null until AppNav
+    // wires it — never a dead tap target.
+    onAvatar: (() -> Unit)? = null,
 ) {
-    // Must-have #4-UI: Continue / Train anyway / Train again and the quick
-    // chips funnel through the overtraining gate. Breathing, body programs,
-    // test and guide are not gated (gentle / not extra kegel load).
+    // Start row + quick chips funnel through the overtraining gate.
+    // Breathing, body programs, test and guide are not gated (gentle /
+    // not extra kegel load).
     var pendingStart by remember { mutableStateOf<(() -> Unit)?>(null) }
     fun gatedStart(action: () -> Unit) {
         if (shouldWarnOvertraining(
@@ -992,6 +1083,13 @@ fun TrainScreen(
         }
     }
     val planned = plan.sessionsPlanned.coerceAtLeast(1)
+    val doneToday = plan.sessionsDone >= planned
+    // Beginner-only lesson: gone once tested or past Level 1 (still
+    // reachable from onboarding and the player help door).
+    val showFindMuscle = profile.level < 2 && lastTestHold == null
+    // Stitch segments, honestly mapped: Programs = level plan + body
+    // programs, Exercises = breathing/test/guide, Quick = timed sessions.
+    var segment by rememberSaveable { mutableIntStateOf(0) }
 
     AuroraCanvas {
         LazyColumn(
@@ -1004,80 +1102,113 @@ fun TrainScreen(
             item {
                 ScreenHeader(
                     title = "Train",
-                    subtitle = "Level ${profile.level} · ${profile.goal.label} · " +
-                        profile.anchor.label,
+                    subtitle = "${profile.goal.label} · ${profile.anchor.label}",
+                    onAvatar = onAvatar,
                 )
             }
             item {
-                Entrance(index = 0) {
-                GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
-                    RitualEyebrow(
-                        when {
-                            plan.isRestDay -> "Rest day"
-                            plan.sessionsDone >= planned -> "Done for today"
-                            plan.isReEntry -> "Back after a break"
-                            else -> "Today's session"
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Level ${plan.prescription.level} · " +
-                            plan.prescription.name,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = Aurora.TextPrimary,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    // Journey terrain: five summits, lit up to your level.
-                    LevelTerrain(currentLevel = plan.prescription.level)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "${plan.sessionsDone} of $planned sessions today · " +
-                            "${durationLabel(plan.prescription.durationSec)} · " +
-                            "${plan.prescription.totalSqueezes} squeezes",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Aurora.TextMuted,
+                SegmentedControl(
+                    options = listOf("Programs", "Exercises", "Quick"),
+                    selectedIndex = segment,
+                    onSelect = { segment = it },
+                )
+            }
+            // Hero program card: today's level plan, real progress.
+            if (segment == 0) {
+            item {
+                HeroCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            RitualEyebrow(
+                                when {
+                                    plan.isRestDay -> "Rest day"
+                                    doneToday -> "Done"
+                                    plan.isReEntry -> "Back after a break"
+                                    else -> "Today"
+                                },
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Level ${plan.prescription.level} · " +
+                                    plan.prescription.name,
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = Aurora.TextPrimary,
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "${plan.sessionsDone}/$planned · " +
+                                    "${durationLabel(plan.prescription.durationSec)} · " +
+                                    "${plan.prescription.totalSqueezes} squeezes",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Aurora.TextMuted,
+                            )
+                        }
+                        RitualOrb(
+                            score = if (plan.isRestDay || doneToday) {
+                                100
+                            } else {
+                                plan.sessionsDone * 100 / planned
+                            },
+                            label = "L${plan.prescription.level}",
+                            sublabel = "",
+                            size = 104.dp,
+                            contentDescription = "Level ${plan.prescription.level}",
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    AuroraProgressBar(
+                        progress = plan.sessionsDone.toFloat() / planned.toFloat(),
+                        contentDescription = "${plan.sessionsDone} of $planned sessions today",
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    PrimaryCta(
-                        text = when {
-                            plan.isRestDay -> "Train anyway"
-                            plan.sessionsDone >= planned -> "Train again"
-                            else -> "Continue"
-                        },
-                        onClick = { gatedStart(onContinue) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                }
-            }
-            item {
-                Column {
-                    SectionTitle(text = "Quick session")
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Every option counts fully",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Aurora.TextMuted,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GlassChip(text = "60 seconds", onClick = { gatedStart { onQuick(60) } })
-                        GlassChip(text = "2 minutes", onClick = { gatedStart { onQuick(120) } })
-                        GlassChip(text = "5 minutes", onClick = { gatedStart { onQuick(300) } })
+                    if (plan.isRestDay || doneToday) {
+                        GlassChip(
+                            text = if (plan.isRestDay) "Train anyway" else "Train again",
+                        ) { gatedStart(onContinue) }
+                    } else {
+                        PrimaryCta(
+                            text = if (plan.sessionsDone > 0) "Continue" else "Start",
+                            icon = Icons.Filled.PlayArrow,
+                            onClick = { gatedStart(onContinue) },
+                        )
                     }
                 }
             }
+            }
+            if (segment == 2) {
+                item {
+                    QuietTrainRow(
+                        icon = Icons.Outlined.Schedule,
+                        title = "Quick squeeze",
+                        subtitle = "60 seconds",
+                        onClick = { gatedStart { onQuick(60) } },
+                    )
+                }
+                item {
+                    QuietTrainRow(
+                        icon = Icons.Outlined.Schedule,
+                        title = "Slow hold",
+                        subtitle = "2 minutes",
+                        onClick = { gatedStart { onQuick(120) } },
+                    )
+                }
+                item {
+                    QuietTrainRow(
+                        icon = Icons.Outlined.Schedule,
+                        title = "Deep release",
+                        subtitle = "5 minutes",
+                        onClick = { gatedStart { onQuick(300) } },
+                    )
+                }
+            }
+            if (segment == 1) {
             item {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable(onClick = onBreathing),
+                        modifier = Modifier.clickable(role = Role.Button, onClick = onBreathing),
                     ) {
-                        GradientArtTile(
-                            icon = Icons.Filled.Spa,
-                            seed = 7,
-                            modifier = Modifier.size(56.dp),
-                        )
+                        IconBadge(icon = Icons.Filled.Spa, size = 56.dp)
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -1087,8 +1218,7 @@ fun TrainScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "About two minutes, and finishing " +
-                                    "the dose counts",
+                                text = "2 min · counts today",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Aurora.TextMuted,
                             )
@@ -1097,7 +1227,7 @@ fun TrainScreen(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
                             tint = Aurora.TextFaint,
-                        modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))
@@ -1107,7 +1237,7 @@ fun TrainScreen(
                     ) {
                         // Each chip routes to breathing with that pattern
                         // preselected (ids from breathPatternSpecs).
-                        for (pattern in breathPatternSpecs) {
+                        for (pattern in visibleBreathPatterns) {
                             GlassChip(
                                 text = pattern.name,
                                 onClick = { onBreathingPattern(pattern.id) },
@@ -1116,6 +1246,8 @@ fun TrainScreen(
                     }
                 }
             }
+            }
+            if (segment == 0) {
             item {
                 Column {
                     SectionTitle(text = "Body programs")
@@ -1138,11 +1270,12 @@ fun TrainScreen(
                                         Image(
                                             bitmap = coverBitmap,
                                             contentDescription = "${program.name} cover",
-                                            contentScale = ContentScale.Crop,
+                                            contentScale = ContentScale.Fit,
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .height(92.dp)
                                                 .clip(tileShape)
+                                                .background(Color.Black)
                                                 .border(1.dp, Aurora.GlassBorder, tileShape),
                                         )
                                     } else {
@@ -1168,8 +1301,7 @@ fun TrainScreen(
                                     Text(
                                         text = if (program.exercises > 0) {
                                             "${program.exercises} exercises · " +
-                                                "~${ceil(program.doseSec / 60.0).toInt()} min · " +
-                                                programDifficultyLabel(program.difficulty)
+                                                "~${ceil(program.doseSec / 60.0).toInt()} min"
                                         } else {
                                             "No exercises yet"
                                         },
@@ -1185,7 +1317,7 @@ fun TrainScreen(
                                                     .clip(CircleShape)
                                                     .background(
                                                         if (dot < program.difficulty) {
-                                                            Aurora.Teal
+                                                            Aurora.Crimson
                                                         } else {
                                                             Aurora.HairlineStrong
                                                         },
@@ -1202,115 +1334,64 @@ fun TrainScreen(
                     }
                 }
             }
+            }
+            // Quiet rows, ranked: proof, journey, beginner lesson.
+            if (segment == 1) {
             item {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
+                QuietTrainRow(
+                    icon = Icons.Filled.MonitorHeart,
+                    title = "Pelvic test",
+                    subtitle = if (lastTestHold != null) {
+                        "Longest hold"
+                    } else {
+                        "Set your baseline"
+                    },
                     onClick = onTest,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Filled.MonitorHeart,
-                            contentDescription = null,
-                            tint = Aurora.TextMuted,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Pelvic muscle test",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Aurora.TextPrimary,
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = if (lastTestHold != null) {
-                                    "Last longest hold: ${lastTestHold}s · " +
-                                        "retest on Sunday"
-                                } else {
-                                    "No test yet · your first test sets your baseline"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Aurora.TextMuted,
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = Aurora.TextFaint,
-                        modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    Text(
+                        text = lastTestHold?.let { "${it}s" } ?: "—",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = Aurora.TextPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
-            item {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = onFindMuscle,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Filled.Person,
-                            contentDescription = null,
-                            tint = Aurora.TextMuted,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Find your muscle",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Aurora.TextPrimary,
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "A short guide to feeling the right lift.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Aurora.TextMuted,
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = Aurora.TextFaint,
-                        modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
             }
+            if (segment == 0) {
             item {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
+                QuietTrainRow(
+                    icon = Icons.Filled.ShowChart,
+                    title = "Level ${profile.level} of 5",
+                    subtitle = "${streak.currentStreak}-day streak",
                     onClick = onLevelPath,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Filled.ShowChart,
-                            contentDescription = null,
-                            tint = Aurora.TextMuted,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Level path",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Aurora.TextPrimary,
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "You're on Level ${profile.level} · " +
-                                    "${streak.currentStreak}-day streak",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Aurora.TextMuted,
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        repeat(5) { index ->
+                            Box(
+                                modifier = Modifier
+                                    .size(if (index + 1 == profile.level) 12.dp else 8.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        when {
+                                            index + 1 < profile.level -> Aurora.Crimson
+                                            index + 1 == profile.level -> Aurora.Signal
+                                            else -> Aurora.HairlineStrong
+                                        },
+                                    ),
                             )
                         }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = Aurora.TextFaint,
-                        modifier = Modifier.size(20.dp),
-                        )
                     }
+                }
+            }
+            }
+            if (segment == 1 && showFindMuscle) {
+                item {
+                    QuietTrainRow(
+                        icon = Icons.Filled.Person,
+                        title = "Find your muscle",
+                        subtitle = "Feel the right lift",
+                        onClick = onFindMuscle,
+                    )
                 }
             }
         }
@@ -1330,6 +1411,53 @@ fun TrainScreen(
             },
             onDismiss = { pendingStart = null },
         )
+    }
+}
+
+/** Quiet tappable row on Train: glass card, icon disc, label, chevron. */
+@Composable
+private fun QuietTrainRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    trailing: @Composable () -> Unit = {},
+) {
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        contentPadding = 16.dp,
+        cornerRadius = AuroraRadius.Xl,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            IconBadge(icon = icon, size = 44.dp)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Aurora.TextPrimary,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Aurora.TextMuted,
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            trailing()
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = Aurora.TextMuted,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 
@@ -1362,7 +1490,7 @@ private fun LevelTerrain(currentLevel: Int, modifier: Modifier = Modifier) {
             val valley = Offset(peak.x + stepX / 2f, peak.y + size.height * 0.16f)
             val lit = i + 1 <= currentLevel
             drawLine(
-                color = if (lit) Aurora.Mint.copy(alpha = 0.85f)
+                color = if (lit) Aurora.Signal.copy(alpha = 0.85f)
                 else Aurora.GlassBorder,
                 start = prev,
                 end = peak,
@@ -1372,7 +1500,7 @@ private fun LevelTerrain(currentLevel: Int, modifier: Modifier = Modifier) {
             if (i < levels - 1) {
                 drawLine(
                     color = if (i + 2 <= currentLevel) {
-                        Aurora.Mint.copy(alpha = 0.85f)
+                        Aurora.Signal.copy(alpha = 0.85f)
                     } else {
                         Aurora.GlassBorder
                     },
@@ -1391,13 +1519,13 @@ private fun LevelTerrain(currentLevel: Int, modifier: Modifier = Modifier) {
             val radius = (7 + level * 2).dp.toPx() / 2f + 4.dp.toPx()
             when {
                 level < currentLevel -> drawCircle(
-                    color = Aurora.Teal, radius = radius, center = peak,
+                    color = Aurora.Crimson, radius = radius, center = peak,
                 )
                 level == currentLevel -> {
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Aurora.Mint.copy(alpha = 0.55f), Color.Transparent,
+                                Aurora.Signal.copy(alpha = 0.55f), Color.Transparent,
                             ),
                             center = peak,
                             radius = radius * 2.6f,
@@ -1405,7 +1533,7 @@ private fun LevelTerrain(currentLevel: Int, modifier: Modifier = Modifier) {
                         radius = radius * 2.6f,
                         center = peak,
                     )
-                    drawCircle(color = Aurora.Mint, radius = radius, center = peak)
+                    drawCircle(color = Aurora.Signal, radius = radius, center = peak)
                     drawCircle(
                         color = Aurora.TextPrimary,
                         radius = radius + 4.dp.toPx(),
@@ -1430,11 +1558,11 @@ private fun LevelTerrain(currentLevel: Int, modifier: Modifier = Modifier) {
 private data class LevelInfo(val level: Int, val name: String, val description: String)
 
 private val Levels = listOf(
-    LevelInfo(1, "Foundation", "Short holds, finding the lift, building the habit."),
-    LevelInfo(2, "Building", "Longer holds and more reps as control grows."),
-    LevelInfo(3, "Strength", "Stronger squeezes with quick flicks mixed in."),
-    LevelInfo(4, "Endurance", "Endurance holds and steady release control."),
-    LevelInfo(5, "Mastery", "The full program — strength, speed and control."),
+    LevelInfo(1, "Foundation", "Short holds. Find the lift."),
+    LevelInfo(2, "Building", "Longer holds. More reps."),
+    LevelInfo(3, "Strength", "Strong squeezes + flicks."),
+    LevelInfo(4, "Endurance", "Long holds. Steady release."),
+    LevelInfo(5, "Mastery", "Strength, speed, control."),
 )
 
 /**
@@ -1472,19 +1600,10 @@ fun LevelPreviewDialog(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     when {
-                        isCurrent ->
-                            "You're on this level. Previewing a session " +
-                                "changes nothing."
+                        isCurrent -> "Preview only."
                         previewLevel > currentLevel ->
-                            "Previewing changes nothing — your level stays " +
-                                "Level $currentLevel. Switching is an override: " +
-                                "your plan jumps here immediately, earned or " +
-                                "not, and you can switch back anytime."
-                        else ->
-                            "Previewing changes nothing — your level stays " +
-                                "Level $currentLevel. Switching back is " +
-                                "always allowed; easier days are part of " +
-                                "training, not a step backwards."
+                            "Preview only. Switch = start here now."
+                        else -> "Preview only. Easier is allowed."
                     },
                 )
             }
@@ -1494,7 +1613,7 @@ fun LevelPreviewDialog(
                 if (!isCurrent) {
                     TextButton(onClick = { onSwitchLevel(previewLevel) }) {
                         Text(
-                            "Switch to this level (override)",
+                            "Switch to this level",
                             color = Aurora.TextPrimary,
                         )
                     }
@@ -1509,7 +1628,7 @@ fun LevelPreviewDialog(
                 Text("Cancel", color = Aurora.TextMuted)
             }
         },
-        containerColor = Aurora.Deep,
+        containerColor = Aurora.EmberDeep,
         titleContentColor = Aurora.TextPrimary,
         textContentColor = Aurora.TextMuted,
     )
@@ -1538,7 +1657,7 @@ fun LevelPathScreen(
             item {
                 ScreenHeader(
                     title = "Level path",
-                    subtitle = "Preview any level — switching is always your explicit choice",
+                    subtitle = "Preview free. Switch is your call",
                     onBack = onBack,
                 )
             }
@@ -1568,7 +1687,7 @@ fun LevelPathScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             if (eligibility.eligible) {
-                                "You've earned Level ${eligibility.nextLevel}"
+                                "Earned Level ${eligibility.nextLevel}"
                             } else {
                                 "Next: Level ${eligibility.nextLevel}"
                             },
@@ -1608,7 +1727,7 @@ fun LevelPathScreen(
                                 .height(16.dp)
                                 .background(
                                     if (index == 0) Color.Transparent
-                                    else if (isDone || isCurrent) Aurora.Teal
+                                    else if (isDone || isCurrent) Aurora.Crimson
                                     else Aurora.GlassBorder,
                                 ),
                         )
@@ -1618,8 +1737,8 @@ fun LevelPathScreen(
                                 .clip(CircleShape)
                                 .background(
                                     when {
-                                        isCurrent -> Aurora.Mint
-                                        isDone -> Aurora.Teal
+                                        isCurrent -> Aurora.Signal
+                                        isDone -> Aurora.Crimson
                                         else -> Aurora.GlassStrongFill
                                     },
                                 )
@@ -1635,14 +1754,14 @@ fun LevelPathScreen(
                                 Icon(
                                     imageVector = Icons.Filled.Check,
                                     contentDescription = null,
-                                    tint = Aurora.Ink,
+                                    tint = Aurora.OnAccent,
                                     modifier = Modifier.size(20.dp),
                                 )
                             } else {
                                 Text(
                                     text = "${info.level}",
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = if (isCurrent) Aurora.Ink
+                                    color = if (isCurrent) Aurora.Obsidian
                                     else Aurora.TextPrimary,
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -1654,7 +1773,7 @@ fun LevelPathScreen(
                                 .weight(1f)
                                 .background(
                                     if (index == Levels.lastIndex) Color.Transparent
-                                    else if (isDone) Aurora.Teal
+                                    else if (isDone) Aurora.Crimson
                                     else Aurora.GlassBorder,
                                 ),
                         )
@@ -1687,7 +1806,7 @@ fun LevelPathScreen(
                             isNext -> {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "Next — you're close",
+                                    text = "Next",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = Aurora.TextMuted,
                                 )
@@ -1741,9 +1860,9 @@ private data class QuickOption(
 )
 
 private val QuickOptions = listOf(
-    QuickOption(60, "60 seconds", "The bad-day session. Short, and it counts fully."),
-    QuickOption(120, "2 minutes", "The everyday session — a full set of holds.", recommended = true),
-    QuickOption(300, "5 minutes", "A deeper session when you have the time."),
+    QuickOption(60, "60 seconds", "Bad day. Counts fully."),
+    QuickOption(120, "2 minutes", "Full set of holds.", recommended = true),
+    QuickOption(300, "5 minutes", "Deeper session."),
 )
 
 @Composable
@@ -1764,8 +1883,7 @@ fun QuickPickerScreen(
         ) {
             item {
                 ScreenHeader(
-                    title = "How much time do you have?",
-                    subtitle = "Every option counts fully",
+                    title = "How much time?",
                     onBack = onBack,
                 )
             }
@@ -1814,11 +1932,11 @@ fun QuickPickerScreen(
                                 .size(28.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (isSelected) Aurora.Teal else Aurora.GlassFill,
+                                    if (isSelected) Aurora.Crimson else Aurora.GlassFill,
                                 )
                                 .border(
                                     width = 1.dp,
-                                    color = if (isSelected) Aurora.Mint
+                                    color = if (isSelected) Aurora.Signal
                                     else Aurora.GlassBorder,
                                     shape = CircleShape,
                                 ),
@@ -1828,7 +1946,7 @@ fun QuickPickerScreen(
                                 Icon(
                                     imageVector = Icons.Filled.Check,
                                     contentDescription = "Selected",
-                                    tint = Aurora.Ink,
+                                    tint = Aurora.OnAccent,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
@@ -1868,14 +1986,14 @@ private fun AuroraTile(modifier: Modifier = Modifier) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawRect(
                 brush = Brush.linearGradient(
-                    colors = listOf(Aurora.Deep, Aurora.Teal.copy(alpha = 0.7f)),
+                    colors = listOf(Aurora.EmberDeep, Aurora.Crimson.copy(alpha = 0.7f)),
                     start = Offset(0f, size.height),
                     end = Offset(size.width, 0f),
                 ),
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Aurora.Mint.copy(alpha = 0.35f), Color.Transparent),
+                    colors = listOf(Aurora.Signal.copy(alpha = 0.35f), Color.Transparent),
                     center = Offset(size.width * 0.75f, size.height * 0.25f),
                     radius = size.width * 0.7f,
                 ),
@@ -2059,7 +2177,7 @@ fun BreathingSessionScreen(
         ) {
             ScreenHeader(
                 title = "Breathing",
-                subtitle = "About ${durationLabel(doseSec)} · counts toward today",
+                subtitle = "~${durationLabel(doseSec)} · counts today",
                 onBack = {
                     cues.stopBreathingGong()
                     onBack()
@@ -2073,7 +2191,7 @@ fun BreathingSessionScreen(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                for (item in breathPatternSpecs) {
+                for (item in visibleBreathPatterns) {
                     GlassChip(
                         text = item.name,
                         selected = item.id == pattern.id,
@@ -2092,9 +2210,22 @@ fun BreathingSessionScreen(
             LaneMutedText(pattern.detail, center = true)
             if (started && !complete) {
                 Spacer(modifier = Modifier.height(4.dp))
-                LaneMutedText("Pattern locks once you start.", center = true)
+                LaneMutedText("Pattern locks at start.", center = true)
             }
 
+            if (pattern.coverPath.isNotBlank()) {
+                Spacer(modifier = Modifier.height(16.dp))
+                val breathingCover by rememberBundledCover(pattern.coverPath)
+                breathingCover?.let { bitmap ->
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = "${pattern.name} cover",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(150.dp)
+                            .clip(RoundedCornerShape(AuroraRadius.Md)),
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(20.dp))
 
             LivingOrb(
@@ -2141,13 +2272,11 @@ fun BreathingSessionScreen(
             Spacer(modifier = Modifier.height(8.dp))
             LaneMutedText(
                 when {
-                    complete -> "Nice and slow. That counts toward today."
+                    complete -> "Done. Counts today."
                     breathingCompleted(elapsed, doseSec) ->
-                        "You've done enough for this to count toward today — " +
-                            "finish the rounds or stop here."
+                        "Enough to count. Finish or stop."
                     else ->
-                        "Follow the orb. Shoulders down, jaw soft. This counts " +
-                            "toward today once you're through most of the dose."
+                        "Follow the orb. Shoulders down, jaw soft."
                 },
                 center = true,
             )
@@ -2213,10 +2342,7 @@ fun BreathingSessionScreen(
             title = { Text("End breathing early?") },
             text = {
                 Text(
-                    "You're at ${clockLabel(elapsed)} of about " +
-                        "${clockLabel(doseSec)}. Ending now saves this as an " +
-                        "incomplete session — it won't count toward today or " +
-                        "your streak yet. No penalty either way.",
+                    "End now? Partial — won't count today.",
                 )
             },
             confirmButton = {
@@ -2239,7 +2365,7 @@ fun BreathingSessionScreen(
                     Text("Keep going", color = Aurora.TextPrimary)
                 }
             },
-            containerColor = Aurora.Deep,
+            containerColor = Aurora.EmberDeep,
             titleContentColor = Aurora.TextPrimary,
             textContentColor = Aurora.TextMuted,
         )
@@ -2283,12 +2409,13 @@ fun BodyProgramDetailScreen(
                         .fillMaxWidth()
                         .height(148.dp)
                         .clip(heroShape)
+                        .background(Color.Black)
                         .border(1.dp, Aurora.GlassBorder, heroShape),
                 ) {
                     Image(
                         bitmap = heroBitmap,
                         contentDescription = "${program.name} cover",
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxSize(),
                     )
                     Box(
@@ -2296,12 +2423,12 @@ fun BodyProgramDetailScreen(
                             .fillMaxSize()
                             .background(
                                 Brush.verticalGradient(
-                                    listOf(Color.Transparent, Aurora.Ink.copy(alpha = 0.78f)),
+                                    listOf(Color.Transparent, Aurora.Obsidian.copy(alpha = 0.78f)),
                                 ),
                             ),
                     )
                     Text(
-                        text = "Guided offline demos · paced reps & holds",
+                        text = "Offline demos · paced",
                         style = MaterialTheme.typography.labelLarge,
                         color = Aurora.TextPrimary,
                         modifier = Modifier
@@ -2321,12 +2448,10 @@ fun BodyProgramDetailScreen(
                 if (program.doses.isEmpty()) {
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = "No exercises in this program yet.",
+                            text = "No exercises yet.",
                             style = MaterialTheme.typography.titleMedium,
                             color = Aurora.TextPrimary,
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        LaneMutedText("Check back once the program content lands.")
                     }
                 }
                 program.doses.forEachIndexed { index, dose ->
@@ -2339,10 +2464,11 @@ fun BodyProgramDetailScreen(
                                 Image(
                                     bitmap = thumbBitmap,
                                     contentDescription = "${dose.name} preview",
-                                    contentScale = ContentScale.Crop,
+                                    contentScale = ContentScale.Fit,
                                     modifier = Modifier
                                         .size(52.dp)
                                         .clip(thumbShape)
+                                        .background(Color.Black)
                                         .border(1.dp, Aurora.GlassBorder, thumbShape),
                                 )
                             } else {
@@ -2545,8 +2671,8 @@ fun FitnessProgramPlayerScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
 
-            val activeVideoPath = currentDose?.videoPath.orEmpty()
-            var videoFailed by remember(activeVideoPath) { mutableStateOf(false) }
+            val activeAnimationPath = currentDose?.animationPath.orEmpty()
+            var videoFailed by remember(activeAnimationPath) { mutableStateOf(false) }
             val stageHeadline = when {
                 complete -> "Done"
                 doses.isEmpty() -> "No exercises"
@@ -2582,15 +2708,15 @@ fun FitnessProgramPlayerScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (!complete && activeVideoPath.isNotBlank() && !videoFailed) {
-                        BundledVideoBox(
-                            assetPath = activeVideoPath,
+                    if (!complete && activeAnimationPath.isNotBlank() && !videoFailed) {
+                        ExerciseAnimationBox(
+                            assetDir = activeAnimationPath,
                             contentDescription = "${currentDose?.name ?: programName} exercise demo",
                             paused = paused || showEndConfirm,
                             onError = { videoFailed = true },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .aspectRatio(1.52f),
+                                .aspectRatio(4f / 3f),
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
@@ -2603,7 +2729,7 @@ fun FitnessProgramPlayerScreen(
                         Text(
                             text = stageSublabel,
                             style = MaterialTheme.typography.titleMedium,
-                            color = Aurora.Mint,
+                            color = Aurora.Signal,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
                     } else {
@@ -2669,24 +2795,23 @@ fun FitnessProgramPlayerScreen(
                 LaneMutedText(
                     when {
                         complete && countsTowardToday ->
-                            "Program done — that counts toward today." +
+                            "Done. Counts today." +
                                 if (exercisesSkipped > 0) {
                                     " ($exercisesSkipped skipped.)"
                                 } else {
                                     ""
                                 }
                         complete ->
-                            "Program ended. This saves as a partial session " +
-                                "and won't count toward today's streak."
+                            "Partial. Won't count today."
                         segment?.kind == FitnessSegmentKind.CHANGE_SIDES ->
-                            "Swap sides — same exercise, other side."
+                            "Swap sides."
                         segment?.kind == FitnessSegmentKind.TRANSITION ->
-                            "Rest a breath. Next: ${currentDose?.name ?: ""}."
+                            "Rest. Next: ${currentDose?.name ?: ""}."
                         segment?.kind == FitnessSegmentKind.HOLD ->
-                            "Hold steady and keep breathing."
+                            "Hold. Breathe."
                         currentDose?.bilateral == true ->
-                            "One side at a time — we'll prompt the swap."
-                        else -> "Steady pace — the counter keeps time for you."
+                            "One side at a time."
+                        else -> "Steady pace."
                     },
                     center = true,
                 )
@@ -2771,16 +2896,9 @@ fun FitnessProgramPlayerScreen(
             text = {
                 Text(
                     if (countsTowardToday) {
-                        "You've done $exercisesDone of ${doses.size} exercises " +
-                            "in ${clockLabel(elapsed)} — enough for this to " +
-                            "count toward today. Ending now saves it as a " +
-                            "completed body session."
+                        "End now? Counts as done."
                     } else {
-                        "You've done $exercisesDone of ${doses.size} exercises " +
-                            "in ${clockLabel(elapsed)}. Ending now saves this " +
-                            "as a partial session with your actual time — it " +
-                            "won't count toward today's streak yet. " +
-                            "No penalty either way."
+                        "End now? Partial — won't count today."
                     },
                 )
             },
@@ -2811,7 +2929,7 @@ fun FitnessProgramPlayerScreen(
                     Text("Keep going", color = Aurora.TextPrimary)
                 }
             },
-            containerColor = Aurora.Deep,
+            containerColor = Aurora.EmberDeep,
             titleContentColor = Aurora.TextPrimary,
             textContentColor = Aurora.TextMuted,
         )

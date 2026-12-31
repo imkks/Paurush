@@ -83,9 +83,14 @@ fun Entrance(
  * tracked eyebrow template.
  */
 @Composable
-fun RitualEyebrow(text: String, color: Color = Aurora.TextMuted) {
+fun RitualEyebrow(
+    text: String,
+    color: Color = Aurora.TextMuted,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = text,
+        modifier = modifier,
         style = MaterialTheme.typography.labelMedium,
         color = color,
         letterSpacing = 0.2.sp,
@@ -163,7 +168,7 @@ fun RitualOrb(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Aurora.Teal.copy(alpha = 0.22f + 0.38f * animatedFraction),
+                        Aurora.Glow.copy(alpha = 0.20f + 0.16f * animatedFraction),
                         Color.Transparent,
                     ),
                     center = center,
@@ -173,27 +178,57 @@ fun RitualOrb(
                 center = center,
             )
             // Core: a seed at score 0, filling the ring by score 100.
-            val coreRadius = maxRadius * (0.42f + 0.34f * animatedFraction)
+            val coreRadius = maxRadius * (0.58f + 0.14f * animatedFraction)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Aurora.Mint.copy(alpha = 0.55f + 0.45f * animatedFraction),
-                        Aurora.Teal.copy(alpha = 0.85f),
-                        Aurora.Deep.copy(alpha = 0.92f),
+                        Aurora.Signal,
+                        Aurora.Crimson,
+                        Aurora.Ruby,
+                        Aurora.OrbDeep,
                     ),
-                    center = center,
-                    radius = coreRadius,
+                    center = Offset(
+                        center.x - coreRadius * 0.30f,
+                        center.y - coreRadius * 0.38f,
+                    ),
+                    radius = coreRadius * 1.45f,
                 ),
                 radius = coreRadius,
                 center = center,
             )
+            listOf(0.72f, 0.82f).forEachIndexed { i, f ->
+                drawCircle(
+                    color = Aurora.Signal.copy(alpha = if (i == 0) 0.16f else 0.09f),
+                    radius = maxRadius * f,
+                    center = center,
+                    style = Stroke(width = 1.dp.toPx()),
+                )
+            }
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.30f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(
+                        center.x - coreRadius * 0.30f,
+                        center.y - coreRadius * 0.38f,
+                    ),
+                    radius = coreRadius * 0.40f,
+                ),
+                radius = coreRadius * 0.40f,
+                center = Offset(
+                    center.x - coreRadius * 0.30f,
+                    center.y - coreRadius * 0.38f,
+                ),
+            )
             // Score ring.
             val ringRadius = maxRadius * 0.88f
-            val strokeWidth = 7.dp.toPx()
+            val strokeWidth = 3.5.dp.toPx()
             val arcSize = Size(ringRadius * 2f, ringRadius * 2f)
             val topLeft = Offset(center.x - ringRadius, center.y - ringRadius)
             drawArc(
-                color = Aurora.GlassBorder,
+                color = Aurora.Signal.copy(alpha = 0.18f),
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -204,7 +239,7 @@ fun RitualOrb(
             if (animatedFraction > 0f) {
                 drawArc(
                     brush = Brush.sweepGradient(
-                        colors = listOf(Aurora.Teal, Aurora.Mint, Aurora.Teal),
+                        colors = listOf(Aurora.Crimson, Aurora.Signal, Aurora.Crimson),
                         center = center,
                     ),
                     startAngle = -90f,
@@ -222,8 +257,8 @@ fun RitualOrb(
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.displaySmall,
-                color = Aurora.Ink,
+                style = MaterialTheme.typography.displayMedium,
+                color = Aurora.OnAccent,
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -232,7 +267,7 @@ fun RitualOrb(
                 Text(
                     text = sublabel,
                     style = MaterialTheme.typography.labelLarge,
-                    color = Aurora.Ink.copy(alpha = 0.78f),
+                    color = Aurora.TextMuted,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -285,7 +320,7 @@ fun GradientArtTile(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(Aurora.DeepSoft)
+            .background(Aurora.EmberSoft)
             .border(1.dp, Aurora.Hairline, shape),
         contentAlignment = Alignment.Center,
     ) {

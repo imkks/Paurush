@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import com.imkks.menshealth.content.ContentManifest
 import com.imkks.menshealth.content.ManifestItem
 import com.imkks.menshealth.content.ManifestPack
+import com.imkks.menshealth.content.ManifestUpdateLogic
 import com.imkks.menshealth.data.AppRepository
 import com.imkks.menshealth.domain.DownloadLogic
 import com.imkks.menshealth.domain.DownloadRecord
@@ -23,6 +24,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /**
@@ -32,10 +35,13 @@ import kotlinx.coroutines.withContext
  * gate. Progress is persisted to Room via [AppRepository] (throttled), so
  * the downloads UI is a pure observer of repository.downloads.
  *
- * Placeholder honesty: while the manifest is the bundled placeholder
- * (baseUrl example.invalid, before the Cloudflare publish), [enqueue]
- * returns false and records the item FAILED immediately — no network
- * attempt, no fake progress. The UI explains why (placeholder banner).
+ * The manifest is read through [manifestProvider] at each enqueue, so a
+ * remote-manifest refresh (ManifestStore) takes effect without recreating
+ * the downloader or orphaning in-flight jobs; a transfer already running
+ * keeps the manifest snapshot it started with. Items without an exact
+ * size + sha256, or with an unsafe path, are refused (recorded FAILED,
+ * no network attempt) — the live R2 manifest always carries both.
+ * At most [MAX_CONCURRENT] transfers run at once; the rest stay QUEUED.
  *
  * Limitation (documented, deliberate): no WorkManager dependency, so
  * transfers run on this class's coroutine scope while the process lives.
@@ -50,13 +56,14 @@ import kotlinx.coroutines.withContext
 class ContentDownloader(
     context: Context,
     private val repository: AppRepository,
-    private val manifest: ContentManifest,
+    private val manifestProvider: () -> ContentManifest,
     /** Live profile flag, read at each start/continue decision. */
     private val wifiOnly: () -> Boolean = { true },
 ) {
     private val appContext: Context = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val jobs = mutableMapOf<String, Job>()
+    private val transferPermits = Semaphore(MAX_CONCURRENT)
 
     /**
      * Items whose transfer was just paused/cancelled/deleted. A cancelled
@@ -70,22 +77,45 @@ class ContentDownloader(
     private fun isSuppressed(itemId: String): Boolean =
         synchronized(suppressed) { itemId in suppressed }
 
-    /** Absolute file a finished download lives at (may not exist yet). */
-    fun localFile(relativePath: String): File =
-        File(File(appContext.filesDir, DOWNLOADS_DIR), relativePath)
+    /**
+     * Absolute file a finished download lives at (may not exist yet).
+     * Unsafe relative paths (traversal, absolute, scheme) resolve to a
+     * sentinel inside the downloads dir instead of escaping it, so a
+     * hostile/corrupt manifest or record can never make delete/rename
+     * touch files outside filesDir/downloads.
+     */
+    fun localFile(relativePath: String): File {
+        val root = File(appContext.filesDir, DOWNLOADS_DIR)
+        if (!DownloadLogic.isSafeRelativePath(relativePath)) {
+            return File(root, INVALID_PATH_FILE)
+        }
+        val file = File(root, relativePath)
+        val rootPath = root.canonicalPath
+        return if (file.canonicalPath.startsWith(rootPath + File.separator)) {
+            file
+        } else {
+            File(root, INVALID_PATH_FILE)
+        }
+    }
 
     /**
      * Queue [item] for download (or resume its .part). Returns false without
-     * starting anything when the manifest is still the placeholder — the
-     * item is recorded FAILED so the UI can explain — or when the item is
-     * already downloading. A Wi-Fi-gate block records PAUSED with the bytes
-     * already on disk, ready to resume when Wi-Fi returns.
+     * starting anything when the manifest baseUrl is unusable or the item
+     * lacks an exact size/sha256/safe path — the item is recorded FAILED so
+     * the UI can explain — or when the item is already downloading. A
+     * Wi-Fi-gate block records PAUSED with the bytes already on disk, ready
+     * to resume when Wi-Fi returns.
      */
     fun enqueue(item: ManifestItem, packId: String): Boolean {
         synchronized(jobs) {
             if (jobs[item.id]?.isActive == true) return false
         }
-        if (manifest.isPlaceholder || DownloadLogic.isPlaceholderBaseUrl(manifest.baseUrl)) {
+        val manifest = manifestProvider()
+        if (manifest.isPlaceholder ||
+            item.sizeBytes <= 0L ||
+            !DownloadLogic.isValidSha256(item.sha256) ||
+            !DownloadLogic.isSafeRelativePath(item.path)
+        ) {
             scope.launch {
                 repository.saveDownload(
                     record(item, packId, DownloadState.FAILED, bytes = partialBytes(item.path)),
@@ -202,11 +232,26 @@ class ContentDownloader(
     )
 
     private suspend fun download(item: ManifestItem, packId: String) {
+        // Snapshot: a manifest refresh mid-transfer must not move the goalposts.
+        val manifest = manifestProvider()
+        if (localFile(item.path).length() != item.sizeBytes) {
+            repository.saveDownload(
+                record(item, packId, DownloadState.QUEUED, bytes = partialBytes(item.path)),
+            )
+        }
+        transferPermits.withPermit { downloadLocked(item, packId, manifest) }
+    }
+
+    private suspend fun downloadLocked(
+        item: ManifestItem,
+        packId: String,
+        manifest: ContentManifest,
+    ) {
         val target = localFile(item.path)
         val part = partFile(item.path)
 
         // Already finished and verified in a previous run: just re-record.
-        if (target.isFile && target.length() > 0 &&
+        if (target.isFile && target.length() == item.sizeBytes &&
             withContext(Dispatchers.IO) { DownloadLogic.verifyFile(target, item.sha256) }
         ) {
             repository.saveDownload(
@@ -227,7 +272,7 @@ class ContentDownloader(
         )
 
         try {
-            val downloaded = transfer(item, part) { bytesSoFar ->
+            val downloaded = transfer(manifest, item, part) { bytesSoFar ->
                 if (!isSuppressed(item.id)) {
                     repository.saveDownload(
                         record(item, packId, DownloadState.DOWNLOADING, bytes = bytesSoFar),
@@ -235,9 +280,15 @@ class ContentDownloader(
                 }
             }
 
-            // Verify before the file becomes visible under its real name.
-            if (item.sha256.isNotBlank() &&
-                !DownloadLogic.verifyFile(part, item.sha256)
+            // Verify exact size + sha256 before the file becomes visible
+            // under its real name; a mismatch deletes the partial so a
+            // corrupt resume can never be retried into a "done" file.
+            if (!DownloadLogic.verifyDownloaded(
+                    actualBytes = downloaded,
+                    expectedBytes = item.sizeBytes,
+                    expectedSha256 = item.sha256,
+                    actualSha256 = if (part.isFile) DownloadLogic.sha256Hex(part) else "",
+                )
             ) {
                 part.delete()
                 repository.saveDownload(
@@ -280,13 +331,26 @@ class ContentDownloader(
      * in the finished .part. [onProgress] is throttled to ~2 writes/sec.
      */
     private suspend fun transfer(
+        manifest: ContentManifest,
         item: ManifestItem,
         part: File,
         onProgress: suspend (Long) -> Unit,
     ): Long {
         part.parentFile?.mkdirs()
         var existing = if (part.isFile) part.length() else 0L
-        val url = URL(manifest.baseUrl.trimEnd('/') + "/" + item.path.trimStart('/'))
+        if (existing > item.sizeBytes) {
+            // Stale/oversized partial can never verify; restart clean.
+            part.delete()
+            existing = 0L
+        } else if (existing == item.sizeBytes && existing > 0L) {
+            // Already whole (e.g. process died before verify): let the
+            // size+sha256 check in downloadLocked judge it, no network.
+            return existing
+        }
+        val url = URL(
+            ManifestUpdateLogic.resolveUrl(manifest.baseUrl, item.path)
+                ?: throw IOException("unusable manifest URL for ${item.path}"),
+        )
         val connection = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
@@ -295,15 +359,17 @@ class ContentDownloader(
         }
         try {
             val code = connection.responseCode
-            when {
-                code == HttpURLConnection.HTTP_PARTIAL -> Unit // resume accepted
-                code == HttpURLConnection.HTTP_OK -> existing = 0L // restart clean
-                code == HTTP_RANGE_NOT_SATISFIABLE && existing > 0 -> {
-                    // Partial is already the whole file (or stale); let the
-                    // sha256/size check in download() judge it.
-                    return existing
-                }
-                else -> throw IOException("HTTP $code for ${item.path}")
+            when (DownloadLogic.resumeAction(
+                existingBytes = existing,
+                totalBytes = item.sizeBytes,
+                httpCode = code,
+                contentRange = connection.getHeaderField("Content-Range"),
+            )) {
+                DownloadLogic.ResumeAction.APPEND -> Unit // resume accepted
+                DownloadLogic.ResumeAction.RESTART -> existing = 0L // Range ignored
+                DownloadLogic.ResumeAction.COMPLETE -> return existing
+                DownloadLogic.ResumeAction.FAIL ->
+                    throw IOException("HTTP $code for ${item.path}")
             }
             var total = existing
             var lastPersistedAt = 0L
@@ -317,6 +383,11 @@ class ContentDownloader(
                         if (read == 0) continue
                         output.write(buffer, 0, read)
                         total += read
+                        if (total > item.sizeBytes) {
+                            throw IOException(
+                                "download exceeds manifest size for ${item.path}",
+                            )
+                        }
                         val now = System.currentTimeMillis()
                         if (now - lastPersistedAt >= PROGRESS_THROTTLE_MS) {
                             lastPersistedAt = now
@@ -362,6 +433,7 @@ class ContentDownloader(
         const val CONNECT_TIMEOUT_MS = 15_000
         const val READ_TIMEOUT_MS = 30_000
         const val PROGRESS_THROTTLE_MS = 500L
-        const val HTTP_RANGE_NOT_SATISFIABLE = 416
+        const val MAX_CONCURRENT = 2
+        const val INVALID_PATH_FILE = ".invalid-path"
     }
 }

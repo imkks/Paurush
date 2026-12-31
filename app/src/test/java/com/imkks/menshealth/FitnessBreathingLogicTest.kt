@@ -199,8 +199,8 @@ class FitnessBreathingLogicTest {
             breathPatternSpecs.map { it.id },
         )
         // Unknown / missing route arg falls back to 4-7-8, never crashes.
-        assertEquals("4-7-8", breathPatternById(null).id)
-        assertEquals("4-7-8", breathPatternById("nope").id)
+        assertEquals("kegel-4-8", breathPatternById(null).id)
+        assertEquals("kegel-4-8", breathPatternById("nope").id)
         assertEquals("box", breathPatternById("box").id)
     }
 

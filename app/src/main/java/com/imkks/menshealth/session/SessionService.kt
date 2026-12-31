@@ -592,6 +592,7 @@ class SessionService : Service() {
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setColor(0xFFE1062C.toInt())
             .setContentTitle(title)
             .setContentText(body)
             .setContentIntent(contentIntent)

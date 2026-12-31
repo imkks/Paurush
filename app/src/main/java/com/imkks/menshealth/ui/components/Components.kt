@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -67,7 +68,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Aurora canvas: ink-navy base, one static top aurora bloom and an edge
+ * Aurora canvas: obsidian base, one static top aurora bloom and an edge
  * vignette so cards sit in depth instead of on a
  * flat fill. Static gradients are intentional — no backdrop blur / Haze. The
  * translucent glass fills below let the aurora show through, which reads as
@@ -87,37 +88,37 @@ fun AuroraCanvas(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Aurora.Ink),
+            .background(Aurora.Obsidian),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // Base vertical wash: deep navy-teal at top fading to ink.
+            // Base vertical wash: deep ember at top fading to ink.
             drawRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Aurora.Deep, Aurora.InkRaised, Aurora.Ink),
+                    colors = listOf(Aurora.EmberDeep, Aurora.ObsidianRaised, Aurora.Obsidian),
                     startY = 0f,
                     endY = size.height * 0.75f,
                 ),
             )
-            // One top aurora bloom (teal) — the light source everything
+            // One top aurora bloom (crimson) — the light source everything
             // sits under. Deliberately the only bloom: the orb/terrain
             // moment must stay brighter than the chrome.
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Aurora.Teal.copy(alpha = 0.24f * glow),
-                        Aurora.Teal.copy(alpha = 0.07f * glow),
+                        Aurora.Glow.copy(alpha = 0.10f * glow),
+                        Aurora.Glow.copy(alpha = 0.03f * glow),
                         Color.Transparent,
                     ),
-                    center = Offset(size.width * 0.85f, size.height * 0.02f),
+                    center = Offset(size.width * 0.5f, size.height * 0.0f),
                     radius = size.width * 0.95f,
                 ),
                 radius = size.width * 0.95f,
-                center = Offset(size.width * 0.85f, size.height * 0.02f),
+                center = Offset(size.width * 0.5f, size.height * 0.0f),
             )
             // Vignette: edges fall back to ink, centre keeps the light.
             drawRect(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color.Transparent, Aurora.Ink.copy(alpha = 0.4f)),
+                    colors = listOf(Color.Transparent, Aurora.Obsidian.copy(alpha = 0.4f)),
                     center = Offset(size.width * 0.5f, size.height * 0.42f),
                     radius = size.maxDimension * 0.85f,
                 ),
@@ -130,20 +131,23 @@ fun AuroraCanvas(
 /** Vertical top-light gradient shared by glass surfaces. */
 internal fun glassBrush(strong: Boolean): Brush = Brush.verticalGradient(
     colors = if (strong) {
-        // Hero/strong only: a small tone shift, not a lit gradient.
-        listOf(Aurora.GlassHeroFill, Aurora.GlassStrongFill)
+        listOf(Aurora.GlassHeroFill, Aurora.GlassStrongFill, Aurora.GlassFill)
     } else {
-        // Plain glass is flat; depth is the hairline, not a gradient.
-        listOf(Aurora.GlassFill, Aurora.GlassFill)
+        listOf(Aurora.GlassSheenTop, Aurora.GlassFill, Aurora.GlassSheenBottom)
     },
 )
 
 /** Hairline edge that catches light at the top and settles at the bottom. */
 internal fun glassBorderBrush(accent: Boolean = false): Brush = Brush.verticalGradient(
     colors = if (accent) {
-        listOf(Aurora.Mint.copy(alpha = 0.45f), Aurora.HairlineMint, Aurora.Hairline)
+        listOf(Aurora.Signal.copy(alpha = 0.45f), Aurora.HairlineAccent, Aurora.Hairline)
     } else {
-        listOf(Aurora.HairlineStrong, Aurora.HairlineStrong, Aurora.Hairline)
+        // Specular top edge .20 fading to .06 sides / .03 bottom.
+        listOf(
+            Color.White.copy(alpha = 0.20f),
+            Color.White.copy(alpha = 0.06f),
+            Color.White.copy(alpha = 0.03f),
+        )
     },
 )
 
@@ -160,7 +164,7 @@ internal fun BoxScope.GlassTopHighlight(horizontalInset: Dp = 28.dp) {
                 Brush.horizontalGradient(
                     colors = listOf(
                         Color.Transparent,
-                        Color.White.copy(alpha = 0.18f),
+                        Color.White.copy(alpha = 0.20f),
                         Color.Transparent,
                     ),
                 ),
@@ -171,8 +175,8 @@ internal fun BoxScope.GlassTopHighlight(horizontalInset: Dp = 28.dp) {
 /**
  * Translucent glass card: aurora shows through a top-light gradient fill,
  * gradient hairline edge, top highlight line, soft neutral shadow.
- * Clickable cards get press-scale + mint ripple. [accent] swaps the edge to
- * mint for the one selected/hero-adjacent card on a screen — not every card.
+ * Clickable cards get press-scale + signal ripple. [accent] swaps the edge to
+ * signal for the one selected/hero-adjacent card on a screen — not every card.
  */
 @Composable
 fun GlassCard(
@@ -186,17 +190,13 @@ fun GlassCard(
 ) {
     val shape = RoundedCornerShape(cornerRadius)
     val interactionSource = remember { MutableInteractionSource() }
-    var cardModifier = if (strong) {
-        modifier.shadow(
-            elevation = AuroraElevation.Hero,
-            shape = shape,
-            clip = false,
-            ambientColor = Aurora.Ink,
-            spotColor = Color.Black.copy(alpha = 0.4f),
-        )
-    } else {
-        modifier
-    }
+    var cardModifier = modifier.shadow(
+        elevation = if (strong) AuroraElevation.Hero else AuroraElevation.Card,
+        shape = shape,
+        clip = false,
+        ambientColor = Color.Black.copy(alpha = 0.55f),
+        spotColor = Color.Black.copy(alpha = 0.55f),
+    )
     if (onClick != null) cardModifier = cardModifier.pressScale(interactionSource)
     cardModifier = cardModifier
         .clip(shape)
@@ -211,8 +211,7 @@ fun GlassCard(
         )
     }
     Box(modifier = cardModifier) {
-        // Top highlight is a hero detail, not per-card chrome.
-        if (strong) GlassTopHighlight()
+        GlassTopHighlight()
         Column(
             modifier = Modifier.padding(contentPadding),
             content = content,
@@ -221,7 +220,7 @@ fun GlassCard(
 }
 
 /**
- * Glass chip. Selected = teal-to-mint tone shift (one accent family) with a
+ * Glass chip. Selected = crimson-to-signal tone shift (one accent family) with a
  * check (or [icon]) and ink label; unselected = quiet glass. 48dp target.
  */
 @Composable
@@ -231,46 +230,57 @@ fun GlassChip(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     // onClick stays last: existing call sites use trailing-lambda syntax.
-    onClick: () -> Unit = {},
+    // Null = quiet meta pill: no button role, ripple, or press feedback,
+    // so TalkBack never announces a dead control.
+    onClick: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(AuroraRadius.Pill)
     val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .pressScale(interactionSource)
+            .then(if (onClick != null) Modifier.pressScale(interactionSource) else Modifier)
             .clip(shape)
             .background(
                 if (selected) {
-                    Brush.verticalGradient(listOf(Aurora.Teal, Aurora.Teal))
+                    Brush.verticalGradient(listOf(Aurora.Crimson, Aurora.Crimson))
                 } else {
                     glassBrush(strong = false)
                 },
             )
-            .border(
-                width = 1.dp,
-                brush = glassBorderBrush(accent = selected),
-                shape = shape,
+            .then(
+                if (selected) {
+                    Modifier
+                } else {
+                    Modifier.border(1.dp, glassBorderBrush(), shape)
+                },
             )
-            .semantics {
-                role = Role.Button
-                this.selected = selected
-            }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = ripple(color = Color.White.copy(alpha = 0.12f)),
-                onClick = onClick,
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .semantics {
+                            role = Role.Button
+                            this.selected = selected
+                        }
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = ripple(color = Color.White.copy(alpha = 0.12f)),
+                            onClick = onClick,
+                        )
+                } else {
+                    Modifier
+                },
             )
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        val glyph = icon ?: if (selected) Icons.Filled.Check else null
+        val glyph = icon
         if (glyph != null) {
             Icon(
                 imageVector = glyph,
                 contentDescription = null,
-                tint = if (selected) Aurora.Ink else Aurora.TextMuted,
+                tint = if (selected) Aurora.OnAccent else Aurora.TextMuted,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -278,12 +288,12 @@ fun GlassChip(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) Aurora.Ink else Aurora.TextPrimary,
+            color = if (selected) Aurora.OnAccent else Aurora.TextPrimary,
         )
     }
 }
 
-/** Primary CTA: solid teal, mint hairline, soft elevation, press-scale. */
+/** Primary CTA: solid crimson, signal hairline, soft elevation, press-scale. */
 @Composable
 fun PrimaryCta(
     text: String,
@@ -294,18 +304,32 @@ fun PrimaryCta(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    Box(modifier = modifier) {
     Button(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        // 56dp height: comfortably above the 48dp minimum touch target.
-        modifier = modifier
-            .height(56.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .then(
+                if (enabled) {
+                    Modifier.shadow(
+                        elevation = AuroraElevation.Cta,
+                        shape = RoundedCornerShape(AuroraRadius.Cta),
+                        clip = false,
+                        ambientColor = Aurora.Glow.copy(alpha = 0.55f),
+                        spotColor = Aurora.Glow.copy(alpha = 0.55f),
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .pressScale(interactionSource),
         shape = RoundedCornerShape(AuroraRadius.Cta),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Aurora.Teal,
-            contentColor = Aurora.Ink,
+            containerColor = Aurora.Crimson,
+            contentColor = Aurora.OnAccent,
             disabledContainerColor = Aurora.GlassFill,
             disabledContentColor = Aurora.TextMuted,
         ),
@@ -314,7 +338,6 @@ fun PrimaryCta(
             pressedElevation = 2.dp,
             disabledElevation = 0.dp,
         ),
-        border = BorderStroke(1.dp, Aurora.HairlineMint),
     ) {
         if (icon != null) {
             Icon(
@@ -326,9 +349,28 @@ fun PrimaryCta(
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.labelLarge,
         )
+    }
+    if (enabled) {
+        // Top inset highlight along the pill's upper edge.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 28.dp)
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = 0.35f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        )
+    }
     }
 }
 
@@ -347,7 +389,7 @@ fun SecondaryCta(
         enabled = enabled,
         interactionSource = interactionSource,
         modifier = modifier
-            .height(56.dp)
+            .height(52.dp)
             .pressScale(interactionSource),
         shape = RoundedCornerShape(AuroraRadius.Cta),
         colors = ButtonDefaults.buttonColors(
@@ -374,15 +416,14 @@ fun SecondaryCta(
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.labelLarge,
         )
     }
 }
 
 /**
  * Streak + freeze pill. Amber is used here and nowhere else (streak flame);
- * the freeze is a mint snowflake. Real flame/snowflake glyphs come from
+ * the freeze snowflake stays neutral. Real flame/snowflake glyphs come from
  * material-icons-extended.
  */
 @Composable
@@ -403,7 +444,7 @@ fun StreakPill(streak: Int, freezes: Int, modifier: Modifier = Modifier) {
         Icon(
             imageVector = Icons.Filled.LocalFireDepartment,
             contentDescription = null,
-            tint = Aurora.Amber,
+            tint = Aurora.TextMuted,
             modifier = Modifier.size(20.dp),
         )
         Spacer(modifier = Modifier.width(4.dp))
@@ -449,7 +490,7 @@ fun WeekRing(
 }
 
 /**
- * Section header: mint tick + title (+ optional subtitle / quiet action).
+ * Section header: signal tick + title (+ optional subtitle / quiet action).
  * Sentence case, hierarchy from size and colour — no tracked uppercase.
  */
 @Composable
@@ -464,14 +505,6 @@ fun SectionTitle(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .width(4.dp)
-                .height(20.dp)
-                .clip(RoundedCornerShape(AuroraRadius.Xs))
-                .background(Aurora.Teal),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = text,
@@ -493,6 +526,10 @@ fun SectionTitle(
                 style = MaterialTheme.typography.labelLarge,
                 color = Aurora.TextPrimary,
                 modifier = Modifier
+                    // 48dp minimum touch target (was ~36dp of text+padding);
+                    // wrapContentHeight keeps the label optically centred.
+                    .heightIn(min = 48.dp)
+                    .wrapContentHeight(Alignment.CenterVertically)
                     .pressScale(interactionSource)
                     .clip(RoundedCornerShape(AuroraRadius.Sm))
                     .clickable(
@@ -530,6 +567,8 @@ fun LivingOrb(
     contentDescription: String? = null,
     /** 0..1 long-arc strength: grows and brightens the whole orb. */
     strength: Float = 0.5f,
+    /** Optional big tabular timer under the phase label (Player). */
+    timer: String? = null,
 ) {
     val animatedIntensity = rememberAuroraFloat(
         target = intensity.coerceIn(0f, 1f),
@@ -549,26 +588,26 @@ fun LivingOrb(
     Box(
         modifier = modifier
             .size(260.dp)
-            // clearAndSet: orb is one node for TalkBack, not label+sublabel twice.
             .clearAndSetSemantics {
-                this.contentDescription = contentDescription ?: "$label $sublabel"
+                this.contentDescription = contentDescription
+                    ?: listOf(label, timer.orEmpty(), sublabel)
+                        .filter { it.isNotBlank() }.joinToString(" ")
             },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val maxRadius = size.minDimension / 2f
-            // Strength scales the whole presence: 0.88x at 0, 1.0x at 1.
             val presence = 0.88f + 0.12f * animatedStrength
-            // Outer halo, brightening with intensity and strength.
+            // Hero-local aurora, centred on the orb.
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Aurora.Teal.copy(
-                            alpha = (0.22f + 0.28f * animatedIntensity) *
+                        Aurora.Glow.copy(
+                            alpha = (0.22f + 0.14f * animatedIntensity) *
                                 (0.7f + 0.5f * animatedStrength),
                         ),
-                        Aurora.Mint.copy(alpha = 0.08f * animatedStrength),
+                        Aurora.Crimson.copy(alpha = 0.10f),
                         Color.Transparent,
                     ),
                     center = center,
@@ -577,56 +616,63 @@ fun LivingOrb(
                 radius = maxRadius,
                 center = center,
             )
-            // Core: bright mint centre fading to deep teal edge; grows with
-            // intensity (breath) and strength (long arc). Gradient centre is
-            // offset up-left so light appears to fall from above.
             val coreRadius = maxRadius * presence *
-                (0.50f + 0.17f * animatedIntensity + 0.05f * animatedStrength)
+                (0.54f + 0.13f * animatedIntensity + 0.05f * animatedStrength)
+            // Static ripple rings (still under reduced motion by design).
+            listOf(0.72f, 0.82f).forEachIndexed { i, f ->
+                drawCircle(
+                    color = Aurora.Signal.copy(alpha = if (i == 0) 0.16f else 0.09f),
+                    radius = maxRadius * f,
+                    center = center,
+                    style = Stroke(width = 1.dp.toPx()),
+                )
+            }
             val lightCenter = Offset(
-                center.x - coreRadius * 0.28f,
-                center.y - coreRadius * 0.32f,
+                center.x - coreRadius * 0.30f,
+                center.y - coreRadius * 0.38f,
             )
+            // Deep-red glass core (Stitch inversion): saturated centre,
+            // ruby falloff, near-black red edge. White text sits on this.
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Aurora.MintSoft.copy(alpha = 0.85f + 0.15f * animatedIntensity),
-                        Aurora.Mint.copy(alpha = 0.80f + 0.20f * animatedIntensity),
-                        Aurora.Teal.copy(alpha = 0.88f),
-                        Aurora.Deep.copy(alpha = 0.92f),
+                        Aurora.Signal,
+                        Aurora.Crimson,
+                        Aurora.Ruby,
+                        Aurora.OrbDeep,
                     ),
                     center = lightCenter,
-                    radius = coreRadius * 1.35f,
+                    radius = coreRadius * 1.45f,
                 ),
                 radius = coreRadius,
                 center = center,
             )
-            // Specular highlight: small soft white kiss at the light point.
+            // Specular kiss at the light point.
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.35f + 0.25f * animatedIntensity),
+                        Color.White.copy(alpha = 0.28f + 0.18f * animatedIntensity),
                         Color.Transparent,
                     ),
                     center = lightCenter,
-                    radius = coreRadius * 0.42f,
+                    radius = coreRadius * 0.40f,
                 ),
-                radius = coreRadius * 0.42f,
+                radius = coreRadius * 0.40f,
                 center = lightCenter,
             )
-            // Inner rim: hairline where core meets halo.
             drawCircle(
-                color = Aurora.Mint.copy(alpha = 0.35f + 0.3f * animatedStrength),
+                color = Color.White.copy(alpha = 0.14f),
                 radius = coreRadius,
                 center = center,
                 style = Stroke(width = 1.dp.toPx()),
             )
-            // Phase ring track + sweep.
-            val ringRadius = maxRadius * 0.86f
-            val strokeWidth = 6.dp.toPx()
+            // Phase ring: thin 3.5dp, no tick marks.
+            val ringRadius = maxRadius * 0.90f
+            val strokeWidth = 3.5.dp.toPx()
             val arcSize = Size(ringRadius * 2f, ringRadius * 2f)
             val topLeft = Offset(center.x - ringRadius, center.y - ringRadius)
             drawArc(
-                color = Aurora.Hairline,
+                color = Aurora.Signal.copy(alpha = 0.18f),
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -637,7 +683,7 @@ fun LivingOrb(
             if (animatedProgress > 0f) {
                 drawArc(
                     brush = Brush.sweepGradient(
-                        colors = listOf(Aurora.Teal, Aurora.Mint, Aurora.MintSoft, Aurora.Teal),
+                        colors = listOf(Aurora.Crimson, Aurora.Signal, Aurora.Ember, Aurora.Crimson),
                         center = center,
                     ),
                     startAngle = -90f,
@@ -648,50 +694,32 @@ fun LivingOrb(
                     style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
                 )
             }
-            // Minute ticks outside the ring; lit mint up to phase progress.
-            val tickOuter = maxRadius * 0.965f
-            val tickInner = maxRadius * 0.925f
-            val tickCount = 60
-            for (i in 0 until tickCount) {
-                val fraction = i.toFloat() / tickCount
-                val angle = Math.toRadians(-90.0 + fraction * 360.0)
-                val lit = fraction <= animatedProgress
-                drawLine(
-                    color = if (lit) {
-                        Aurora.Mint.copy(alpha = 0.75f)
-                    } else {
-                        Aurora.Hairline
-                    },
-                    start = Offset(
-                        center.x + (tickInner * cos(angle)).toFloat(),
-                        center.y + (tickInner * sin(angle)).toFloat(),
-                    ),
-                    end = Offset(
-                        center.x + (tickOuter * cos(angle)).toFloat(),
-                        center.y + (tickOuter * sin(angle)).toFloat(),
-                    ),
-                    strokeWidth = 1.5.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-            }
         }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 48.dp),
+            modifier = Modifier.padding(horizontal = 40.dp),
         ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.headlineMedium,
-                color = Aurora.Ink,
+                color = Aurora.OnAccent,
                 textAlign = TextAlign.Center,
             )
+            if (timer != null) {
+                Text(
+                    text = timer,
+                    style = MaterialTheme.typography.displayMedium,
+                    color = Aurora.OnAccent,
+                    textAlign = TextAlign.Center,
+                )
+            }
             if (sublabel.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = sublabel,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Aurora.Ink.copy(alpha = 0.75f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Aurora.TextMuted,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -745,7 +773,7 @@ fun ScreenHeader(
             }
         }
         if (onAvatar != null) {
-            // Explicit 48dp target; avatar sits in a mint-ringed glass disc.
+            // Explicit 48dp target; avatar sits in a signal-ringed glass disc.
             IconButton(
                 onClick = onAvatar,
                 modifier = Modifier
@@ -757,7 +785,7 @@ fun ScreenHeader(
                 Icon(
                     imageVector = Icons.Filled.AccountCircle,
                     contentDescription = "Profile",
-                    tint = Aurora.TextPrimary,
+                    tint = Aurora.TextMuted,
                     modifier = Modifier.size(24.dp),
                 )
             }

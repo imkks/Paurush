@@ -198,10 +198,87 @@ class DownloadLogicTest {
 
     @Test
     fun `placeholder base url detection`() {
-        assertTrue(DownloadLogic.isPlaceholderBaseUrl("https://example.invalid/mens-health/v1/"))
+        assertTrue(DownloadLogic.isPlaceholderBaseUrl("https://placeholder.invalid/v1/"))
         assertTrue(DownloadLogic.isPlaceholderBaseUrl(""))
         assertTrue(DownloadLogic.isPlaceholderBaseUrl("   "))
+        assertTrue(DownloadLogic.isPlaceholderBaseUrl("http://paurush-media.evertraillabs.in/"))
+        assertTrue(DownloadLogic.isPlaceholderBaseUrl("not a url"))
+        assertFalse(DownloadLogic.isPlaceholderBaseUrl("https://paurush-media.evertraillabs.in/"))
         assertFalse(DownloadLogic.isPlaceholderBaseUrl("https://cdn.example.com/mens-health/v1/"))
+    }
+
+    @Test
+    fun `safe relative path rules`() {
+        assertTrue(DownloadLogic.isSafeRelativePath("podcasts/audio/ep1.mp3"))
+        assertTrue(DownloadLogic.isSafeRelativePath("fitness-videos/id3-s2-1.mp4"))
+        for (bad in listOf(
+            "", " ", "/absolute.mp3", "../escape.mp3", "a/../../b.mp3",
+            "a//b.mp3", "a/./b.mp3", "a\\b.mp3", "https://x/y.mp3",
+            "a.mp3?x=1", "a.mp3#frag", " a.mp3",
+        )) {
+            assertFalse("expected unsafe: $bad", DownloadLogic.isSafeRelativePath(bad))
+        }
+    }
+
+    @Test
+    fun `range resume decision`() {
+        val total = 1_456_004L
+        // Server ignored Range: restart, never append a full body.
+        assertEquals(
+            DownloadLogic.ResumeAction.RESTART,
+            DownloadLogic.resumeAction(500L, total, 200, null),
+        )
+        // 206 exactly at the partial size: append.
+        assertEquals(
+            DownloadLogic.ResumeAction.APPEND,
+            DownloadLogic.resumeAction(500L, total, 206, "bytes 500-1456003/$total"),
+        )
+        // 206 at the wrong offset or with a disagreeing total: fail.
+        assertEquals(
+            DownloadLogic.ResumeAction.FAIL,
+            DownloadLogic.resumeAction(500L, total, 206, "bytes 0-1456003/$total"),
+        )
+        assertEquals(
+            DownloadLogic.ResumeAction.FAIL,
+            DownloadLogic.resumeAction(500L, total, 206, "bytes 500-999/1000"),
+        )
+        assertEquals(
+            DownloadLogic.ResumeAction.FAIL,
+            DownloadLogic.resumeAction(500L, total, 206, null),
+        )
+        // 416 only completes when the partial is already the whole file.
+        assertEquals(
+            DownloadLogic.ResumeAction.COMPLETE,
+            DownloadLogic.resumeAction(total, total, 416, "bytes */$total"),
+        )
+        assertEquals(
+            DownloadLogic.ResumeAction.FAIL,
+            DownloadLogic.resumeAction(500L, total, 416, "bytes */$total"),
+        )
+        assertEquals(
+            DownloadLogic.ResumeAction.FAIL,
+            DownloadLogic.resumeAction(0L, total, 404, null),
+        )
+        assertEquals(500L to total, DownloadLogic.parseContentRange("bytes 500-999/$total"))
+        assertEquals(-1L to total, DownloadLogic.parseContentRange("bytes */$total"))
+        assertNull(DownloadLogic.parseContentRange("garbage"))
+        assertNull(DownloadLogic.parseContentRange(null))
+    }
+
+    @Test
+    fun `strict downloaded verification needs exact size and sha256`() {
+        val sha = DownloadLogic.sha256Hex("abc".toByteArray(Charsets.UTF_8))
+        assertTrue(DownloadLogic.verifyDownloaded(3L, 3L, sha, sha))
+        assertTrue(DownloadLogic.verifyDownloaded(3L, 3L, sha.uppercase(), sha))
+        assertFalse(DownloadLogic.verifyDownloaded(2L, 3L, sha, sha)) // truncated
+        assertFalse(DownloadLogic.verifyDownloaded(4L, 3L, sha, sha)) // oversized
+        assertFalse(DownloadLogic.verifyDownloaded(3L, 0L, sha, sha)) // unknown size
+        assertFalse(DownloadLogic.verifyDownloaded(3L, 3L, "", sha)) // no hash to prove
+        assertFalse(DownloadLogic.verifyDownloaded(3L, 3L, "abc123", sha))
+        assertFalse(DownloadLogic.verifyDownloaded(3L, 3L, sha, "0".repeat(64)))
+        assertTrue(DownloadLogic.isValidSha256(sha))
+        assertFalse(DownloadLogic.isValidSha256(""))
+        assertFalse(DownloadLogic.isValidSha256("z".repeat(64)))
     }
 
     // -- Formatting ----------------------------------------------------------

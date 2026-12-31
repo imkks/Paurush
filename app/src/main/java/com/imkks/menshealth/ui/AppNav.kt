@@ -4,15 +4,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +32,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -38,6 +52,7 @@ import androidx.navigation.compose.rememberNavController
 import com.imkks.menshealth.content.ArticleBodiesLoader
 import com.imkks.menshealth.content.ContentSeed
 import com.imkks.menshealth.content.ManifestSeed
+import com.imkks.menshealth.content.ManifestUpdateLogic
 import com.imkks.menshealth.data.AppRepository
 import com.imkks.menshealth.data.BackupCodec
 import com.imkks.menshealth.data.BackupData
@@ -50,6 +65,7 @@ import com.imkks.menshealth.domain.LibraryLogic
 import com.imkks.menshealth.domain.LibraryItemState
 import com.imkks.menshealth.domain.ProgressLogic
 import com.imkks.menshealth.downloads.ContentDownloader
+import com.imkks.menshealth.downloads.ManifestStore
 import com.imkks.menshealth.media.PodcastPlayerScreen
 import com.imkks.menshealth.widget.WidgetSnapshot
 import com.imkks.menshealth.domain.PelvicTestRecord
@@ -103,10 +119,10 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 
 // One meaning per icon, matching the label: home, training, reading, trend.
 private val tabs = listOf(
-    Tab("today", "Today", Icons.Filled.Home),
-    Tab("train", "Train", Icons.Filled.FitnessCenter),
-    Tab("library", "Library", Icons.Filled.MenuBook),
-    Tab("progress", "Progress", Icons.Filled.ShowChart),
+    Tab("today", "Today", Icons.Outlined.CalendarMonth),
+    Tab("train", "Train", Icons.Outlined.FitnessCenter),
+    Tab("library", "Library", Icons.Outlined.MenuBook),
+    Tab("progress", "Progress", Icons.Outlined.TrendingUp),
 )
 
 @Composable
@@ -128,7 +144,25 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
         .collectAsState(initial = emptyList())
     val content = remember { runCatching { ContentSeed.load(context) }.getOrNull() }
     val bodies = remember { runCatching { ArticleBodiesLoader.load(context) }.getOrNull() }
-    val manifest = remember { runCatching { ManifestSeed.load(context) }.getOrNull() }
+    // Manifest: bundled R2 manifest, upgraded in place by the cached /
+    // freshly fetched remote manifest.json (ManifestStore). First paint
+    // uses cache-or-bundled synchronously; the launch refresh below only
+    // swaps state when a newer validated manifest actually arrived, so
+    // streaming/downloads keep working offline throughout.
+    val bundledManifest = remember {
+        runCatching { ManifestSeed.load(context) }.getOrNull()
+    }
+    var manifest by remember {
+        mutableStateOf(
+            bundledManifest?.let { ManifestStore.loadBest(context, it) },
+        )
+    }
+    LaunchedEffect(bundledManifest) {
+        val bundled = bundledManifest ?: return@LaunchedEffect
+        val current = manifest ?: bundled
+        val result = ManifestStore.refreshIfStale(context, current, bundled)
+        if (result.changed) manifest = result.manifest
+    }
     val calculatorBundle = remember {
         runCatching {
             CalculatorSeed.parse(
@@ -144,9 +178,17 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
     }
     var tipReadTick by remember { mutableIntStateOf(0) }
     val wifiOnlyNow = androidx.compose.runtime.rememberUpdatedState(profile.wifiOnlyDownloads)
-    val downloader = remember(manifest) {
-        manifest?.let { m ->
-            ContentDownloader(context, repository, m) { wifiOnlyNow.value }
+    // One downloader for the composition's life; it reads the current
+    // manifest through the provider, so a remote-manifest refresh does
+    // not orphan in-flight download jobs.
+    val manifestNow = androidx.compose.runtime.rememberUpdatedState(manifest)
+    val downloader = remember(bundledManifest) {
+        bundledManifest?.let { bundled ->
+            ContentDownloader(
+                context,
+                repository,
+                manifestProvider = { manifestNow.value ?: bundled },
+            ) { wifiOnlyNow.value }
         }
     }
     // Level-up celebration (must-have #1-UI): (level, earned). Earned comes
@@ -298,41 +340,12 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
     }
 
     Scaffold(
-        containerColor = Aurora.Ink,
-        bottomBar = {
-            if (showTabs) {
-                NavigationBar(containerColor = Aurora.InkRaised) {
-                    tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = route == tab.route,
-                            onClick = { goTab(tab.route) },
-                            icon = {
-                                Icon(
-                                    tab.icon,
-                                    contentDescription = tab.label,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            },
-                            label = { Text(tab.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                // Accent once: selected icon. Label stays
-                                // a text role; indicator is teal at 20%.
-                                selectedIconColor = Aurora.Teal,
-                                selectedTextColor = Aurora.TextPrimary,
-                                unselectedIconColor = Aurora.TextMuted,
-                                unselectedTextColor = Aurora.TextMuted,
-                                indicatorColor = Aurora.Teal.copy(alpha = 0.2f),
-                            ),
-                        )
-                    }
-                }
-            }
-        },
+        containerColor = Aurora.Obsidian,
     ) { padding ->
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Aurora.Ink)
+                .background(Aurora.Obsidian)
                 .padding(padding),
         ) {
             NavHost(navController = nav, startDestination = "today") {
@@ -435,6 +448,10 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
                         tipRead = tipRead,
                         strengthScore = PlanEngine
                             .strengthScore(profile, sessions, tests).score,
+                        journeyDay = ProgressLogic.journeyDay(sessions, today)
+                            .coerceAtLeast(1),
+                        totalMinutes = ProgressLogic.totalTrainedMinutes(sessions),
+                        onOpenReminder = { nav.navigate("reminders") },
                     )
                 }
                 composable("train") {
@@ -457,6 +474,7 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
                             scope.launch { repository.addRestDay(today) }
                         },
                         loadRestSuggested = loadAssessment.restSuggested,
+                        onAvatar = { nav.navigate("settings") },
                     )
                 }
                 composable("library") {
@@ -784,10 +802,11 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
                     )
                 }
                 composable("downloads") {
-                    if (content != null && manifest != null) {
+                    val currentManifest = manifest
+                    if (content != null && currentManifest != null) {
                         DownloadsStorageScreen(
                             content = content,
-                            manifest = manifest,
+                            manifest = currentManifest,
                             downloads = downloads,
                             wifiOnly = profile.wifiOnlyDownloads,
                             onWifiOnlyChange = { wifi ->
@@ -798,13 +817,13 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
                                 }
                             },
                             onDownloadPack = { packId ->
-                                manifest.packs.firstOrNull { it.id == packId }
+                                currentManifest.packs.firstOrNull { it.id == packId }
                                     ?.let { downloader?.downloadPack(it) }
                             },
                             onPauseItem = { item, packId -> downloader?.pause(item, packId) },
                             onResumeItem = { item, packId -> downloader?.resume(item, packId) },
                             onCancelItem = { itemId ->
-                                val found = manifest.packs.firstNotNullOfOrNull { pack ->
+                                val found = currentManifest.packs.firstNotNullOfOrNull { pack ->
                                     pack.items.firstOrNull { it.id == itemId }
                                         ?.let { it to pack.id }
                                 }
@@ -822,9 +841,9 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
                     val podcast = content?.podcasts?.firstOrNull { it.id == id }
                     if (podcast != null && content != null) {
                         val nextId = LibraryLogic.nextInPath(
-                            LibraryLogic.listenPathForGoal(profile.goal, content.podcasts), id, libraryState,
+                            LibraryLogic.listenPathForGoal(profile.goal, content.visiblePodcasts), id, libraryState,
                         )
-                        val next = content.podcasts.firstOrNull { it.id == nextId }
+                        val next = content.visiblePodcasts.firstOrNull { it.id == nextId }
                         PodcastDetailScreen(
                             podcast = podcast,
                             state = libraryState[id],
@@ -859,17 +878,27 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
                     if (podcast != null && content != null) {
                         val record = downloads[id]
                         val nextId = LibraryLogic.nextInPath(
-                            LibraryLogic.listenPathForGoal(profile.goal, content.podcasts), id, libraryState,
+                            LibraryLogic.listenPathForGoal(profile.goal, content.visiblePodcasts), id, libraryState,
                         )
-                        val next = content.podcasts.firstOrNull { it.id == nextId }
+                        val next = content.visiblePodcasts.firstOrNull { it.id == nextId }
                         PodcastPlayerScreen(
                             podcast = podcast,
                             localFilePath = record
                                 ?.takeIf { it.state == DownloadState.DONE }
                                 ?.localPath?.takeIf { it.isNotBlank() },
+                            // Stream the exact file the manifest lists for
+                            // this episode (same path downloads verify),
+                            // falling back to the seed path only if the
+                            // manifest has no such item.
                             streamUrl = manifest
                                 ?.takeIf { !it.isPlaceholder }
-                                ?.let { it.baseUrl + podcast.audioPath },
+                                ?.let { m ->
+                                    ManifestUpdateLogic.itemUrl(m, id)
+                                        ?: ManifestUpdateLogic.resolveUrl(
+                                            m.baseUrl,
+                                            podcast.audioPath,
+                                        )
+                                },
                             manifestPlaceholder = manifest?.isPlaceholder ?: true,
                             startPositionSec = libraryState[id]?.positionSec ?: 0,
                             nextPodcast = next,
@@ -917,9 +946,9 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
                     val article = content?.articles?.firstOrNull { it.id == id }
                     if (article != null && content != null) {
                         val nextId = LibraryLogic.nextInPath(
-                            LibraryLogic.readPathForGoal(profile.goal, content.articles), id, libraryState,
+                            LibraryLogic.readPathForGoal(profile.goal, content.visibleArticles), id, libraryState,
                         )
-                        val next = content.articles.firstOrNull { it.id == nextId }
+                        val next = content.visibleArticles.firstOrNull { it.id == nextId }
                         ArticleReaderScreen(
                             article = article,
                             body = bodies?.article(id),
@@ -1000,7 +1029,7 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
                 }
                 composable("challenges") {
                     ChallengeListScreen(
-                        challenges = content?.challenges ?: emptyList(),
+                        challenges = content?.visibleChallenges ?: emptyList(),
                         states = challengeStates,
                         todayEpochDay = today,
                         onOpen = { id -> nav.navigate("challenge/$id") },
@@ -1166,6 +1195,63 @@ fun AppNav(repository: AppRepository, initialAction: String? = null) {
                         },
                         onBack = { nav.popBackStack() },
                     )
+                }
+            }
+
+            if (showTabs) {
+                // Floating pill nav (Stitch): margin 20, bottom 16,
+                // #201F21 at 80%, selected = solid crimson pill.
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(start = 20.dp, end = 20.dp, bottom = 16.dp)
+                        .fillMaxWidth()
+                        .shadow(
+                            elevation = 16.dp,
+                            shape = RoundedCornerShape(999.dp),
+                            clip = false,
+                        )
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Aurora.NavSurface.copy(alpha = 0.80f))
+                        .border(1.dp, Aurora.HairlineStrong, RoundedCornerShape(999.dp))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    tabs.forEach { tab ->
+                        val isSelected = route == tab.route
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    if (isSelected) Aurora.Crimson
+                                    else androidx.compose.ui.graphics.Color.Transparent,
+                                )
+                                .semantics {
+                                    role = Role.Tab
+                                    selected = isSelected
+                                    contentDescription = tab.label
+                                }
+                                .clickable { goTab(tab.route) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                tab.icon,
+                                contentDescription = null,
+                                tint = if (isSelected) Aurora.OnAccent else Aurora.TextMuted,
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Text(
+                                tab.label,
+                                style = androidx.compose.material3.MaterialTheme
+                                    .typography.labelMedium,
+                                color = if (isSelected) Aurora.OnAccent else Aurora.TextMuted,
+                            )
+                        }
+                    }
                 }
             }
 

@@ -48,6 +48,12 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +72,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -79,6 +90,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.imkks.menshealth.content.ArticleBody
 import com.imkks.menshealth.content.ArticleItem
+import com.imkks.menshealth.content.BundledMedia
 import com.imkks.menshealth.content.ContentData
 import com.imkks.menshealth.content.GuideBody
 import com.imkks.menshealth.content.PodcastItem
@@ -92,6 +104,9 @@ import com.imkks.menshealth.ui.components.AuroraCanvas
 import com.imkks.menshealth.ui.components.AuroraProgressBar
 import com.imkks.menshealth.ui.components.GlassCard
 import com.imkks.menshealth.ui.components.GlassChip
+import com.imkks.menshealth.ui.components.GlassIconButton
+import com.imkks.menshealth.ui.components.HeroCard
+import com.imkks.menshealth.ui.components.TagPill
 import com.imkks.menshealth.ui.components.PrimaryCta
 import com.imkks.menshealth.ui.components.ScreenHeader
 import com.imkks.menshealth.ui.components.rememberBundledCover
@@ -144,18 +159,28 @@ fun LibraryHomeScreen(
     onOpenDownloads: () -> Unit,
     onAvatar: () -> Unit,
     onToggleSaved: (LibraryItemState) -> Unit,
-    /** Self-assessment calculators entry; hidden when null. */
-    onOpenCalculators: (() -> Unit)? = null,
+    /**
+     * Retained for call-site compatibility; calculators live on Progress
+     * now, so Library no longer renders an entry card for them.
+     */
+    @Suppress("UNUSED_PARAMETER") onOpenCalculators: (() -> Unit)? = null,
 ) {
     var segment by remember { mutableStateOf(LibrarySegment.LISTEN) }
+    var searchOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
     var category by remember { mutableStateOf<String?>(null) }
 
-    val listenPath = remember(content, goal) { LibraryLogic.listenPathForGoal(goal, content.podcasts) }
-    val readPath = remember(content, goal) { LibraryLogic.readPathForGoal(goal, content.articles) }
+    // Stage filter: lists/search/counts show visible stages only;
+    // Saved below keeps the full catalogue so saved items stay readable.
+    val podcasts = content.visiblePodcasts
+    val articles = content.visibleArticles
+    val guides = content.visibleGuides
+    val listenPath = remember(content, goal) { LibraryLogic.listenPathForGoal(goal, podcasts) }
+    val readPath = remember(content, goal) { LibraryLogic.readPathForGoal(goal, articles) }
     val categories = when (segment) {
-        LibrarySegment.LISTEN -> LibraryLogic.categories(content.podcasts.map { it.category })
-        LibrarySegment.READ -> LibraryLogic.categories(content.articles.map { it.category })
+        LibrarySegment.LISTEN -> LibraryLogic.categories(podcasts.map { it.category })
+        LibrarySegment.READ -> LibraryLogic.categories(articles.map { it.category })
         else -> emptyList()
     }
 
@@ -199,14 +224,14 @@ fun LibraryHomeScreen(
             coverPath = a.coverPath,
             meta = listOfNotNull(
                 typeLabel,
-                if (isGuide) "Short guide" else a.category,
-                "${a.readMinutes} min read",
+                if (isGuide) "Guide" else a.category,
+                "${a.readMinutes} min",
                 if (LibraryLogic.isComplete(state)) "Read" else null,
             ).joinToString(" · "),
             saved = state?.saved == true,
             progress = state?.progress ?: 0f,
             progressLabel = if (LibraryLogic.isInProgress(state)) {
-                "${((state?.progress ?: 0f) * 100).roundToInt()}% read"
+                "${((state?.progress ?: 0f) * 100).roundToInt()}%"
             } else {
                 null
             },
@@ -219,12 +244,12 @@ fun LibraryHomeScreen(
 
     val rows: List<LibraryRowUi> = when (segment) {
         LibrarySegment.LISTEN ->
-            LibraryLogic.filterPodcasts(content.podcasts, query, category).map { podcastRow(it) }
+            LibraryLogic.filterPodcasts(podcasts, query, category).map { podcastRow(it) }
         LibrarySegment.READ ->
-            LibraryLogic.filterArticles(content.articles, query, category)
+            LibraryLogic.filterArticles(articles, query, category)
                 .map { articleRow(it, LibraryLogic.TYPE_ARTICLE) }
         LibrarySegment.GUIDES ->
-            LibraryLogic.filterArticles(content.guides, query, null)
+            LibraryLogic.filterArticles(guides, query, null)
                 .map { articleRow(it, LibraryLogic.TYPE_GUIDE) }
         LibrarySegment.SAVED -> {
             val savedPodcasts = LibraryLogic.savedItems(
@@ -248,73 +273,89 @@ fun LibraryHomeScreen(
     AuroraCanvas {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 112.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
-                ScreenHeader(
-                    title = "Library",
-                    subtitle = "Learn on your walk, read after training",
-                    onAvatar = onAvatar,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        ScreenHeader(title = "Library", onAvatar = onAvatar)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    GlassIconButton(
+                        icon = if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
+                        contentDescription = if (searchOpen) "Close search" else "Search",
+                        tint = if (searchOpen) Aurora.Signal else Aurora.TextMuted,
+                        onClick = {
+                            searchOpen = !searchOpen
+                            if (!searchOpen) query = ""
+                        },
+                    )
+                }
             }
             item {
                 SegmentedControl(
                     segment = segment,
                     counts = mapOf(
-                        LibrarySegment.LISTEN to content.podcasts.size,
-                        LibrarySegment.READ to content.articles.size,
-                        LibrarySegment.GUIDES to content.guides.size,
+                        LibrarySegment.LISTEN to podcasts.size,
+                        LibrarySegment.READ to articles.size,
+                        LibrarySegment.GUIDES to guides.size,
                         LibrarySegment.SAVED to savedCount,
                     ),
                     onSelect = { segment = it; category = null },
                 )
             }
-            item {
-                // Dark glass search (Batch 3 correction: never solid white).
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
-                        Text(
-                            when (segment) {
-                                LibrarySegment.LISTEN -> "Search episodes"
-                                LibrarySegment.READ -> "Search articles"
-                                LibrarySegment.GUIDES -> "Search guides"
-                                LibrarySegment.SAVED -> "Search saved"
-                            },
-                            color = Aurora.TextMuted,
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(Icons.Filled.Search, contentDescription = null, tint = Aurora.TextMuted)
-                    },
-                    trailingIcon = if (query.isNotEmpty()) {
-                        {
-                            IconButton(onClick = { query = "" }) {
-                                Icon(
-                                    Icons.Filled.Close,
-                                    contentDescription = "Clear search",
-                                    tint = Aurora.TextMuted,
-                                )
+            if (searchOpen) {
+                item {
+                    // Dark glass search (Batch 3 correction: never solid white).
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = {
+                            Text(
+                                when (segment) {
+                                    LibrarySegment.LISTEN -> "Search episodes"
+                                    LibrarySegment.READ -> "Search articles"
+                                    LibrarySegment.GUIDES -> "Search guides"
+                                    LibrarySegment.SAVED -> "Search saved"
+                                },
+                                color = Aurora.TextMuted,
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(Icons.Filled.Search, contentDescription = null, tint = Aurora.TextMuted)
+                        },
+                        trailingIcon = if (query.isNotEmpty()) {
+                            {
+                                IconButton(onClick = { query = "" }) {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = "Clear search",
+                                        tint = Aurora.TextMuted,
+                                    )
+                                }
                             }
-                        }
-                    } else {
-                        null
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(AuroraRadius.Md),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Aurora.TextPrimary,
-                        unfocusedTextColor = Aurora.TextPrimary,
-                        focusedBorderColor = Aurora.Teal,
-                        unfocusedBorderColor = Aurora.GlassBorder,
-                        focusedContainerColor = Aurora.GlassFill,
-                        unfocusedContainerColor = Aurora.GlassFill,
-                        cursorColor = Aurora.Mint,
-                    ),
-                )
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(
+                            onSearch = { focusManager.clearFocus() },
+                        ),
+                        shape = RoundedCornerShape(AuroraRadius.Md),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Aurora.TextPrimary,
+                            unfocusedTextColor = Aurora.TextPrimary,
+                            focusedBorderColor = Aurora.Signal,
+                            unfocusedBorderColor = Aurora.GlassBorder,
+                            focusedContainerColor = Aurora.GlassFill,
+                            unfocusedContainerColor = Aurora.GlassFill,
+                            cursorColor = Aurora.Signal,
+                        ),
+                    )
+                }
             }
             if (categories.isNotEmpty()) {
                 item {
@@ -330,140 +371,95 @@ fun LibraryHomeScreen(
                     }
                 }
             }
-            if (!searching) {
+            if (!searching && segment == LibrarySegment.LISTEN) {
                 item {
-                    when (segment) {
-                        LibrarySegment.LISTEN -> CurriculumCard(
-                            path = listenPath,
-                            progress = LibraryLogic.pathProgress(listenPath, libraryState),
-                            verb = "listened",
-                            footer = "Listen on your walk",
-                            nextTitle = LibraryLogic.nextInPath(listenPath, null, libraryState)
-                                ?.let { id -> content.podcasts.firstOrNull { it.id == id }?.title },
-                            onClick = LibraryLogic.nextInPath(listenPath, null, libraryState)
-                                ?.let { id -> { onPodcast(id) } },
+                    val template by rememberBundledCover(BundledMedia.PODCAST_TEMPLATE)
+                    template?.let { bitmap ->
+                        Image(
+                            bitmap = bitmap,
+                            contentDescription = "Paurush podcast",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().height(132.dp)
+                                .clip(RoundedCornerShape(AuroraRadius.Md)),
                         )
-                        LibrarySegment.READ -> CurriculumCard(
-                            path = readPath,
-                            progress = LibraryLogic.pathProgress(readPath, libraryState),
-                            verb = "read",
-                            footer = "One article after training",
-                            nextTitle = LibraryLogic.nextInPath(readPath, null, libraryState)
-                                ?.let { id -> content.articles.firstOrNull { it.id == id }?.title },
-                            onClick = LibraryLogic.nextInPath(readPath, null, libraryState)
-                                ?.let { id -> { onArticle(id) } },
-                        )
-                        LibrarySegment.GUIDES -> GlassCard(Modifier.fillMaxWidth()) {
-                            Eyebrow("Short guides")
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                "${content.guides.size} quick reads",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = Aurora.TextPrimary,
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                "Partner, intimacy and performance-anxiety basics — " +
-                                    "each one a couple of minutes, bundled for offline reading.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Aurora.TextMuted,
-                            )
-                        }
-                        LibrarySegment.SAVED -> if (savedCount > 0) {
-                            GlassCard(Modifier.fillMaxWidth()) {
-                                Eyebrow("Saved")
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    "$savedCount saved ${if (savedCount == 1) "item" else "items"}",
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = Aurora.TextPrimary,
-                                )
-                                Spacer(Modifier.height(12.dp))
-                                GlassChip("Downloads & storage") { onOpenDownloads() }
-                            }
-                        } else {
-                            // Empty state below carries the message; just
-                            // keep the downloads entry reachable.
-                            Row {
-                                GlassChip("Downloads & storage") { onOpenDownloads() }
-                            }
-                        }
                     }
                 }
-                if (segment == LibrarySegment.LISTEN) {
-                    item {
-                        Row {
+            }
+            if (!searching) {
+                // Curriculum hero; resume folds into it as the Continue
+                // state instead of a second card saying the same thing.
+                item {
+                    when (segment) {
+                        LibrarySegment.LISTEN -> {
+                            val resume = LibraryLogic.resumePodcast(
+                                podcasts, libraryState,
+                            )
+                            val next = LibraryLogic.nextInPath(
+                                listenPath, null, libraryState,
+                            )?.let { id -> podcasts.firstOrNull { it.id == id } }
+                            val focus = resume ?: next
+                            CurriculumCard(
+                                path = listenPath,
+                                progress = LibraryLogic.pathProgress(
+                                    listenPath, libraryState,
+                                ),
+                                verb = "listened",
+                                coverTitle = focus?.title,
+                                coverCategory = focus?.category ?: "Podcast",
+                                coverPath = focus?.coverPath,
+                                continueTitle = resume?.title,
+                                continueProgress = resume?.let {
+                                    libraryState[it.id]?.progress ?: 0f
+                                },
+                                nextTitle = next?.title,
+                                onClick = focus?.let { item -> { onPodcast(item.id) } },
+                            )
+                        }
+                        LibrarySegment.READ -> {
+                            val resume = LibraryLogic.resumeArticle(
+                                articles, libraryState,
+                            )
+                            val next = LibraryLogic.nextInPath(
+                                readPath, null, libraryState,
+                            )?.let { id -> articles.firstOrNull { it.id == id } }
+                            val focus = resume ?: next
+                            CurriculumCard(
+                                path = readPath,
+                                progress = LibraryLogic.pathProgress(
+                                    readPath, libraryState,
+                                ),
+                                verb = "read",
+                                coverTitle = focus?.title,
+                                coverCategory = focus?.category ?: "Article",
+                                coverPath = focus?.coverPath,
+                                continueTitle = resume?.title,
+                                continueProgress = resume?.let {
+                                    libraryState[it.id]?.progress ?: 0f
+                                },
+                                nextTitle = next?.title,
+                                onClick = focus?.let { item -> { onArticle(item.id) } },
+                            )
+                        }
+                        // Guides/Saved need no intro card: the segment
+                        // count and the rows say it. Downloads keeps one
+                        // quiet chip here (and its Settings row).
+                        LibrarySegment.GUIDES -> Unit
+                        LibrarySegment.SAVED -> Row {
                             GlassChip("Downloads & storage") { onOpenDownloads() }
                         }
                     }
                 }
-                // Resume card: the open loop, exactly where they left off.
-                val resumePodcast = if (segment == LibrarySegment.LISTEN) {
-                    LibraryLogic.resumePodcast(content.podcasts, libraryState)
-                } else {
-                    null
-                }
-                val resumeArticle = if (segment == LibrarySegment.READ) {
-                    LibraryLogic.resumeArticle(content.articles, libraryState)
-                } else {
-                    null
-                }
-                if (resumePodcast != null) {
-                    item {
-                        ResumeCard(
-                            title = resumePodcast.title,
-                            meta = "Episode · ${formatClock(resumePodcast.durationSec)}",
-                            progress = libraryState[resumePodcast.id]?.progress ?: 0f,
-                        ) { onPodcast(resumePodcast.id) }
-                    }
-                }
-                if (resumeArticle != null) {
-                    item {
-                        ResumeCard(
-                            title = resumeArticle.title,
-                            meta = "Article · ${resumeArticle.readMinutes} min read",
-                            progress = libraryState[resumeArticle.id]?.progress ?: 0f,
-                        ) { onArticle(resumeArticle.id) }
-                    }
-                }
             }
-            if (onOpenCalculators != null) {
+            val downloadedCount = downloads.values.count {
+                it.state == DownloadState.DONE
+            }
+            if (downloadedCount > 0) {
                 item {
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = onOpenCalculators,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Filled.MonitorHeart,
-                                contentDescription = null,
-                                tint = Aurora.TextMuted,
-                                modifier = Modifier.size(24.dp),
-                            )
-                            Spacer(Modifier.width(16.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    "Monthly check-in",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = Aurora.TextPrimary,
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    "Nine on-device checks — erectile function, " +
-                                        "symptoms, hold time and more. Results " +
-                                        "stay on this phone.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Aurora.TextMuted,
-                                )
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = Aurora.TextMuted,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
+                    Row {
+                        TagPill(
+                            text = "$downloadedCount downloaded · works offline",
+                            icon = Icons.Filled.Check,
+                        )
                     }
                 }
             }
@@ -482,11 +478,10 @@ fun LibraryHomeScreen(
                         },
                         body = when {
                             segment == LibrarySegment.SAVED && savedCount == 0 ->
-                                "Tap the bookmark on any episode, article or guide and it " +
-                                    "will wait for you here."
-                            searching -> "Nothing matches “${query.trim()}”" +
-                                (category?.let { " in $it" } ?: "") + ". Try a shorter search."
-                            else -> "Content will appear here once the library is loaded."
+                                "Bookmark anything. It lands here."
+                            searching -> "No match for “${query.trim()}”" +
+                                (category?.let { " in $it" } ?: "") + "."
+                            else -> "Not loaded yet."
                         },
                         actionLabel = if (searching) "Clear search" else null,
                         onAction = if (searching) {
@@ -546,7 +541,7 @@ fun PodcastDetailScreen(
             }
             item {
                 Column {
-                    Eyebrow(podcast.category)
+                    RitualEyebrow(podcast.category)
                     Spacer(Modifier.height(8.dp))
                     Text(
                         podcast.title,
@@ -584,47 +579,34 @@ fun PodcastDetailScreen(
                         inProgress -> "Resume at ${formatClock(resumeSec)}"
                         else -> "Play episode"
                     },
+                    icon = Icons.Filled.PlayArrow,
                     onClick = onPlay,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionChip(
+                    // Downloaded = quiet meta pill, not a dead button.
+                    GlassChip(
                         text = downloadLabel(download, podcast.sizeMb),
                         icon = if (downloaded) Icons.Filled.Check else null,
-                        selected = downloaded,
-                        onClick = if (downloaded) ({}) else onDownload,
+                        selected = false,
+                        onClick = if (downloaded) null else onDownload,
                     )
                 }
             }
             if (manifestPlaceholder && !downloaded) {
                 item {
-                    GlassCard(Modifier.fillMaxWidth()) {
-                        Row(verticalAlignment = Alignment.Top) {
-                            Icon(
-                                Icons.Filled.Info,
-                                contentDescription = null,
-                                tint = Aurora.TextMuted,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                "Streaming and downloads aren't available yet — the " +
-                                    "library server isn't configured. This episode will " +
-                                    "play and download here once it is. Nothing is locked " +
-                                    "or paywalled; the catalogue and your place in it are " +
-                                    "already saved on this device.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Aurora.TextMuted,
-                            )
-                        }
-                    }
+                    Text(
+                        "Not downloaded. No connection.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Aurora.TextMuted,
+                    )
                 }
             } else if (downloaded) {
                 item {
                     Text(
-                        "Downloaded — plays offline, no connection needed",
+                        "Downloaded · offline",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Aurora.TextMuted,
                     )
@@ -633,7 +615,7 @@ fun PodcastDetailScreen(
             if (nextPodcast != null) {
                 item {
                     GlassCard(Modifier.fillMaxWidth(), onClick = onNext) {
-                        Eyebrow("Up next")
+                        RitualEyebrow("Up next")
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -707,7 +689,7 @@ fun ArticleReaderScreen(
                 }
                 item {
                     Column {
-                        Eyebrow(article.category)
+                        RitualEyebrow(article.category)
                         Spacer(Modifier.height(8.dp))
                         Text(
                             article.title,
@@ -717,7 +699,7 @@ fun ArticleReaderScreen(
                         Spacer(Modifier.height(8.dp))
                         Text(
                             listOfNotNull(
-                                "${article.readMinutes} min read",
+                                "${article.readMinutes} min",
                                 if (state?.saved == true) "Saved" else null,
                                 if (LibraryLogic.isComplete(state)) "Read" else null,
                             ).joinToString(" · "),
@@ -729,16 +711,15 @@ fun ArticleReaderScreen(
                 if (body == null) {
                     item {
                         EmptyState(
-                            title = "Text not bundled yet",
-                            body = "This article's text isn't included in this build. " +
-                                "Your saved state and place in the path are kept.",
+                            title = "Not in this build",
+                            body = "Try another article.",
                         )
                     }
                 } else {
                     if (body.summary.isNotBlank()) {
                         item {
                             GlassCard(Modifier.fillMaxWidth(), strong = true) {
-                                Eyebrow("Key takeaway")
+                                RitualEyebrow("Key takeaway")
                                 Spacer(Modifier.height(8.dp))
                                 Text(
                                     body.summary,
@@ -859,7 +840,7 @@ fun ArticleReaderScreen(
                 if (nextArticle != null) {
                     item {
                         GlassCard(Modifier.fillMaxWidth(), onClick = onNext) {
-                            Eyebrow("Next in your path")
+                            RitualEyebrow("Next in your path")
                             Spacer(Modifier.height(8.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -872,7 +853,7 @@ fun ArticleReaderScreen(
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Text(
-                                        "${nextArticle.readMinutes} min read · ${nextArticle.category}",
+                                        "${nextArticle.readMinutes} min · ${nextArticle.category}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Aurora.TextMuted,
                                     )
@@ -880,7 +861,7 @@ fun ArticleReaderScreen(
                                 Icon(
                                     Icons.Filled.KeyboardArrowRight,
                                     contentDescription = "Open next article: ${nextArticle.title}",
-                                    tint = Aurora.Mint,
+                                    tint = Aurora.Signal,
                                 )
                             }
                         }
@@ -931,7 +912,7 @@ fun GuideReaderScreen(
                     item {
                         CoverTile(
                             title = guide.title,
-                            category = "Short guide",
+                            category = "Guide",
                             large = true,
                             coverPath = guide.coverPath,
                         )
@@ -939,7 +920,7 @@ fun GuideReaderScreen(
                 }
                 item {
                     Column {
-                        Eyebrow("Short guide")
+                        RitualEyebrow("Guide")
                         Spacer(Modifier.height(8.dp))
                         Text(
                             guide.title,
@@ -949,7 +930,7 @@ fun GuideReaderScreen(
                         Spacer(Modifier.height(8.dp))
                         Text(
                             listOfNotNull(
-                                "${guide.readMinutes} min read",
+                                "${guide.readMinutes} min",
                                 if (state?.saved == true) "Saved" else null,
                                 if (LibraryLogic.isComplete(state)) "Read" else null,
                             ).joinToString(" · "),
@@ -961,9 +942,8 @@ fun GuideReaderScreen(
                 if (body == null || paragraphs.isEmpty()) {
                     item {
                         EmptyState(
-                            title = "Text not bundled yet",
-                            body = "This guide's text isn't included in this build. " +
-                                "Your saved state is kept.",
+                            title = "Not in this build",
+                            body = "Try another guide.",
                         )
                     }
                 } else {
@@ -1062,7 +1042,7 @@ private fun ReadingProgressBar(fraction: Float) {
             Modifier
                 .fillMaxWidth(animated)
                 .height(4.dp)
-                .background(Brush.horizontalGradient(listOf(Aurora.Teal, Aurora.Mint))),
+                .background(Brush.horizontalGradient(listOf(Aurora.Crimson, Aurora.Signal))),
         )
     }
 }
@@ -1071,171 +1051,145 @@ private fun ReadingProgressBar(fraction: Float) {
 // Shared pieces
 // ---------------------------------------------------------------------------
 
-/** Sentence-case quiet label — one label style across the lane. */
-@Composable
-private fun Eyebrow(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = Aurora.TextMuted,
-    )
-}
-
 @Composable
 private fun SegmentedControl(
     segment: LibrarySegment,
     counts: Map<LibrarySegment, Int>,
     onSelect: (LibrarySegment) -> Unit,
 ) {
-    val shape = RoundedCornerShape(50)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Aurora.GlassFill)
-            .border(1.dp, Aurora.GlassBorder, shape)
-            .padding(4.dp),
-    ) {
-        LibrarySegment.entries.forEach { entry ->
-            val isSelected = entry == segment
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clip(shape)
-                    .background(if (isSelected) Aurora.Teal else Color.Transparent)
-                    .clickable { onSelect(entry) }
-                    .semantics {
-                        selected = isSelected
-                        contentDescription = "${entry.label} tab, ${counts[entry] ?: 0} items"
-                    }
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    entry.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isSelected) Aurora.Ink else Aurora.TextMuted,
-                    maxLines = 1,
-                )
-            }
+    // Separate filter chips (Stitch), not a trough.
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(LibrarySegment.entries.filter { (counts[it] ?: 0) > 0 || it == LibrarySegment.SAVED }, key = { it.name }) { entry ->
+            GlassChip(
+                text = entry.label,
+                selected = entry == segment,
+                modifier = Modifier.semantics {
+                    contentDescription =
+                        "${entry.label} tab, ${counts[entry] ?: 0} items"
+                },
+            ) { onSelect(entry) }
         }
     }
 }
 
+/**
+ * Library hero: big cover of the item you continue/next, path dots,
+ * one line. Resume is a state of this card, not a separate card.
+ */
 @Composable
 private fun CurriculumCard(
     path: CurriculumPath,
     progress: PathProgress,
     verb: String,
-    footer: String,
+    coverTitle: String?,
+    coverCategory: String,
+    coverPath: String?,
+    continueTitle: String?,
+    continueProgress: Float?,
     nextTitle: String?,
     onClick: (() -> Unit)?,
 ) {
-    GlassCard(Modifier.fillMaxWidth(), strong = true, onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow("Your path · ordered for your goal")
-            Spacer(Modifier.weight(1f))
-            Text(
-                "${progress.done} of ${progress.total} $verb",
-                style = MaterialTheme.typography.labelMedium,
-                color = Aurora.TextMuted,
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            path.title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = Aurora.TextPrimary,
-        )
-        Spacer(Modifier.height(12.dp))
-        // Path steps: one dot per item, filled as you finish them.
-        if (progress.total in 1..16) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(progress.total) { step ->
-                    Box(
-                        Modifier
-                            .size(if (step == progress.done) 12.dp else 8.dp)
-                            .clip(CircleShape)
-                            .background(
-                                when {
-                                    step < progress.done -> Aurora.Mint
-                                    step == progress.done -> Aurora.Teal
-                                    else -> Aurora.GlassBorder
-                                },
+    val featuredTitle = continueTitle ?: nextTitle ?: coverTitle ?: path.title
+    HeroCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+        if (verb == "listened") {
+            // Waveform panel bound to the real featured episode (bar
+            // heights derive from its title — decoration, not audio data).
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(104.dp)
+                    .clip(RoundedCornerShape(AuroraRadius.Md))
+                    .background(Aurora.Obsidian.copy(alpha = 0.55f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+                    val bars = 28
+                    val slot = size.width / bars
+                    val seed = featuredTitle.hashCode()
+                    repeat(bars) { i ->
+                        val wave = kotlin.math.abs(
+                            kotlin.math.sin((i + (seed % 7)) * 0.55f),
+                        )
+                        val h = size.height * (0.22f + 0.62f * wave)
+                        drawRoundRect(
+                            brush = Brush.verticalGradient(
+                                listOf(Aurora.Ember, Aurora.Crimson),
                             ),
-                    )
+                            topLeft = Offset(
+                                slot * i + slot * 0.28f,
+                                (size.height - h) / 2f,
+                            ),
+                            size = Size(slot * 0.44f, h),
+                            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                        )
+                    }
                 }
             }
+            Spacer(Modifier.height(20.dp))
         } else {
-            ProgressBar(
-                fraction = progress.fraction,
-                contentDescription =
-                    "${progress.done} of ${progress.total} $verb in ${path.title}",
+            CoverTile(
+                title = coverTitle ?: path.title,
+                category = coverCategory,
+                large = true,
+                coverPath = coverPath,
             )
+            Spacer(Modifier.height(20.dp))
         }
-        Spacer(Modifier.height(12.dp))
         Text(
-            when {
-                progress.isComplete -> "Path complete — revisit any time"
-                nextTitle != null -> "Next: $nextTitle"
-                else -> footer
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = Aurora.TextPrimary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            text = "FEATURED",
+            style = MaterialTheme.typography.labelMedium,
+            color = Aurora.TextMuted,
+            letterSpacing = 1.6.sp,
         )
-        if (nextTitle != null && !progress.isComplete) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                footer,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Aurora.TextMuted,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ResumeCard(
-    title: String,
-    meta: String,
-    progress: Float,
-    onClick: () -> Unit,
-) {
-    GlassCard(Modifier.fillMaxWidth(), onClick = onClick) {
+        Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GradientArtTile(
-                icon = Icons.Filled.PlayArrow,
-                seed = title.hashCode(),
-                modifier = Modifier.size(48.dp),
-                iconSize = 24.dp,
-            )
-            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Eyebrow("Continue where you left off")
-                Spacer(Modifier.height(8.dp))
                 Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge,
+                    featuredTitle,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = Aurora.TextPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "$meta · ${(progress * 100).roundToInt()}% done",
-                    style = MaterialTheme.typography.bodySmall,
+                    when {
+                        progress.isComplete -> "Path complete"
+                        continueTitle != null -> "Continue · " +
+                            "${progress.done}/${progress.total} $verb"
+                        else -> "${path.title} · ${progress.done}/${progress.total} $verb"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
                     color = Aurora.TextMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(Aurora.Crimson),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    tint = Aurora.OnAccent,
+                    modifier = Modifier.size(28.dp),
                 )
             }
         }
-        Spacer(Modifier.height(12.dp))
-        ProgressBar(
-            fraction = progress,
-            contentDescription = "${(progress * 100).roundToInt()} percent done, resume $title",
-        )
+        if (continueProgress != null && !progress.isComplete) {
+            Spacer(Modifier.height(16.dp))
+            ProgressBar(
+                fraction = continueProgress,
+                contentDescription =
+                    "${(continueProgress * 100).roundToInt()} percent done, " +
+                        "continue ${continueTitle.orEmpty()}",
+            )
+        }
     }
 }
 
@@ -1244,8 +1198,8 @@ private fun LibraryRow(row: LibraryRowUi) {
     GlassCard(
         Modifier.fillMaxWidth(),
         onClick = row.onClick,
-        contentPadding = 16.dp,
-        cornerRadius = AuroraRadius.Lg,
+        contentPadding = 12.dp,
+        cornerRadius = AuroraRadius.Md,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CoverTile(row.title, row.category, large = false, coverPath = row.coverPath)
@@ -1253,7 +1207,7 @@ private fun LibraryRow(row: LibraryRowUi) {
             Column(Modifier.weight(1f)) {
                 Text(
                     row.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     color = Aurora.TextPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -1279,24 +1233,30 @@ private fun LibraryRow(row: LibraryRowUi) {
                         Text(
                             row.progressLabel,
                             style = MaterialTheme.typography.labelMedium,
-                            color = Aurora.Mint,
+                            color = Aurora.Signal,
                         )
                     }
                 }
             }
             if (row.sizeMb != null || row.download != null) {
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(4.dp))
                 DownloadBadge(row.download, row.sizeMb)
             }
+            Icon(
+                imageVector = Icons.Filled.PlayArrow,
+                contentDescription = null,
+                tint = Aurora.TextMuted,
+                modifier = Modifier.size(20.dp),
+            )
             IconButton(onClick = row.onToggleSaved) {
                 Icon(
-                    Icons.Filled.Bookmark,
+                    if (row.saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                     contentDescription = if (row.saved) {
                         "Remove ${row.title} from saved"
                     } else {
                         "Save ${row.title}"
                     },
-                    tint = if (row.saved) Aurora.Mint else Aurora.TextMuted,
+                    tint = if (row.saved) Aurora.Signal else Aurora.TextMuted,
                 )
             }
         }
@@ -1313,10 +1273,10 @@ private fun DownloadBadge(download: DownloadRecord?, sizeMb: Double?) {
                 Icon(
                     Icons.Filled.Check,
                     contentDescription = "Downloaded",
-                    tint = Aurora.Mint,
+                    tint = Aurora.Signal,
                     modifier = Modifier.size(20.dp),
                 )
-                Text("Saved", style = MaterialTheme.typography.labelMedium, color = Aurora.Mint)
+                Text("Saved", style = MaterialTheme.typography.labelMedium, color = Aurora.Signal)
             }
             DownloadState.DOWNLOADING, DownloadState.PAUSED -> {
                 val percent = if (download.totalBytes > 0) {
@@ -1327,7 +1287,7 @@ private fun DownloadBadge(download: DownloadRecord?, sizeMb: Double?) {
                 Text(
                     "$percent%",
                     style = MaterialTheme.typography.labelLarge,
-                    color = Aurora.Mint,
+                    color = Aurora.Signal,
                     modifier = Modifier.semantics {
                         contentDescription =
                             if (download.state == DownloadState.PAUSED) {
@@ -1386,69 +1346,22 @@ private fun DetailTopBar(
     onToggleSaved: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        GlassIconButton(Icons.Filled.ArrowBack, "Back", Aurora.TextPrimary, onBack)
+        GlassIconButton(
+            icon = Icons.Filled.ArrowBack,
+            contentDescription = "Back",
+            onClick = onBack,
+            tint = Aurora.TextPrimary,
+        )
         Spacer(Modifier.weight(1f))
         GlassIconButton(
-            Icons.Filled.Bookmark,
-            if (saved) "Remove $saveTitle from saved" else "Save $saveTitle",
-            if (saved) Aurora.Mint else Aurora.TextMuted,
-            onToggleSaved,
-        )
-    }
-}
-
-@Composable
-private fun GlassIconButton(
-    icon: ImageVector,
-    contentDescription: String,
-    tint: Color,
-    onClick: () -> Unit,
-) {
-    Box(
-        Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(Aurora.GlassFill)
-            .border(1.dp, Aurora.GlassBorder, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        IconButton(onClick = onClick) {
-            Icon(icon, contentDescription = contentDescription, tint = tint)
-        }
-    }
-}
-
-@Composable
-private fun ActionChip(
-    text: String,
-    icon: ImageVector?,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(50)
-    Row(
-        modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(shape)
-            .background(if (selected) Aurora.Teal else Aurora.GlassFill)
-            .border(1.dp, if (selected) Aurora.Mint else Aurora.GlassBorder, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = if (selected) Aurora.Ink else Aurora.Mint,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(
-            text,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) Aurora.Ink else Aurora.TextPrimary,
+            icon = Icons.Filled.Bookmark,
+            contentDescription = if (saved) {
+                "Remove $saveTitle from saved"
+            } else {
+                "Save $saveTitle"
+            },
+            onClick = onToggleSaved,
+            tint = if (saved) Aurora.Signal else Aurora.TextMuted,
         )
     }
 }
@@ -1507,16 +1420,16 @@ private fun CoverTile(
     val cover by rememberBundledCover(coverPath)
     // Deep palettes only — rows stay quiet, the hero carries the colour.
     val palettes = listOf(
-        Aurora.Teal to Aurora.Deep,
-        Aurora.Deep to Aurora.Teal,
-        Aurora.Teal to Aurora.Ink,
-        Aurora.DeepSoft to Aurora.Teal,
+        Aurora.Ruby to Aurora.EmberDeep,
+        Aurora.EmberDeep to Aurora.Ruby,
+        Aurora.EmberSoft to Aurora.Obsidian,
+        Aurora.EmberDeep to Aurora.EmberSoft,
     )
     val (start, end) = palettes[(title.hashCode() and Int.MAX_VALUE) % palettes.size]
-    val shape = RoundedCornerShape(if (large) AuroraRadius.Lg else AuroraRadius.Sm)
+    val shape = RoundedCornerShape(if (large) AuroraRadius.Hero else AuroraRadius.Sm)
     Box(
         modifier = Modifier
-            .then(if (large) Modifier.fillMaxWidth().height(200.dp) else Modifier.size(56.dp))
+            .then(if (large) Modifier.fillMaxWidth().height(216.dp) else Modifier.size(56.dp))
             .clip(shape)
             .background(
                 Brush.linearGradient(
@@ -1543,7 +1456,7 @@ private fun CoverTile(
                             Brush.verticalGradient(
                                 listOf(
                                     Color.Transparent,
-                                    Aurora.Ink.copy(alpha = 0.72f),
+                                    Aurora.Obsidian.copy(alpha = 0.72f),
                                 ),
                                 startY = 90f,
                             ),
@@ -1571,9 +1484,9 @@ private fun CoverTile(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
-                        .size(if (large) 52.dp else 28.dp)
+                        .size(if (large) 52.dp else 36.dp)
                         .clip(CircleShape)
-                        .background(Aurora.Ink.copy(alpha = 0.35f))
+                        .background(Aurora.Obsidian.copy(alpha = 0.35f))
                         .border(1.dp, Aurora.TextPrimary.copy(alpha = 0.4f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -1581,7 +1494,7 @@ private fun CoverTile(
                         imageVector = categoryIcon(category),
                         contentDescription = null,
                         tint = Aurora.TextPrimary,
-                        modifier = Modifier.size(if (large) 28.dp else 16.dp),
+                        modifier = Modifier.size(if (large) 28.dp else 20.dp),
                     )
                 }
                 if (large) {
