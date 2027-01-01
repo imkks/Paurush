@@ -59,8 +59,11 @@ jobs:
         with:
           packages: "platforms;android-36 build-tools;36.0.0"
 
-      - name: Make gradlew executable
-        run: chmod +x gradlew
+      # Repo has no gradlew wrapper; use pinned Gradle like ci.yml does.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.2'
 
       - name: Decode upload keystore
         env:
@@ -72,14 +75,14 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
 
       - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: gradle :app:testDebugUnitTest --stacktrace
 
       - name: Lint
-        run: ./gradlew :app:lintDebug --stacktrace
+        run: gradle :app:lintDebug --stacktrace
 
       - name: Build signed release AAB and APK
         run: >
-          ./gradlew :app:bundleRelease :app:assembleRelease
+          gradle :app:bundleRelease :app:assembleRelease
           -PversionCode=${{ inputs.version_code }}
           -PversionName=${{ inputs.version_name }}
           --stacktrace
