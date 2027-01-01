@@ -16,7 +16,7 @@
         android:name=".MensHealthApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="Men's Health"
+        android:label="Stamna"
         android:supportsRtl="true"
         android:theme="@style/Theme.MensHealth">
         <activity

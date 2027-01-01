@@ -9,7 +9,7 @@ android {
     namespace = "com.imkks.menshealth"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.imkks.menshealth"
+        applicationId = "com.evertrail.stamna"
         minSdk = 26
         targetSdk = 36
         versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
